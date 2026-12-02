@@ -82,15 +82,15 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-[#05080c]/70 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-backdrop p-4 backdrop-blur-xs"
       onMouseDown={(e) =>
         dismissible && e.target === e.currentTarget && onClose()
       }
     >
       <div
         className={cn(
-          "flex max-h-[min(88dvh,900px)] w-full flex-col overflow-hidden rounded-2xl border border-edge bg-panel shadow-[0_24px_80px_rgba(0,0,0,0.6)]",
-          wide ? "max-w-[860px]" : "max-w-[560px]",
+          "flex max-h-[min(88dvh,900px)] w-full flex-col overflow-hidden rounded-2xl border border-edge bg-panel shadow-[0_24px_64px_rgba(0,0,0,0.55)]",
+          wide ? "max-w-[860px]" : "max-w-[540px]",
         )}
         role="dialog"
         ref={dialogRef}
@@ -98,8 +98,8 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <header className="flex items-center justify-between gap-4 border-b border-edge2 px-4 py-3.5">
-          <h2 id={titleId} className="m-0 text-[1.05rem] font-semibold">
+        <header className="flex items-center justify-between gap-4 border-b border-edge2 px-5 py-3.5">
+          <h2 id={titleId} className="m-0 text-[1.02rem] font-semibold">
             {title}
           </h2>
           <Button
@@ -108,11 +108,18 @@ export function Modal({
             onClick={onClose}
             disabled={!dismissible}
             aria-label="Close"
+            className="size-8 border-transparent"
           >
-            ✕
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="size-4 fill-none stroke-current stroke-[1.75]"
+            >
+              <path strokeLinecap="round" d="M4 4l8 8M12 4l-8 8" />
+            </svg>
           </Button>
         </header>
-        <div className="overscroll-contain overflow-y-auto p-4">{children}</div>
+        <div className="overscroll-contain overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );

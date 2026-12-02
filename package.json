@@ -40,7 +40,10 @@
     "dev:clean": "rm -rf node_modules && pnpm install",
     "web:dev": "pnpm --filter @minecraft-servers/web dev",
     "web:build": "pnpm --filter @minecraft-servers/web build",
-    "web:test": "pnpm --filter @minecraft-servers/web test"
+    "web:test": "pnpm --filter @minecraft-servers/web test",
+    "site:dev": "pnpm --filter @minecraft-servers/site dev",
+    "site:build": "pnpm --filter @minecraft-servers/site build",
+    "site:preview": "pnpm --filter @minecraft-servers/site preview"
   },
   "keywords": [
     "minecraft",
@@ -57,7 +60,7 @@
   "devDependencies": {
     "bats": "1.13.0",
     "husky": "9.1.7",
-    "prettier": "3.9.10",
+    "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
     "prettier-plugin-sh": "0.20.2"
   },

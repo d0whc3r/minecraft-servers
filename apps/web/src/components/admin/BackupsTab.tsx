@@ -127,7 +127,25 @@ export function BackupsTab({ push }: { push: ToastPush }) {
         meta: { label: "Checksum" },
         accessorFn: (f) => (f.hasChecksum ? 1 : 0),
         enableGlobalFilter: false,
-        cell: ({ row }) => (row.original.hasChecksum ? "✓" : "—"),
+        cell: ({ row }) =>
+          row.original.hasChecksum ? (
+            <span className="inline-flex items-center gap-1 text-ok">
+              <svg
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                className="size-3.5 fill-none stroke-current stroke-2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3.5 8.5 6.5 11.5 12.5 4.5"
+                />
+              </svg>
+              <span className="sr-only">Verified</span>
+            </span>
+          ) : (
+            <span className="text-dim">—</span>
+          ),
       },
       {
         id: "actions",

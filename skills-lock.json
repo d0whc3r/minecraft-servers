@@ -1,23 +1,131 @@
 {
-  "version": 1,
   "skills": {
     "bats-testing-patterns": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "352fe7871adc33210cbb48836c6ac5378560a9f6925be61957d21303170a0434",
       "skillPath": "plugins/shell-scripting/skills/bats-testing-patterns/SKILL.md",
-      "computedHash": "c97069b8b9fb166f0c7fd9cf9deec968a2fd767f15b65a0d91477903b09e751c"
+      "source": "wshobson/agents",
+      "sourceType": "github"
     },
     "dependabot": {
-      "source": "github/awesome-copilot",
-      "sourceType": "github",
+      "commit": "248b8a4c2574212218cf6b219c9d8c6eca1eefca",
+      "computedHash": "e7dcdefae4267b43969c776e1837e7a597d9a3c1842bf49f0e5fa76fc6352f3c",
       "skillPath": "skills/dependabot/SKILL.md",
-      "computedHash": "a7f64786f061e1ec9a513757a54f96e3c05b1f88d9d7e380222defbcd87a56e4"
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "docker-development": {
+      "commit": "078131925df12e4fe93a2f3363cb9cf2366af656",
+      "computedHash": "31b8c8722e52819c5e51420728728d1b80fd753e33dc22f1582922073d6cc639",
+      "skillPath": "skills/docker-development/SKILL.md",
+      "source": "netresearch/docker-development-skill",
+      "sourceType": "github"
+    },
+    "docker-via-wsl": {
+      "commit": "078131925df12e4fe93a2f3363cb9cf2366af656",
+      "computedHash": "eeb6f40c0a0089fa4b91c483b8595f2bb94a2bca54fc41dbc6b5dc31e61253a1",
+      "skillPath": "skills/docker-via-wsl/SKILL.md",
+      "source": "netresearch/docker-development-skill",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
     },
     "github-actions-efficiency": {
-      "source": "github/awesome-copilot",
-      "sourceType": "github",
+      "commit": "248b8a4c2574212218cf6b219c9d8c6eca1eefca",
+      "computedHash": "1e29703ead16150c7a746ba4eaba1680239636f3da1a616adf4a58b06943c874",
       "skillPath": "skills/github-actions-efficiency/SKILL.md",
-      "computedHash": "92628da7f3eb2ae5625168f31587712a3cd77ac9ba5a23ffc24e86fd12c4408c"
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "go-coding-standards": {
+      "commit": "e25b517bbd0c11db35f75a83a14f18848c1abdb0",
+      "computedHash": "285cd631e5e254b31475d207d1f075cedde47555a2343eb2088ee10310d55325",
+      "skillPath": "skills/(code-quality)/go-coding-standards/SKILL.md",
+      "source": "eduardo-sl/go-agent-skills",
+      "sourceType": "github"
+    },
+    "go-concurrency-review": {
+      "commit": "e25b517bbd0c11db35f75a83a14f18848c1abdb0",
+      "computedHash": "12055f09eb1eb9e59cc7b9ed445dfeaf3d57e2d4be286676d67486eb152d8ce7",
+      "skillPath": "skills/(safety)/go-concurrency-review/SKILL.md",
+      "source": "eduardo-sl/go-agent-skills",
+      "sourceType": "github"
+    },
+    "go-context": {
+      "commit": "e25b517bbd0c11db35f75a83a14f18848c1abdb0",
+      "computedHash": "3d05aca7ea5592b3f2af2dc2fe79703be3b8f6bd70b9d6ad3546d7b0bc27dcf2",
+      "skillPath": "skills/(code-quality)/go-context/SKILL.md",
+      "source": "eduardo-sl/go-agent-skills",
+      "sourceType": "github"
+    },
+    "go-error-handling": {
+      "commit": "e25b517bbd0c11db35f75a83a14f18848c1abdb0",
+      "computedHash": "6b214169f74548d76cb74b2229d1b12af021a5b333bc844aa388a5bde86985ae",
+      "skillPath": "skills/(code-quality)/go-error-handling/SKILL.md",
+      "source": "eduardo-sl/go-agent-skills",
+      "sourceType": "github"
+    },
+    "go-test-table-driven": {
+      "commit": "e25b517bbd0c11db35f75a83a14f18848c1abdb0",
+      "computedHash": "b182e5946761f12f35d44ddac007f14e1db13f9804b68c48d9ed52d69024c0db",
+      "skillPath": "skills/(testing)/go-test-table-driven/SKILL.md",
+      "source": "eduardo-sl/go-agent-skills",
+      "sourceType": "github"
+    },
+    "hallmark": {
+      "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "computedHash": "e5d4ee5cf0af2dcc81a23ef49b587fbfd71236ff9f9df9da12d3bf347e26e572",
+      "skillPath": "skills/hallmark/SKILL.md",
+      "source": "Nutlope/hallmark",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "4832897cc8393c2000e5f0c6d92b85bb1cd7940a",
+      "computedHash": "ace556dd361b08bae4a5e363bb83a91d51b0b258d9b278384a9382d85c1aa411",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "tui-design": {
+      "commit": "ada0c939f8f2db803784912866792d0526d9807e",
+      "computedHash": "ab90f4b53dd01c98a67ad1592f3fe61e835dc19a038392f13585c4d7e04576bf",
+      "skillPath": "plugins/tui-design/skills/tui-design/SKILL.md",
+      "source": "gfargo/tui-design-skill",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

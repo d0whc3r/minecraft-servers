@@ -11,8 +11,8 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-[0.85rem] text-dim">
-      <span className="font-semibold">{label}</span>
+    <label className="flex flex-col gap-1.5 text-[0.84rem] text-dim">
+      <span className="font-medium text-dim">{label}</span>
       {children}
     </label>
   );
@@ -27,15 +27,15 @@ export function InfoField({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1 text-[0.85rem] text-dim">
-      <span className="font-semibold">{label}</span>
+    <div className="flex flex-col gap-1 text-[0.84rem] text-dim">
+      <span className="font-medium">{label}</span>
       {children}
     </div>
   );
 }
 
 export const inputClass =
-  "min-h-10 rounded-lg border border-edge bg-base/65 px-3 py-2 font-sans text-ink placeholder:text-dim/75 transition-colors hover:border-[#45594f] focus:border-ok";
+  "min-h-9.5 rounded-lg border border-edge bg-base px-3 py-2 font-sans text-sm text-ink placeholder:text-dim/70 transition-colors duration-150 hover:border-edge-hover focus:border-ok";
 
 export function FilterSearch({
   value,
@@ -53,14 +53,14 @@ export function FilterSearch({
   className?: string;
 }) {
   return (
-    <div className={cn("relative min-w-[min(300px,100%)] flex-1", className)}>
+    <div className={cn("relative min-w-[min(280px,100%)] flex-1", className)}>
       <svg
         viewBox="0 0 20 20"
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 fill-none stroke-dim stroke-2"
+        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 fill-none stroke-dim stroke-[1.75]"
       >
         <circle cx="8.5" cy="8.5" r="5.5" />
-        <path d="m12.5 12.5 4 4" />
+        <path strokeLinecap="round" d="m12.5 12.5 4 4" />
       </svg>
       <input
         type="search"
@@ -88,7 +88,11 @@ export function CountedFilterGroup<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex flex-wrap items-center gap-1 rounded-lg border border-edge2 bg-base/70 p-1"
+    >
       {options.map((option) => {
         const active = value === option.value;
         return (
@@ -97,16 +101,18 @@ export function CountedFilterGroup<T extends string>({
             type="button"
             aria-pressed={active}
             className={cn(
-              "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border-0 px-3 font-sans text-[0.82rem] font-semibold text-dim",
-              active ? "bg-raise text-ink" : "bg-transparent hover:text-ink",
+              "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border-0 px-2.5 font-sans text-[0.8rem] font-semibold transition-colors duration-150",
+              active
+                ? "bg-raise text-ink ring-1 ring-inset ring-edge"
+                : "bg-transparent text-dim hover:text-ink",
             )}
             onClick={() => onChange(option.value)}
           >
             {option.label}
             <span
               className={cn(
-                "rounded-md px-1.5 py-0.5 font-mono text-[0.7rem]",
-                active ? "bg-ok/12 text-ok" : "bg-raise text-dim",
+                "tabular rounded px-1.5 py-0.5 font-mono text-[0.7rem]",
+                active ? "bg-ok/15 text-ok" : "bg-raise text-dim",
               )}
             >
               {option.count}

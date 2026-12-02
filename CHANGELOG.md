@@ -62,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `cobbleverse` updated to COBBLEVERSE 1.8.1 (`MODRINTH_VERSION=3H4vNHWe`).
+  The athena/fusion force-include and the c2me exclusion still apply to the
+  new manifest
 - CI: pnpm store cache enabled, new Go job (gofmt/vet/test), shellcheck and
   actionlint gates in `code-quality.yml`
 - `minecraft-server` Helm chart: memory requests/limits derived from
@@ -74,6 +77,9 @@ false`, backup sidecar receives only RCON credentials (chart 0.2.0)
 
 ### Added
 
+- `superheroes-rpg` profile for SuperHeroes RPG `1.21.1-10.8.0` (NeoForge
+  21.1.268, Minecraft 1.21.1, Java 21, 10G). The author blocks distribution,
+  so the profile installs from a manual `CF_MODPACK_ZIP`
 - `docs/ADDING_SERVER_ENV.md` documents the step-by-step procedure to add a new server environment, with the `add-server-env` skill and agent for AI-assisted runs
 - Initial release of Minecraft Multi-Server System
 - Support for 14+ pre-configured modpacks

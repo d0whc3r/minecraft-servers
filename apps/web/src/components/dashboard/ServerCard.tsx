@@ -9,7 +9,6 @@ import {
   cn,
   CopyValue,
   StateBadge,
-  StateBar,
 } from "@/components/ui";
 
 export function ServerCard({
@@ -31,8 +30,7 @@ export function ServerCard({
 }) {
   const players = s.players;
   return (
-    <article className="group relative flex animate-rise flex-col gap-4 overflow-hidden rounded-2xl border border-edge bg-panel px-5 pt-5 pb-4 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-[#405249] motion-reduce:animate-none motion-reduce:transform-none">
-      <StateBar state={s.state} />
+    <article className="group relative flex flex-col gap-4 overflow-hidden rounded-xl border border-edge bg-panel px-5 pt-5 pb-4 transition-colors duration-150 hover:border-edge-hover">
       <header className="flex items-start gap-3.5">
         {s.favicon && (
           <img
@@ -176,10 +174,8 @@ export function ServerCard({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 px-3 first:pl-0 last:pr-0">
-      <span className="block text-[0.68rem] font-semibold text-dim">
-        {label}
-      </span>
-      <span className="mt-1 block truncate font-mono text-[0.82rem] font-semibold text-ink">
+      <span className="block text-[0.7rem] font-medium text-dim">{label}</span>
+      <span className="tabular mt-1 block truncate font-mono text-[0.82rem] font-semibold text-ink">
         {value}
       </span>
     </div>

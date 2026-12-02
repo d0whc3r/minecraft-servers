@@ -8,7 +8,7 @@ and quick start, see the [main README](../README.md).
 | Document                                            | Description                                  |
 | --------------------------------------------------- | -------------------------------------------- |
 | [Quick Start](QUICKSTART.md)                        | First server in ~5 minutes, daily operations |
-| [Modpack Catalog](MODPACKS.md)                      | The 34 pre-configured servers: versions, RAM |
+| [Modpack Catalog](MODPACKS.md)                      | The 35 pre-configured servers: versions, RAM |
 | [Adding Modpacks](ADDING_MODPACKS.md)               | Templates and manual creation of new servers |
 | [Adding a Server Environment](ADDING_SERVER_ENV.md) | Step-by-step procedure to add a new server   |
 | [Environment Variables](ENVIRONMENT_VARIABLES.md)   | Complete per-server configuration reference  |
@@ -64,6 +64,7 @@ One page per pre-configured server with requirements, connection info, and tunin
 | Solo Leveling: Level Up       | [solo-leveling-level-up](modpacks/solo-leveling-level-up.md)               |
 | Solo Leveling: Reawakening    | [solo-leveling-reawakening](modpacks/solo-leveling-reawakening.md)         |
 | Solo Leveling: Shadows        | [solo-leveling-shadows](modpacks/solo-leveling-shadows.md)                 |
+| SuperHeroes RPG               | [superheroes-rpg](modpacks/superheroes-rpg.md)                             |
 | Unofficial Dragon Block C     | [unofficial-dragon-block-c](modpacks/unofficial-dragon-block-c.md)         |
 | Vanilla (Paper)               | [vanilla](modpacks/vanilla.md)                                             |
 

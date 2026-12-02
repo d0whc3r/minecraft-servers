@@ -4,7 +4,7 @@
 **Type**: Fabric-based Pokemon adventure modpack with Cobblemon  
 **Tags**: pokemon, adventure, progression  
 **Minecraft Version**: 1.21.1  
-**Modpack Version**: COBBLEVERSE 1.8.0, which bundles Cobblemon 1.8.4  
+**Modpack Version**: COBBLEVERSE 1.8.1, which bundles Cobblemon 1.8.4  
 **Memory**: 8GB
 
 ## Overview
@@ -28,7 +28,7 @@ docker logs -f mc-cobbleverse
 | Setting         | Value                            |
 | --------------- | -------------------------------- |
 | **Route**       | `cobbleverse.<MC_ROUTER_DOMAIN>` |
-| **Modpack**     | COBBLEVERSE 1.8.0                |
+| **Modpack**     | COBBLEVERSE 1.8.1                |
 | **Memory**      | 8GB                              |
 | **Type**        | Modrinth (Fabric)                |
 | **Max Players** | 20                               |
@@ -69,7 +69,7 @@ Configuration file: `config/modpacks/cobbleverse.env`
 # Modpack settings
 TYPE=MODRINTH
 MODRINTH_MODPACK=cobbleverse
-MODRINTH_VERSION=DxzQzMLR # COBBLEVERSE 1.8.0
+MODRINTH_VERSION=3H4vNHWe # COBBLEVERSE 1.8.1
 VERSION=1.21.1
 
 # Server-side file filters (see "Modpack Quirks" below)
@@ -88,7 +88,7 @@ ALLOW_FLIGHT=true # For flying Pokemon
 
 ### Modpack Quirks
 
-COBBLEVERSE 1.8.0 needs two server-side adjustments. Keep them until the pack fixes the metadata.
+COBBLEVERSE 1.8.1 needs two server-side adjustments. They were verified again against the 1.8.1 manifest and stay until the pack fixes the metadata.
 
 - `athena` and `fusion` are marked client-only, but CobbleFurnies and Rechiseled need them on the server. `MODRINTH_FORCE_INCLUDE_FILES` keeps them.
 - `c2me` 0.4.0-alpha.0.30 declares Java 25 for its `natives-math` module. The pack targets Java 21, so `MODRINTH_EXCLUDE_FILES` drops it. The server runs without it.
@@ -183,6 +183,13 @@ docker logs mc-cobbleverse
 # - Network issues downloading modpack
 ```
 
+### Modpack update fails to install Fabric
+
+When the logs end with `SSLHandshakeException` for `meta.fabricmc.net` or `maven.fabricmc.net`, the
+network intercepts the Fabric metadata hosts. Switch to a network without the filter, or point both
+hosts at a current Cloudflare address, then start the server again. The update installs the pinned
+release once the installer download works.
+
 ### High memory usage
 
 ```bash
@@ -250,6 +257,14 @@ docker logs -f mc-cobbleverse
 ### Rollback
 
 Restore the full `servers/cobbleverse/data` directory from the backup, then set `MODRINTH_VERSION` back to the old version ID. A partial restore is not enough: the installer reads the manifest and upgrades again.
+
+### Version 1.8.1
+
+- 1.8.1 is a bug-fix release from 2026-11-27. It keeps Cobblemon 1.8.4, Fabric Loader 0.19.5, and Minecraft 1.21.1.
+- Installed on 2026-12-02: `.install-modrinth.env` reports `MODPACK_VERSION="1.8.1"`, 93 mods load, athena and fusion stay on the server, and the server reaches `Done (0.899s)!`.
+- The update reworks mount stats and fixes missing models, cries, scales, and hitboxes for many Pokemon.
+- Species files now integrate Cobblemon's herd system, and raid lighting received a fix.
+- Client and server must both move to 1.8.1. A 1.8.0 client cannot join a 1.8.1 server.
 
 ### Version 1.8.0
 

@@ -47,12 +47,13 @@ Paper servers work without it.
 | `solo-leveling-reawakening`     | Solo Leveling: Reawakening                                                 | 1.21.1     | 4G     | CurseForge |
 | `solo-leveling-shadows`         | Solo Leveling: Shadows                                                     | 1.20.1     | 6G     | CurseForge |
 | `stoneblock4`                   | FTB StoneBlock 4                                                           | 1.21.1     | 8G     | CurseForge |
+| `superheroes-rpg`               | [SuperHeroes RPG](modpacks/superheroes-rpg.md)                             | 1.21.1     | 10G    | CurseForge |
 | `unofficial-dragon-block-c`     | Unofficial Dragon Block C                                                  | 1.7.10     | 4G     | CurseForge |
 | `vanilla`                       | Vanilla (Paper)                                                            | 26.2       | 2G     | Paper      |
 | `zombie-invade-100-days`        | Zombie Invade 100 Days                                                     | 1.20.1     | 6G     | Modrinth   |
 
 > [!TIP]
-> Running **all** servers at once needs ~201GB of RAM. Start with the ones you
+> Running **all** servers at once needs ~213GB of RAM. Start with the ones you
 > actually play, and use `./scripts/list-servers.sh` to see what's running.
 
 ## First Start Notes

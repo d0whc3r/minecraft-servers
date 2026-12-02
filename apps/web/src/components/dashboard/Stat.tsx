@@ -16,18 +16,18 @@ export function Stat({
   tone?: "ok" | "bad" | "neutral";
 }) {
   return (
-    <div className="relative flex min-h-32 flex-col justify-center gap-1 px-5 py-5">
-      <span className="text-[0.78rem] font-semibold text-dim">{label}</span>
+    <div className="relative flex min-h-28 flex-col justify-center gap-1 px-5 py-4">
+      <span className="text-[0.78rem] font-medium text-dim">{label}</span>
       <span
         className={cn(
-          "font-mono text-[2rem] leading-none font-semibold tracking-[-0.04em]",
+          "tabular font-mono text-[1.85rem] leading-none font-semibold tracking-[-0.03em]",
           tone === "ok" && "text-ok",
           tone === "bad" && "text-bad",
         )}
       >
         {value}
       </span>
-      <span className="mt-1 text-[0.75rem] text-dim">{detail}</span>
+      <span className="mt-1 text-[0.76rem] text-dim">{detail}</span>
       {spark}
     </div>
   );

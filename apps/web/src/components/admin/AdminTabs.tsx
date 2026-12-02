@@ -19,6 +19,45 @@ function initialTab(): Tab {
   return "servers";
 }
 
+function TabIcon({ tab }: { tab: Tab }) {
+  if (tab === "servers") {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        className="size-4 fill-none stroke-current stroke-[1.6]"
+      >
+        <rect x="2" y="2.5" width="12" height="4.5" rx="1" />
+        <rect x="2" y="9" width="12" height="4.5" rx="1" />
+        <path strokeLinecap="round" d="M4.5 4.75h.01M4.5 11.25h.01" />
+      </svg>
+    );
+  }
+  if (tab === "backups") {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        className="size-4 fill-none stroke-current stroke-[1.6]"
+      >
+        <path d="M2.5 4.5h11v9h-11z" />
+        <path d="M2.5 4.5 4 2.5h8l1.5 2" />
+        <path strokeLinecap="round" d="M6.5 8.5h3" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className="size-4 fill-none stroke-current stroke-[1.6]"
+    >
+      <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
+      <path strokeLinecap="round" d="M5.5 6h5M5.5 8.5h5M5.5 11h3" />
+    </svg>
+  );
+}
+
 export function AdminTabs({
   onLogout,
   push,
@@ -43,7 +82,8 @@ export function AdminTabs({
         <div>
           <h1 id="admin-title">Control room</h1>
           <p>
-            Manage server lifecycle, backups and host resources from one place.
+            Manage server lifecycle, world backups and cluster or host resources
+            from one place.
           </p>
         </div>
         <Button variant="ghost" onClick={onLogout}>
@@ -61,8 +101,8 @@ export function AdminTabs({
               aria-controls={`admin-${t}-panel`}
               aria-selected={tab === t}
               className={cn(
-                "relative min-h-11 cursor-pointer border-0 bg-transparent px-4 font-sans text-sm font-semibold text-dim after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-transparent",
-                tab === t ? "text-ink after:bg-ok" : "hover:text-ink",
+                "relative inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent px-4 font-sans text-sm font-semibold transition-colors duration-150 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent",
+                tab === t ? "text-ink after:bg-ok" : "text-dim hover:text-ink",
               )}
               onClick={() => selectTab(t)}
               onKeyDown={(event) => {
@@ -81,6 +121,7 @@ export function AdminTabs({
                 );
               }}
             >
+              <TabIcon tab={t} />
               {t === "servers"
                 ? "Servers"
                 : t === "backups"

@@ -106,9 +106,9 @@ export function DataTable<TData extends RowData>({
         filtered={filtered}
       />
 
-      <div className="overflow-x-auto rounded-xl border border-edge bg-panel shadow-[0_18px_45px_rgba(0,0,0,0.08)]">
-        <table className="w-full border-collapse text-[0.9rem] [&>tbody>tr:hover]:bg-ok/[0.025] [&>tbody>tr:last-child>td]:border-b-0">
-          <thead className="bg-raise/55">
+      <div className="overflow-x-auto rounded-xl border border-edge bg-panel">
+        <table className="w-full border-collapse text-[0.88rem] [&>tbody>tr:hover]:bg-ok/[0.03] [&>tbody>tr:last-child>td]:border-b-0">
+          <thead className="bg-raise/65">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((header) => {
@@ -162,13 +162,19 @@ export function DataTable<TData extends RowData>({
                             column.columnDef.header,
                             header.getContext(),
                           )}
-                          <span aria-hidden="true">
-                            {sorted === "asc"
-                              ? "▲"
-                              : sorted === "desc"
-                                ? "▼"
-                                : "↕"}
-                          </span>
+                          <svg
+                            viewBox="0 0 12 12"
+                            aria-hidden="true"
+                            className="size-3 flex-none fill-current opacity-75"
+                          >
+                            {sorted === "asc" ? (
+                              <path d="M6 2.5 10 8.5H2z" />
+                            ) : sorted === "desc" ? (
+                              <path d="M6 9.5 2 3.5h8z" />
+                            ) : (
+                              <path d="M6 1.5 9 5H3zm0 9L3 7h6z" />
+                            )}
+                          </svg>
                         </button>
                       ) : (
                         flexRender(column.columnDef.header, header.getContext())

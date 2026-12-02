@@ -16,7 +16,25 @@ export default function AdminApp() {
       .catch(() => setMe({ authed: false, user: null, publicView: true }));
   }, []);
 
-  if (!me) return <p className="p-8 text-center text-dim">Loading…</p>;
+  if (!me) {
+    return (
+      <div
+        className="flex flex-col gap-5 py-4"
+        aria-busy="true"
+        aria-label="Loading"
+      >
+        <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-col gap-2">
+            <div className="skeleton h-8 w-48" />
+            <div className="skeleton h-4 w-80 max-w-full" />
+          </div>
+          <div className="skeleton h-9 w-24" />
+        </div>
+        <div className="skeleton h-11 w-72" />
+        <div className="skeleton h-64 w-full rounded-xl" />
+      </div>
+    );
+  }
   if (!me.authed)
     return (
       <Login

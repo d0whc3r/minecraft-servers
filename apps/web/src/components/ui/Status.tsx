@@ -1,4 +1,4 @@
-// Server-state indicators: dot, badge and the top card bar.
+// Server-state indicators: dot and semantic status badge.
 import { cn } from "@/components/ui/cn.js";
 
 export const STATE_LABELS: Record<string, string> = {
@@ -17,13 +17,18 @@ const DOT_COLORS: Record<string, string> = {
   missing: "bg-idle opacity-50",
 };
 
+const BADGE_STYLES: Record<string, string> = {
+  running: "border-ok/30 bg-ok/10 text-ok",
+  starting: "border-warn/30 bg-warn/10 text-warn",
+  unhealthy: "border-bad/35 bg-bad/10 text-bad",
+  stopped: "border-edge2 bg-base/70 text-dim",
+  missing: "border-edge2 bg-base/50 text-dim/80",
+};
+
 export function StatusDot({ state }: { state: string }) {
   const pinging = state === "starting" || state === "unhealthy";
   return (
-    <span
-      className="relative inline-block size-2.5 flex-none"
-      aria-hidden="true"
-    >
+    <span className="relative inline-block size-2 flex-none" aria-hidden="true">
       {pinging && (
         <span
           className={cn(
@@ -41,29 +46,19 @@ export function StatusDot({ state }: { state: string }) {
 
 export function StateBadge({ state }: { state: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-edge2 bg-base/55 px-2.5 py-1 text-[0.74rem] font-semibold text-dim">
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.74rem] font-semibold",
+        BADGE_STYLES[state] ?? BADGE_STYLES.stopped,
+      )}
+    >
       <StatusDot state={state} />
       <span>{STATE_LABELS[state] ?? state}</span>
     </span>
   );
 }
 
-/** Top status line on server cards, coloured by state. */
-export function StateBar({ state }: { state: string }) {
-  const colors: Record<string, string> = {
-    running: "bg-ok",
-    starting: "bg-warn",
-    unhealthy: "bg-bad",
-    stopped: "bg-idle",
-    missing: "bg-idle",
-  };
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "absolute inset-x-0 top-0 h-0.5",
-        colors[state] ?? "bg-idle",
-      )}
-    />
-  );
+/** Kept as a no-op export for API compatibility. */
+export function StateBar({ state: _state }: { state: string }) {
+  return null;
 }

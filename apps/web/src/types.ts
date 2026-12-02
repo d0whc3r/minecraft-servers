@@ -81,6 +81,8 @@ export interface SystemInfo {
   diskFreeBytes: number;
   dockerVersion: string | null;
   nodeVersion: string;
+  runtime?: "docker" | "kubernetes";
+  namespace?: string;
 }
 
 export interface AuthMe {

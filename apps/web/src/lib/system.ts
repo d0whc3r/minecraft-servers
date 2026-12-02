@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { PROJECT_ROOT } from "@/lib/servers.js";
 import { backend } from "@/lib/backend.js";
+import { isKubernetes, k8sNamespace, RUNTIME } from "@/lib/runtime.js";
 import type { SystemInfo } from "@/types.js";
 
 const exec = promisify(execFile);
@@ -41,5 +42,7 @@ export async function getSystemInfo(): Promise<SystemInfo> {
     diskFreeBytes: disk.free,
     dockerVersion: engineVersion,
     nodeVersion: process.version,
+    runtime: RUNTIME,
+    namespace: isKubernetes() ? k8sNamespace() : undefined,
   };
 }

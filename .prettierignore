@@ -72,9 +72,13 @@ charts/
 apps/tui/
 bin/
 
-# Web panel generated files
+# Web panel & site generated files
 apps/web/.astro/
 apps/web/.prettierrc.json
+apps/site/.astro/
+apps/site/dist/
+apps/site/.prettierrc.json
+.hallmark/
 
 # Env templates (no parser)
 .env.example

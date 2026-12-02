@@ -41,9 +41,11 @@ test-results/
 # TUI binary (built by scripts/tui.sh)
 /bin/
 
-# Web panel runtime data (credentials, session key)
+# Web panel & site runtime/generated data
 apps/web/data/
 apps/web/.astro/
+apps/site/.astro/
+.hallmark/
 
 # Test artifacts
 apps/web/test-results/

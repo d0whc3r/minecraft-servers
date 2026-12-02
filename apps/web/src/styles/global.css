@@ -1,47 +1,54 @@
 @import "tailwindcss";
 
-/* A block-inspired operations console: calm surfaces and semantic colour. */
+/* Operations console design tokens: restrained obsidian-forest palette,
+   fixed rem hierarchy, and semantic status colors. */
 @theme {
   --color-base: #0b110f;
-  --color-panel: #121a17;
-  --color-raise: #1a2520;
-  --color-edge: #2c3a34;
-  --color-edge2: #202c27;
+  --color-panel: #101815;
+  --color-raise: #17221d;
+  --color-raise-hover: #1f2e27;
+  --color-edge: #27352f;
+  --color-edge-hover: #3d5248;
+  --color-edge2: #1b2621;
   --color-ink: #eef5f0;
-  --color-dim: #9aac9f;
+  --color-ink-on-ok: #06110b;
+  --color-ink-on-bad: #1c0b09;
+  --color-dim: #93a699;
 
-  --color-ok: #69dda0;
+  --color-ok: #5ee09a;
+  --color-ok-hover: #7ae9ad;
   --color-warn: #f0b45c;
-  --color-bad: #f17767;
-  --color-idle: #71827a;
+  --color-bad: #f27464;
+  --color-bad-hover: #f68c7f;
+  --color-idle: #6e8078;
+  --color-backdrop: rgba(5, 9, 8, 0.76);
 
   --font-sans:
-    "Avenir Next", Avenir, "Segoe UI Variable", "Segoe UI", system-ui,
+    "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system,
     sans-serif;
   --font-mono:
-    ui-monospace, "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo,
+    "JetBrains Mono", ui-monospace, "Cascadia Code", "Fira Code", Menlo,
     Consolas, monospace;
-
-  --animate-rise: rise 0.35s ease both;
 }
 
 @layer base {
   html {
     color-scheme: dark;
+    overflow-x: clip;
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
+    scrollbar-color: var(--color-edge) var(--color-base);
+    scrollbar-width: thin;
   }
 
   body {
     @apply flex min-h-dvh flex-col bg-base font-sans text-[15px] leading-normal text-ink antialiased;
-    background-image:
-      linear-gradient(rgba(105, 221, 160, 0.018) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(105, 221, 160, 0.018) 1px, transparent 1px);
-    background-size: 32px 32px;
+    overflow-x: clip;
+    caret-color: var(--color-ok);
   }
 
   ::selection {
-    color: #08100c;
+    color: var(--color-ink-on-ok);
     background: var(--color-ok);
   }
 
@@ -59,7 +66,11 @@
   select,
   textarea {
     touch-action: manipulation;
-    -webkit-tap-highlight-color: rgba(105, 221, 160, 0.12);
+    -webkit-tap-highlight-color: rgba(94, 224, 154, 0.12);
+  }
+
+  a {
+    text-underline-offset: 0.2em;
   }
 
   h1,
@@ -69,38 +80,36 @@
     scroll-margin-top: 5rem;
   }
 
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
-  select:focus-visible {
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible {
     outline: 2px solid var(--color-ok);
     outline-offset: 2px;
-  }
-
-  /* Card entrance: one orchestrated page-load moment */
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
   }
 }
 
 @layer components {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
   .app-header {
-    @apply sticky top-0 z-40 border-b border-edge2 bg-base/90 backdrop-blur-xl;
+    @apply sticky top-0 z-40 border-b border-edge2 bg-base/92 backdrop-blur-md;
   }
 
   .skip-link {
-    @apply fixed top-3 left-3 z-50 -translate-y-20 rounded-lg bg-ok px-3 py-2 font-semibold text-base no-underline transition-transform focus:translate-y-0;
+    @apply fixed top-3 left-3 z-50 -translate-y-20 rounded-lg bg-ok px-3 py-2 font-semibold text-ink-on-ok no-underline transition-transform duration-150 focus:translate-y-0;
   }
 
   .app-header__inner {
-    @apply mx-auto flex min-h-16 w-full max-w-[1280px] items-center justify-between gap-4 px-[clamp(1rem,3vw,2.5rem)];
+    @apply mx-auto flex min-h-15 w-full max-w-[1280px] items-center justify-between gap-4 px-[clamp(1rem,3vw,2rem)];
   }
 
   .brand {
@@ -108,8 +117,7 @@
   }
 
   .brand__mark {
-    @apply grid size-9 place-items-center text-ok;
-    filter: drop-shadow(0 0 12px rgba(105, 221, 160, 0.2));
+    @apply grid size-8.5 place-items-center rounded-lg border border-ok/25 bg-ok/10 p-1.5 text-ok;
   }
 
   .brand__mark svg {
@@ -122,11 +130,23 @@
   }
 
   .brand__copy strong {
-    @apply text-[0.98rem] font-bold tracking-[-0.01em];
+    @apply text-[0.95rem] font-bold tracking-[-0.015em];
   }
 
   .brand__copy small {
-    @apply mt-1 text-[0.68rem] tracking-[0.08em] text-dim;
+    @apply mt-1 text-[0.72rem] text-dim;
+  }
+
+  .header-right {
+    @apply flex items-center gap-2.5;
+  }
+
+  .runtime-pill {
+    @apply hidden items-center gap-1.5 rounded-lg border border-edge2 bg-panel px-2.5 py-1.5 font-mono text-[0.74rem] text-dim sm:inline-flex;
+  }
+
+  .runtime-pill--k8s {
+    @apply border-ok/25 bg-ok/8 text-ok;
   }
 
   .app-nav {
@@ -134,12 +154,11 @@
   }
 
   .app-nav a {
-    @apply inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-[0.86rem] font-semibold text-dim no-underline transition-colors hover:bg-raise hover:text-ink;
+    @apply inline-flex min-h-8.5 items-center gap-2 rounded-lg px-3 text-[0.85rem] font-semibold text-dim no-underline transition-colors duration-150 hover:bg-raise hover:text-ink;
   }
 
   .app-nav a[aria-current="page"] {
-    @apply bg-raise text-ink;
-    box-shadow: inset 0 0 0 1px rgba(105, 221, 160, 0.08);
+    @apply bg-raise text-ink ring-1 ring-inset ring-edge;
   }
 
   .app-nav svg {
@@ -147,27 +166,31 @@
   }
 
   .app-footer {
-    @apply mx-auto flex w-full max-w-[1280px] items-center justify-between border-t border-edge2 px-[clamp(1rem,3vw,2.5rem)] py-5 text-[0.78rem] text-dim;
+    @apply mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 border-t border-edge2 px-[clamp(1rem,3vw,2rem)] py-4 text-[0.78rem] text-dim;
   }
 
   .page-heading {
-    @apply mb-7 flex flex-wrap items-end justify-between gap-4;
+    @apply mb-6 flex flex-wrap items-end justify-between gap-4;
   }
 
   .page-heading h1 {
-    @apply m-0 text-[clamp(1.75rem,4vw,2.7rem)] leading-[1.08] font-bold tracking-[-0.045em];
+    @apply m-0 text-[1.75rem] leading-[1.15] font-bold tracking-[-0.025em] sm:text-[2rem];
   }
 
   .page-heading p {
-    @apply mt-2 mb-0 max-w-2xl text-[0.97rem] leading-relaxed text-dim;
+    @apply mt-1.5 mb-0 max-w-[65ch] text-[0.92rem] leading-relaxed text-dim;
   }
 
   .live-label {
-    @apply inline-flex items-center gap-2 rounded-full border border-edge bg-panel px-3 py-2 text-[0.78rem] font-semibold text-dim;
+    @apply inline-flex items-center gap-2 rounded-lg border border-edge2 bg-panel px-3 py-1.5 text-[0.78rem] font-medium text-dim;
   }
 
   .section-label {
-    @apply m-0 text-[0.78rem] font-bold tracking-[0.04em] text-dim;
+    @apply m-0 text-[0.78rem] font-semibold text-dim;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-raise motion-reduce:animate-none;
   }
 }
 

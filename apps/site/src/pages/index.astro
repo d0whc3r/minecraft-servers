@@ -1,0 +1,1005 @@
+---
+import "../styles/page.css";
+import { loadChartNames, loadModpacks } from "../lib/catalog";
+
+const modpacks = loadModpacks();
+const charts = loadChartNames();
+const repoUrl = "https://github.com/d0whc3r/minecraft-servers";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const platformCounts = {
+  all: modpacks.length,
+  CurseForge: modpacks.filter((m) => m.platform === "CurseForge").length,
+  Modrinth: modpacks.filter((m) => m.platform === "Modrinth").length,
+  Other: modpacks.filter(
+    (m) => m.platform !== "CurseForge" && m.platform !== "Modrinth",
+  ).length,
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>minecraft-servers: Multi-server Minecraft on Docker & Kubernetes</title>
+    <meta
+      name="description"
+      content="Run multiple modded Minecraft servers on one host with Docker Compose or Kubernetes Helm charts, mc-router hostname routing, CLI, TUI, and a live web admin panel."
+    />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,400..700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="wordmark" href="#top">
+          <span class="wordmark__mark" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14">
+              <path d="M2 2h12v12H2z" fill="currentColor" />
+              <path
+                d="M4 4h3v3H4zm5 0h3v3H9zM6 7h4v3H6zm-1 3h2v2H5zm4 0h2v2H9z"
+                fill="var(--color-paper)"
+              />
+            </svg>
+          </span>
+          <span>minecraft-servers</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#architecture">architecture</a>
+          <a href="#interfaces">interfaces</a>
+          <a href="#catalog">catalog</a>
+          <a href="#quickstart">quick start</a>
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer">
+            github
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="band band--hero" aria-labelledby="hero-title">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1 id="hero-title">
+              One template. {modpacks.length} Minecraft worlds.
+            </h1>
+            <p class="lead">
+              Self-hosted Docker Compose and Kubernetes Helm with one port.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn--primary" href="#quickstart">
+                Quick start
+              </a>
+              <a
+                class="btn"
+                href={repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Source on GitHub
+              </a>
+            </div>
+          </div>
+
+          <div class="well" data-tabs="hero">
+            <div class="well__tabs" role="tablist" aria-label="Deployment mode">
+              <button
+                type="button"
+                class="well__tab"
+                role="tab"
+                aria-selected="true"
+                aria-controls="hero-panel-docker"
+                id="hero-tab-docker"
+              >
+                docker
+              </button>
+              <button
+                type="button"
+                class="well__tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="hero-panel-k8s"
+                id="hero-tab-k8s"
+              >
+                kubernetes
+              </button>
+              <button
+                type="button"
+                class="well__tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="hero-panel-panel"
+                id="hero-tab-panel"
+              >
+                web panel
+              </button>
+              <button
+                type="button"
+                class="well__tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="hero-panel-tui"
+                id="hero-tab-tui"
+              >
+                tui
+              </button>
+            </div>
+
+            <div
+              class="well__body"
+              role="tabpanel"
+              id="hero-panel-docker"
+              aria-labelledby="hero-tab-docker"
+            >
+              <div class="cmd-row">
+                <pre><code><span class="prompt">$ </span>./scripts/start-server.sh <span class="arg">vanilla</span></code></pre>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy="./scripts/start-server.sh vanilla"
+                  aria-label="Copy start-server command"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <rect x="5.5" y="5.5" width="7" height="7" />
+                    <path d="M10.5 5.5V3h-7v7h2.5" />
+                  </svg>
+                </button>
+              </div>
+              <pre
+                class="diagram"
+                aria-label="mc-router hostname routing diagram"
+              ><code>players :<span class="hi">25565</span>
+   |
+   +---&gt; <span class="hi">mc-router</span> (hostname switch)
+           |
+           +--- vanilla.example.com   --&gt; mc-vanilla    <span class="dim">[2G Paper]</span>
+           +--- cobblemon.example.com --&gt; mc-cobblemon  <span class="dim">[6G Modrinth]</span>
+           +--- atm10.example.com     --&gt; mc-atm10      <span class="dim">[8G CurseForge]</span></code></pre>
+            </div>
+
+            <div
+              class="well__body"
+              role="tabpanel"
+              id="hero-panel-k8s"
+              aria-labelledby="hero-tab-k8s"
+              hidden
+            >
+              <div class="cmd-row">
+                <pre><code><span class="prompt">$ </span>helm upgrade --install <span class="arg">mc-panel</span> charts/web-panel <span class="arg">-n minecraft</span></code></pre>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy="helm upgrade --install mc-panel charts/web-panel -n minecraft"
+                  aria-label="Copy helm install command"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <rect x="5.5" y="5.5" width="7" height="7" />
+                    <path d="M10.5 5.5V3h-7v7h2.5" />
+                  </svg>
+                </button>
+              </div>
+              <pre
+                class="diagram"
+                aria-label="Kubernetes Helm architecture diagram"
+              ><code>namespace: <span class="hi">minecraft</span>
+   |
+   +--- chart: <span class="hi">mc-router</span>         (auto-discovers Services)
+   +--- chart: <span class="hi">web-panel</span>         (Helm + kubectl + RCON control room)
+   +--- chart: <span class="hi">minecraft-server</span>  (one release per server: mc-&lt;name&gt;)</code></pre>
+            </div>
+
+            <div
+              class="well__body"
+              role="tabpanel"
+              id="hero-panel-panel"
+              aria-labelledby="hero-tab-panel"
+              hidden
+            >
+              <div class="cmd-row">
+                <pre><code><span class="prompt">$ </span>pnpm run <span class="arg">panel:start</span></code></pre>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy="pnpm run panel:start"
+                  aria-label="Copy panel start command"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <rect x="5.5" y="5.5" width="7" height="7" />
+                    <path d="M10.5 5.5V3h-7v7h2.5" />
+                  </svg>
+                </button>
+              </div>
+              <pre
+                class="diagram"
+                aria-label="Web panel routes"
+              ><code>http://localhost:<span class="hi">3777</span>
+   |
+   +--- /       public server status, player count, copyable routes
+   +--- /admin  start/stop, live SSE logs, RCON console, backups, host/k8s stats</code></pre>
+            </div>
+
+            <div
+              class="well__body"
+              role="tabpanel"
+              id="hero-panel-tui"
+              aria-labelledby="hero-tab-tui"
+              hidden
+            >
+              <div class="cmd-row">
+                <pre><code><span class="prompt">$ </span>pnpm <span class="arg">tui</span></code></pre>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy="pnpm tui"
+                  aria-label="Copy tui command"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <rect x="5.5" y="5.5" width="7" height="7" />
+                    <path d="M10.5 5.5V3h-7v7h2.5" />
+                  </svg>
+                </button>
+              </div>
+              <pre
+                class="diagram"
+                aria-label="Terminal UI keybindings"
+              ><code>mc-tui (Go + Bubble Tea)
+   |
+   +--- [s] start/stop   [r] restart   [b] backup   [l] live logs   [c] rcon</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" aria-label="Repository numbers">
+        <div class="container">
+          <div class="figures">
+            <div class="figures__item">
+              <span class="figure">{modpacks.length}</span>
+              <span class="figure__comment"># pre-configured modpacks</span>
+            </div>
+            <div class="figures__item">
+              <span class="figure">1</span>
+              <span class="figure__comment"># entry port via mc-router</span>
+            </div>
+            <div class="figures__item">
+              <span class="figure">3</span>
+              <span class="figure__comment"># interfaces: cli, tui, web</span>
+            </div>
+            <div class="figures__item">
+              <span class="figure">{charts.length}</span>
+              <span class="figure__comment"># helm charts for kubernetes</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="architecture" aria-labelledby="diff-title">
+        <div class="container">
+          <div class="section-head">
+            <h2 id="diff-title">Before and after</h2>
+            <p>
+              One shared template and small per-server env files replace copied
+              compose stacks and port spreadsheets.
+            </p>
+          </div>
+          <div class="diff">
+            <div class="diff__head">
+              <span>--- a/manual-servers/compose-per-world.yml</span>
+              <span>
+                +++ b/minecraft-servers/config/modpacks/&lt;name&gt;.env
+              </span>
+            </div>
+            <ol class="diff__lines">
+              <li class="diff__del">
+                <span class="diff__ln">01</span>
+                <span class="diff__sig">-</span>
+                <span>
+                  duplicate docker-compose.yml per modpack, drift on every
+                  upgrade
+                </span>
+              </li>
+              <li class="diff__del">
+                <span class="diff__ln">02</span>
+                <span class="diff__sig">-</span>
+                <span>
+                  open ports 25565..25599 and tell players which port belongs to
+                  which world
+                </span>
+              </li>
+              <li class="diff__del">
+                <span class="diff__ln">03</span>
+                <span class="diff__sig">-</span>
+                <span>
+                  unverified tarballs overwritten by hand when a world corrupts
+                </span>
+              </li>
+              <li class="diff__add">
+                <span class="diff__ln">04</span>
+                <span class="diff__sig">+</span>
+                <span>
+                  one docker-compose.yml template instantiated per server via
+                  .env profile
+                </span>
+              </li>
+              <li class="diff__add">
+                <span class="diff__ln">05</span>
+                <span class="diff__sig">+</span>
+                <span>
+                  mc-router fronts port 25565 and routes
+                  &lt;server&gt;.&lt;domain&gt; (or nip.io)
+                </span>
+              </li>
+              <li class="diff__add">
+                <span class="diff__ln">06</span>
+                <span class="diff__sig">+</span>
+                <span>
+                  atomic backups with SHA256 checksums, rolling retention, and
+                  one-click restore
+                </span>
+              </li>
+              <li class="diff__add">
+                <span class="diff__ln">07</span>
+                <span class="diff__sig">+</span>
+                <span>
+                  same profiles deploy to Kubernetes as mc-&lt;server&gt; Helm
+                  releases
+                </span>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="interfaces" aria-labelledby="interfaces-title">
+        <div class="container">
+          <div class="section-head">
+            <h2 id="interfaces-title">Three ways to operate</h2>
+            <p>
+              Every interface drives the same server profiles, backups, and RCON
+              pipeline.
+            </p>
+          </div>
+
+          <div class="well" data-tabs="surfaces">
+            <div
+              class="well__tabs"
+              role="tablist"
+              aria-label="Management interfaces"
+            >
+              <button
+                type="button"
+                class="well__tab"
+                role="tab"
+                aria-selected="true"
+                aria-controls="surface-panel-web"
+                id="surface-tab-web"
+              >
+                web admin panel
+              </button>
+              <button
+                type="button"
+                class="well__tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="surface-panel-k8s"
+                id="surface-tab-k8s"
+              >
+                kubernetes helm
+              </button>
+              <button
+                type="button"
+                class="well__tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="surface-panel-tui"
+                id="surface-tab-tui"
+              >
+                terminal ui
+              </button>
+              <button
+                type="button"
+                class="well__tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="surface-panel-cli"
+                id="surface-tab-cli"
+              >
+                bash cli
+              </button>
+            </div>
+
+            <div
+              class="well__body"
+              role="tabpanel"
+              id="surface-panel-web"
+              aria-labelledby="surface-tab-web"
+            >
+              <div class="surface-layout">
+                <div class="surface-copy">
+                  <h3>Astro + React control room</h3>
+                  <p>
+                    Public dashboard for players to check online status and copy
+                    hostnames, paired with an authenticated admin area for
+                    lifecycle, live logs, RCON, backups, and host or cluster
+                    telemetry.
+                  </p>
+                  <ul class="synopsis">
+                    <li>
+                      <code>GET /</code>
+                      <span>public server cards and table view</span>
+                    </li>
+                    <li>
+                      <code>GET /admin</code>
+                      <span>session-gated control room</span>
+                    </li>
+                    <li>
+                      <code>POST /api/action/:server/:op</code>
+                      <span>start, stop, restart, backup</span>
+                    </li>
+                    <li>
+                      <code>GET /api/logs/:server/stream</code>
+                      <span>live SSE container or pod logs</span>
+                    </li>
+                  </ul>
+                </div>
+                <pre
+                  class="diagram"
+                  aria-label="Web admin control room layout"
+                ><code>+------------------------------------------------------------------+
+| Minecraft Panel   [k8s/minecraft]         [Dashboard] [Admin]    |
++------------------------------------------------------------------+
+| Control room                                        [Sign out]   |
+| [Servers]  Backups  System                                       |
++------------------------------------------------------------------+
+| Search servers...               [All 35] [Running 2] [Stopped 33]|
++------------------------------------------------------------------+
+| Server                  Status     Players   Actions             |
+| vanilla                 Running    4/20      [Stop]  [Details]   |
+| cobblemon               Running    2/20      [Stop]  [Details]   |
+| all-the-mods-10         Stopped    0/50      [Start] [Details]   |
++------------------------------------------------------------------+</code></pre>
+              </div>
+            </div>
+
+            <div
+              class="well__body"
+              role="tabpanel"
+              id="surface-panel-k8s"
+              aria-labelledby="surface-tab-k8s"
+              hidden
+            >
+              <div class="surface-layout">
+                <div class="surface-copy">
+                  <h3>Helm charts for Kubernetes</h3>
+                  <p>
+                    Deploy the router and web panel once. Starting a server from
+                    the panel installs an <code>mc-&lt;server&gt;</code> Helm
+                    release; <code>mc-router</code> discovers its Service
+                    automatically in-cluster.
+                  </p>
+                  <ul class="synopsis">
+                    <li>
+                      <code>charts/mc-router</code>
+                      <span>single LoadBalancer / NodePort entry</span>
+                    </li>
+                    <li>
+                      <code>charts/web-panel</code>
+                      <span>admin UI with MCPANEL_RUNTIME=kubernetes</span>
+                    </li>
+                    <li>
+                      <code>charts/minecraft-server</code>
+                      <span>per-world Deployment, PVC, and RCON Service</span>
+                    </li>
+                  </ul>
+                </div>
+                <pre
+                  class="diagram"
+                  aria-label="Kubernetes Helm release lifecycle"
+                ><code>$ helm list -n minecraft
+NAME             CHART                  STATUS
+mc-router        mc-router              deployed
+mc-panel         web-panel              deployed
+mc-vanilla       minecraft-server       deployed
+mc-cobblemon     minecraft-server       deployed
+
+# backups run as ephemeral Jobs against the server PVC</code></pre>
+              </div>
+            </div>
+
+            <div
+              class="well__body"
+              role="tabpanel"
+              id="surface-panel-tui"
+              aria-labelledby="surface-tab-tui"
+              hidden
+            >
+              <div class="surface-layout">
+                <div class="surface-copy">
+                  <h3>Keyboard-first Go TUI</h3>
+                  <p>
+                    Full-screen Bubble Tea dashboard for SSH sessions. Navigate
+                    servers, tail logs, send RCON commands, and trigger backups
+                    without opening a browser.
+                  </p>
+                  <ul class="synopsis">
+                    <li>
+                      <code>pnpm tui</code>
+                      <span>build and launch local TUI</span>
+                    </li>
+                    <li>
+                      <code>j / k</code>
+                      <span>move selection</span>
+                    </li>
+                    <li>
+                      <code>s / r / b</code>
+                      <span>start-stop, restart, backup</span>
+                    </li>
+                    <li>
+                      <code>l / c</code>
+                      <span>stream logs or open RCON</span>
+                    </li>
+                  </ul>
+                </div>
+                <pre
+                  class="diagram"
+                  aria-label="Terminal UI mockup"
+                ><code>+------------------------------------------------------------------+
+| mc-tui   running: 2/35   players: 6   router: :25565             |
++------------------------------------------------------------------+
+| &gt; vanilla           RUNNING   4/20   2G   vanilla.192.168.1.10   |
+|   cobblemon         RUNNING   2/20   6G   cobblemon.192.168.1.10 |
+|   all-the-mods-10   STOPPED   -      8G   all-the-mods-10...     |
+|   dawncraft         STOPPED   -      8G   dawncraft...           |
++------------------------------------------------------------------+
+| [s] stop  [r] restart  [b] backup  [l] logs  [c] rcon  [q] quit  |
++------------------------------------------------------------------+</code></pre>
+              </div>
+            </div>
+
+            <div
+              class="well__body"
+              role="tabpanel"
+              id="surface-panel-cli"
+              aria-labelledby="surface-tab-cli"
+              hidden
+            >
+              <div class="surface-layout">
+                <div class="surface-copy">
+                  <h3>Scriptable Bash CLI</h3>
+                  <p>
+                    Every operation is a standalone Bash script tested with
+                    Bats, ready for cron jobs, systemd timers, and CI pipelines.
+                  </p>
+                  <ul class="synopsis">
+                    <li>
+                      <code>./scripts/start-server.sh &lt;name&gt;</code>
+                      <span>boot server and mc-router</span>
+                    </li>
+                    <li>
+                      <code>./scripts/list-servers.sh</code>
+                      <span>live status table</span>
+                    </li>
+                    <li>
+                      <code>./scripts/backup.sh &lt;name&gt;</code>
+                      <span>atomic backup with SHA256</span>
+                    </li>
+                    <li>
+                      <code>./scripts/health-check.sh --all</code>
+                      <span>health report and alerts</span>
+                    </li>
+                    <li>
+                      <code>./scripts/add-modpack.sh &lt;name&gt;</code>
+                      <span>scaffold a new server profile</span>
+                    </li>
+                  </ul>
+                </div>
+                <pre
+                  class="diagram"
+                  aria-label="CLI list-servers output"
+                ><code>$ ./scripts/list-servers.sh
+SERVER            STATE     MC       RAM   ROUTE
+vanilla           running   26.2     2G    vanilla.192.168.1.10.nip.io
+cobblemon         running   1.21.1   6G    cobblemon.192.168.1.10.nip.io
+all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="catalog" aria-labelledby="catalog-title">
+        <div class="container">
+          <div class="section-head">
+            <h2 id="catalog-title">Pre-configured catalog</h2>
+            <p>
+              Generated directly from <code>config/modpacks/*.env</code> in this
+              repository. Copy any row’s command to start it.
+            </p>
+          </div>
+
+          <div class="catalog-bar">
+            <label for="catalog-search" class="visually-hidden">
+              Filter modpacks
+            </label>
+            <input
+              id="catalog-search"
+              class="catalog-search"
+              type="search"
+              placeholder="filter by server name, modpack, or version..."
+              autocomplete="off"
+            />
+            <div
+              class="filter-tabs"
+              role="group"
+              aria-label="Filter by platform"
+            >
+              <button
+                type="button"
+                class="filter-tab"
+                data-platform="all"
+                aria-pressed="true"
+              >
+                all ({platformCounts.all})
+              </button>
+              <button
+                type="button"
+                class="filter-tab"
+                data-platform="CurseForge"
+                aria-pressed="false"
+              >
+                CurseForge ({platformCounts.CurseForge})
+              </button>
+              <button
+                type="button"
+                class="filter-tab"
+                data-platform="Modrinth"
+                aria-pressed="false"
+              >
+                Modrinth ({platformCounts.Modrinth})
+              </button>
+              <button
+                type="button"
+                class="filter-tab"
+                data-platform="Other"
+                aria-pressed="false"
+              >
+                Other ({platformCounts.Other})
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th scope="col">server</th>
+                  <th scope="col">modpack</th>
+                  <th scope="col">mc</th>
+                  <th scope="col">ram</th>
+                  <th scope="col">platform</th>
+                  <th scope="col">start</th>
+                </tr>
+              </thead>
+              <tbody id="catalog-rows">
+                {modpacks.map((pack) => (
+                  <tr
+                    data-platform={
+                      pack.platform === "CurseForge" ||
+                      pack.platform === "Modrinth"
+                        ? pack.platform
+                        : "Other"
+                    }
+                    data-search={`${pack.name} ${pack.title} ${pack.mcVersion} ${pack.platform}`.toLowerCase()}
+                  >
+                    <td class="slug">{pack.name}</td>
+                    <td>
+                      {pack.url ? (
+                        <a
+                          href={pack.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {pack.title}
+                        </a>
+                      ) : (
+                        pack.title
+                      )}
+                    </td>
+                    <td class="num">{pack.mcVersion}</td>
+                    <td class="num">{pack.memory}</td>
+                    <td class="muted">{pack.platform}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="copy-btn"
+                        data-copy={`./scripts/start-server.sh ${pack.name}`}
+                        aria-label={`Copy start command for ${pack.name}`}
+                        title={`./scripts/start-server.sh ${pack.name}`}
+                      >
+                        <svg
+                          viewBox="0 0 16 16"
+                          width="14"
+                          height="14"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                        >
+                          <rect x="5.5" y="5.5" width="7" height="7" />
+                          <path d="M10.5 5.5V3h-7v7h2.5" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="catalog-count" id="catalog-count" aria-live="polite">
+            showing {modpacks.length} of {modpacks.length} profiles
+          </p>
+        </div>
+      </section>
+
+      <section class="band" id="quickstart" aria-labelledby="quickstart-title">
+        <div class="container closer-grid">
+          <div>
+            <h2 id="quickstart-title">Requirements and first boot</h2>
+            <p
+              class="muted"
+              style="margin-top: var(--space-sm); margin-bottom: var(--space-lg); font-size: var(--text-sm);"
+            >
+              Runs on any Linux host with Docker, or inside a Kubernetes cluster
+              with Helm 3.
+            </p>
+            <ul class="req-list">
+              <li>
+                <strong>Docker</strong>
+                <span>Engine 20.10+ and Compose v2+</span>
+              </li>
+              <li>
+                <strong>Kubernetes</strong>
+                <span>Helm 3+ with charts/{charts.join(", ")}</span>
+              </li>
+              <li>
+                <strong>Host OS</strong>
+                <span>Linux (Ubuntu 20.04+, Debian 11+) with Bash 4.0+</span>
+              </li>
+              <li>
+                <strong>DNS routing</strong>
+                <span>Wildcard domain or zero-config nip.io</span>
+              </li>
+              <li>
+                <strong>CurseForge</strong>
+                <span>
+                  Free API key only for CurseForge packs; Modrinth and Paper
+                  need none
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="well">
+            <div class="well__body">
+              <div class="cmd-row">
+                <pre><code><span class="prompt">$ </span>git clone <span class="arg">{repoUrl}.git</span>
+<span class="prompt">$ </span>cd minecraft-servers
+<span class="prompt">$ </span>cp .env.example .env
+<span class="prompt">$ </span>./scripts/start-server.sh <span class="arg">vanilla</span>
+<span class="prompt">$ </span>pnpm run <span class="arg">panel:start</span></code></pre>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy={`git clone ${repoUrl}.git\ncd minecraft-servers\ncp .env.example .env\n./scripts/start-server.sh vanilla\npnpm run panel:start`}
+                  aria-label="Copy quick start commands"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <rect x="5.5" y="5.5" width="7" height="7" />
+                    <path d="M10.5 5.5V3h-7v7h2.5" />
+                  </svg>
+                </button>
+              </div>
+              <div class="hero-actions">
+                <a
+                  class="btn btn--primary"
+                  href={`${repoUrl}#quick-start`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Read full docs
+                </a>
+                <a
+                  class="btn"
+                  href={`${repoUrl}/blob/master/docs/KUBERNETES.md`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Kubernetes guide
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-mast">
+        <span class="footer-mast__title">minecraft-servers</span>
+        <div class="footer-links">
+          <span>
+            MIT license, powered by itzg/docker-minecraft-server &amp; mc-router
+          </span>
+          <nav aria-label="Documentation">
+            <a href={repoUrl} target="_blank" rel="noopener noreferrer">
+              repository
+            </a>
+            <a
+              href={`${repoUrl}/blob/master/docs/ARCHITECTURE.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              architecture
+            </a>
+            <a
+              href={`${repoUrl}/blob/master/docs/KUBERNETES.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              kubernetes
+            </a>
+            <a
+              href={`${repoUrl}/blob/master/apps/web/README.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              web panel
+            </a>
+            <a
+              href={`${repoUrl}/blob/master/docs/TUI.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              tui
+            </a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Progressive enhancement: tabs, copy buttons, and live catalog filter.
+      document.querySelectorAll("[data-tabs]").forEach((group) => {
+        const tabs = Array.from(group.querySelectorAll('[role="tab"]'));
+        const panels = Array.from(group.querySelectorAll('[role="tabpanel"]'));
+        const activate = (tab) => {
+          const targetId = tab.getAttribute("aria-controls");
+          tabs.forEach((t) =>
+            t.setAttribute("aria-selected", String(t === tab)),
+          );
+          panels.forEach((p) => {
+            p.hidden = p.id !== targetId;
+          });
+        };
+        tabs.forEach((tab, idx) => {
+          tab.addEventListener("click", () => activate(tab));
+          tab.addEventListener("keydown", (e) => {
+            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+            e.preventDefault();
+            const next =
+              tabs[
+                (idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) %
+                  tabs.length
+              ];
+            activate(next);
+            next.focus();
+          });
+        });
+      });
+
+      const checkSvg =
+        '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>';
+      document.querySelectorAll("[data-copy]").forEach((btn) => {
+        const orig = btn.innerHTML;
+        btn.addEventListener("click", async () => {
+          const text = btn.getAttribute("data-copy");
+          if (!text) return;
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.setAttribute("data-copied", "true");
+            btn.innerHTML = checkSvg;
+            setTimeout(() => {
+              btn.removeAttribute("data-copied");
+              btn.innerHTML = orig;
+            }, 1400);
+          } catch {
+            /* clipboard unavailable */
+          }
+        });
+      });
+
+      const searchInput = document.getElementById("catalog-search");
+      const filterBtns = Array.from(
+        document.querySelectorAll("[data-platform]"),
+      );
+      const rows = Array.from(document.querySelectorAll("#catalog-rows tr"));
+      const countEl = document.getElementById("catalog-count");
+      let activePlatform = "all";
+
+      const applyFilter = () => {
+        const q = (searchInput?.value ?? "").trim().toLowerCase();
+        let shown = 0;
+        rows.forEach((row) => {
+          const plat = row.getAttribute("data-platform") ?? "Other";
+          const hay = row.getAttribute("data-search") ?? "";
+          const visible =
+            (activePlatform === "all" || plat === activePlatform) &&
+            (!q || hay.includes(q));
+          row.hidden = !visible;
+          if (visible) shown += 1;
+        });
+        if (countEl) {
+          countEl.textContent = `showing ${shown} of ${rows.length} profiles`;
+        }
+      };
+
+      searchInput?.addEventListener("input", applyFilter);
+      filterBtns.forEach((btn) => {
+        if (btn.tagName !== "BUTTON") return;
+        btn.addEventListener("click", () => {
+          activePlatform = btn.getAttribute("data-platform") ?? "all";
+          filterBtns.forEach((b) => {
+            if (b.tagName === "BUTTON") {
+              b.setAttribute(
+                "aria-pressed",
+                String(b.getAttribute("data-platform") === activePlatform),
+              );
+            }
+          });
+          applyFilter();
+        });
+      });
+    </script>
+  </body>
+</html>

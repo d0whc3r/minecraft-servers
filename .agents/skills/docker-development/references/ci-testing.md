@@ -1,3 +1,6 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+
 # CI Testing Patterns for Docker Images
 
 Deeper CI/CD gotchas beyond the basics. For entrypoint bypass, DNS mocking,
@@ -295,10 +298,52 @@ CI script depends on has to be checked in the image that will run it:
 docker run --rm --entrypoint sh <the-ci-image> -c '<the exact expression>'
 ```
 
+The same split runs through the **shell**, not just coreutils. `docker compose
+run --rm --entrypoint sh <service> -c '...'` gets busybox `sh`, where bash-isms
+are a syntax error rather than a wrong answer: `${PIPESTATUS[0]}` aborts the
+`-c` string at that line with `bad substitution` and exit 2. Everything before
+the line has run; the line and everything after it have not. If stderr is
+discarded or a pipe hides the exit code, the step looks as if it printed
+nothing. Use `sh`-portable constructs, or invoke `bash` explicitly if the image
+has it.
+
 GNU coreutils on the host and busybox in an Alpine image disagree on more than
 this one case. A local check that passes proves the host's semantics, not the
 container's — and the difference surfaces as a gate that silently waves things
 through, which is the direction nobody notices.
+
+### busybox `diff -r` says nothing about a directory on one side only
+
+Comparing two trees inside an Alpine container — the sources an image ships
+against the volume a running site uses, for example — `diff -rq` looks like the
+obvious tool. busybox `diff -r` reports a file that exists on one side only and
+a file whose content differs, but **a directory that exists on one side only
+produces no line at all**. The exit status is still 1, so the run "found
+something" while the listing shows nothing of it:
+
+```sh
+mkdir -p a b/y; echo n > b/y/f
+diff -rq a b; echo "rc=$?"
+# GNU diff:     Only in b: y      rc=1
+# busybox diff:                   rc=1
+```
+
+A plugin directory present in a volume but not in the image is exactly this
+shape, and a listing that leaves it out reads as "the trees match apart from
+config.php". Compare checksum lists instead, and diff them where GNU `diff` runs.
+A checksum list has no line for an empty directory, so compare the directory
+lists as well:
+
+```sh
+docker run --rm -v vol:/v:ro alpine:3 sh -c 'cd /v && find . -type f -exec md5sum {} +' \
+  | sort -k2 > volume.md5
+docker run --rm -v vol:/v:ro alpine:3 sh -c 'cd /v && find . -type d' | sort > volume.dirs
+diff image.md5 volume.md5
+diff image.dirs volume.dirs
+```
+
+Reconcile the counts (`wc -l` of both lists) against the differences before
+believing the result.
 
 ## Pattern 9: hadolint's floating `latest` is a feature — fix findings, don't pin
 
@@ -364,3 +409,156 @@ This costs one build (or pull, if the base is already published and registry
 auth is already configured), not a rewrite of the stand-in's `/etc/nginx` to
 patch in the missing pieces — that arms race never converges once the real
 base changes again.
+
+## Pattern 11: A check that only proves an absence needs a positive control
+
+A CI step often asserts that something is *missing*: no `X-Powered-By`
+header, no line in a diff, no match in a log. Such a step also passes when
+the thing under test failed in a way that removes the evidence, because the
+failure produces the same absence. Pair each absence with a statement that
+only the working case can make.
+
+Two cases, both caught in review rather than by the step itself:
+
+- **"nginx served the static file, PHP did not see it."** The step checked
+  that the response has no `X-Powered-By` header. nginx's own 404 has none
+  either, so a missing file passed. Require the status as well:
+
+  ```sh
+  curl -sS -o /dev/null -D headers.txt -w '%{http_code}' "$URL/lib/requirejs/require.min.js" > status.txt &&
+    test "$(cat status.txt)" = 200 && ! grep -qi '^x-powered-by:' headers.txt
+  ```
+
+- **"The two trees are identical."** Equal checksum lists passed for a tree
+  with an extra empty directory, because `find -type f` gives it no line.
+  Compare the sorted `find . -type d` lists as well (see Pattern 8, busybox
+  `diff -r`).
+
+Before trusting such a step, make it fail once: feed it the broken case it
+exists for (a path that 404s, an extra empty directory) and watch it go red.
+
+## Pattern 12: `timeout` around `docker compose run` stops nothing when PID 1 ignores the signal
+
+Wrapping a long compose command in a host-side timeout does not reliably stop
+the work:
+
+```sh
+timeout 420 docker compose run --rm terraform ./deploy.sh   # DON'T
+```
+
+`docker compose run` passes the signal from `timeout` on to the container
+(checked with Docker Compose 5.6.0, no TTY). Whether the work stops depends on
+PID 1 inside it. PID 1 ignores a signal it has no handler for, and a shell
+script as PID 1 does not forward the signal to its children. The host-side
+`timeout` returns its timeout status (124 with GNU coreutils), the container
+keeps running, and `--rm` removes it only after it exits. Anything the process held, it goes on holding — a state lock, a database
+session, an advisory lock. Observed once: a cancelled Terraform plan kept a
+Terraform Cloud workspace locked for over 30 minutes and made every later
+deploy of that workspace fail with `Error acquiring the state lock`, while
+nothing on the host looked like it was still running. The Compose version and
+TTY mode of that run are not known.
+
+| Service command | After `timeout 4 docker compose run <service>` |
+| --- | --- |
+| `sh -c "trap '...' TERM INT; sleep 300 & wait"` | exited 0, the trap ran |
+| `sleep 300` (PID 1, no handler) | still running |
+| `sleep 300` with `init: true` | exited 143 |
+
+The fix is to make the signal reach the process that holds the lock, and that
+process has to be the **direct child** of whatever sends it:
+
+- End `deploy.sh` with `exec terraform ...`, or call the binary directly
+  instead of through a script. Without that, neither of the next two options
+  reaches Terraform.
+- Put the bound inside the container:
+
+  ```sh
+  docker compose run --rm --entrypoint sh <service> -c 'timeout -s INT 150 ./deploy.sh'
+  ```
+
+  `-s INT` sends the same signal as the recovery below. Busybox `timeout`
+  signals only its direct child; GNU `timeout` signals the whole process group.
+  In an Alpine-based image, a `deploy.sh` that starts `terraform` as a child
+  gets the signal itself, `terraform` never does, and it is SIGKILLed when the
+  container's PID 1 exits — the lock stays behind.
+- Or give the service an init as PID 1 (`init: true`, `docker run --init`). The
+  init forwards the signal to its direct child only, so it needs the `exec` as
+  well.
+
+When a container has already been orphaned this way, do not `docker kill` it if
+it holds a lock — that leaves the lock behind. Signal the process itself and let
+it unwind. `docker top` lists host PIDs, which `kill` inside the container does
+not know; list the processes from inside instead:
+
+```sh
+docker exec <container> ps -o pid,args
+docker exec <container> kill -INT <pid-inside-container>
+```
+
+`docker kill --signal=INT <container>` is not equivalent: it signals PID 1 only,
+and a shell script as PID 1 does not forward the signal to its child.
+
+## Pattern 13: A negative control against a mutable base tag expires
+
+Pattern 11 asks for a control that shows a check can fail. This one is about
+where the control comes from. A verify script that proves its check can fail by running it against the base
+image ("the base lacks the fix, so finding it in our image means something")
+holds only while that base stays unfixed. Pull the base by a moving tag
+(`:latest`, `:latest-nginx-stable`) and the day upstream ships the fix, the
+control flips and the nightly build goes red on a correct image.
+
+Observed in `aida/typo3-10/t3re` (2026-11-12): the image rebuilt PHP 7.4 from a
+CVE backport branch, and `tests/verify.sh` required the base
+`support/typo3-10/t3re:latest-nginx-stable` *not* to export the fix symbol.
+When the base image started building the same backport, the build failed with
+`reference … already exports … - check proves nothing`, although the image was
+patched.
+
+Take the control from something that cannot change underneath you:
+
+- an image pinned by digest, also when it is a third-party image of the
+  unfixed version: `php:7.4-fpm-alpine` (7.4.33) is a tag that can move, so
+  record `php@sha256:0aeb129a…` as `docker image inspect --format
+  '{{index .RepoDigests 0}}'` prints it. Run the control once when the check is
+  written and record image, digest and result in the commit or PR, rather than
+  in every build;
+- or, if the control stays in the build, make it informational: report "the
+  reference now carries the fix too" and keep the positive check on the image
+  as the gate.
+
+When the control flips, read it as news about the base image: the own
+workaround may now be redundant (the AIDA image dropped its PHP build).
+
+## Pattern 14: A local fallback build that must match CI builds the tag's tree, not the working copy
+
+A `make build-version` kept as the fallback for when CI cannot run is only a
+fallback if it produces the image CI would have produced. Two shapes break that
+silently: building `.` (the working copy, with whatever is uncommitted or
+untracked in it), and `git reset --hard <tag>` before the build (which discards
+local work and still builds untracked files).
+
+Build the tagged tree itself, as the CI clone sees it, without touching the
+working copy:
+
+```bash
+git archive --format=tar "$TAG" \
+  | docker build --pull --build-arg COMPOSER_AUTH -t "$IMAGE:$TAG" -
+```
+
+`git archive` emits the tracked files of the tag only; `docker build -` takes a
+tar on stdin as the build context, and `.dockerignore` inside it still applies.
+Pass the same build args as the CI job, and nothing more: a local `MODE=prod`
+the CI job never sets builds a different image.
+
+Prove the match on content, not on digests (layer timestamps differ): build a
+tag CI already published and compare a file the build generates, for a PHP
+image `vendor/composer/installed.json`:
+
+```bash
+for ref in "$IMAGE:$TAG" "$CI_IMAGE:$TAG"; do
+  docker run --rm --entrypoint sh "$ref" -c 'sha256sum /var/www/vendor/composer/installed.json'
+done
+```
+
+Equal sums mean the same resolved packages. Measured on a TYPO3 application
+image: identical, 134 packages on both sides.

@@ -154,7 +154,13 @@ export default function Dashboard() {
             aria-label="Dismiss"
             onClick={() => setActionMsg(null)}
           >
-            ✕
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="size-4 fill-none stroke-current stroke-[1.75]"
+            >
+              <path strokeLinecap="round" d="M4 4l8 8M12 4l-8 8" />
+            </svg>
           </Button>
         </div>
       )}
@@ -182,7 +188,7 @@ export default function Dashboard() {
           {error
             ? "Connection interrupted"
             : status
-              ? "Live · refreshes every 5s"
+              ? "Live, refreshes every 5s"
               : "Connecting…"}
         </span>
       </section>
@@ -339,10 +345,16 @@ export default function Dashboard() {
             <div className="col-span-full grid min-h-56 place-items-center rounded-2xl border border-dashed border-edge bg-panel/40 p-8 text-center">
               <div>
                 <span
-                  className="mx-auto mb-3 grid size-10 place-items-center rounded-xl bg-raise text-xl"
+                  className="mx-auto mb-3 grid size-10 place-items-center rounded-xl border border-edge2 bg-raise text-dim"
                   aria-hidden="true"
                 >
-                  ⌕
+                  <svg
+                    viewBox="0 0 20 20"
+                    className="size-5 fill-none stroke-current stroke-[1.75]"
+                  >
+                    <circle cx="8.5" cy="8.5" r="5.5" />
+                    <path strokeLinecap="round" d="m12.5 12.5 4 4" />
+                  </svg>
                 </span>
                 <h3 className="m-0 text-base">
                   {status ? "No matching servers" : "Loading server status…"}

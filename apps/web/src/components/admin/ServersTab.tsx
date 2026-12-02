@@ -207,77 +207,86 @@ export function ServersTab({ push }: { push: ToastPush }) {
           disabled={busy !== null}
           onClick={() => setCreating(true)}
         >
-          <span aria-hidden="true">＋</span> New server
+          <svg
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="size-4 fill-none stroke-current stroke-2"
+          >
+            <path strokeLinecap="round" d="M8 3.5v9M3.5 8h9" />
+          </svg>
+          New server
         </Button>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-edge2 bg-panel/75 p-2.5">
-        <FilterSearch
-          name="admin-server-search"
-          placeholder="Search servers, versions, platforms or tags"
-          value={query}
-          onChange={(value) => {
-            setQuery(value);
-            if (value !== targetServer) clearTargetServer();
-          }}
-          label="Search admin servers"
-        />
-        <CountedFilterGroup
-          label="Filter admin servers by status"
-          value={serverFilter}
-          onChange={setServerFilter}
-          options={STATE_FILTER_OPTIONS.map(([value, label]) => ({
-            value,
-            label,
-            count: filterCounts[value],
-          }))}
-        />
-      </div>
-
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <select
-          name="admin-platform-filter"
-          className={cn(inputClass, "w-auto min-w-44")}
-          value={platformFilter}
-          onChange={(event) => setPlatformFilter(event.target.value)}
-          aria-label="Filter admin servers by platform"
-        >
-          <option value="">Platform: all</option>
-          {platforms.map((platform) => (
-            <option key={platform} value={platform}>
-              {platform}
-            </option>
-          ))}
-        </select>
-        <select
-          name="admin-tag-filter"
-          className={cn(inputClass, "w-auto min-w-44")}
-          value={tagFilter}
-          onChange={(event) => setTagFilter(event.target.value)}
-          aria-label="Filter admin servers by tag"
-        >
-          <option value="">Tag: all</option>
-          {tags.map((tag) => (
-            <option key={tag} value={tag}>
-              #{tag}
-            </option>
-          ))}
-        </select>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            className="cursor-pointer border-0 bg-transparent px-1 py-2 text-[0.78rem] font-semibold text-dim underline underline-offset-3 hover:text-ink"
-            onClick={() => {
-              setQuery("");
-              clearTargetServer();
-              setServerFilter("all");
-              setPlatformFilter("");
-              setTagFilter("");
+      <div className="mb-5 flex flex-col gap-2.5 rounded-xl border border-edge2 bg-panel p-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <FilterSearch
+            name="admin-server-search"
+            placeholder="Search servers, versions, platforms or tags"
+            value={query}
+            onChange={(value) => {
+              setQuery(value);
+              if (value !== targetServer) clearTargetServer();
             }}
+            label="Search admin servers"
+          />
+          <CountedFilterGroup
+            label="Filter admin servers by status"
+            value={serverFilter}
+            onChange={setServerFilter}
+            options={STATE_FILTER_OPTIONS.map(([value, label]) => ({
+              value,
+              label,
+              count: filterCounts[value],
+            }))}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-edge2 pt-2.5">
+          <select
+            name="admin-platform-filter"
+            className={cn(inputClass, "w-auto min-w-44")}
+            value={platformFilter}
+            onChange={(event) => setPlatformFilter(event.target.value)}
+            aria-label="Filter admin servers by platform"
           >
-            Clear filters
-          </button>
-        )}
+            <option value="">Platform: all</option>
+            {platforms.map((platform) => (
+              <option key={platform} value={platform}>
+                {platform}
+              </option>
+            ))}
+          </select>
+          <select
+            name="admin-tag-filter"
+            className={cn(inputClass, "w-auto min-w-44")}
+            value={tagFilter}
+            onChange={(event) => setTagFilter(event.target.value)}
+            aria-label="Filter admin servers by tag"
+          >
+            <option value="">Tag: all</option>
+            {tags.map((tag) => (
+              <option key={tag} value={tag}>
+                #{tag}
+              </option>
+            ))}
+          </select>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="ml-auto cursor-pointer border-0 bg-transparent px-2 py-1.5 text-[0.8rem] font-semibold text-dim underline underline-offset-3 hover:text-ink"
+              onClick={() => {
+                setQuery("");
+                clearTargetServer();
+                setServerFilter("all");
+                setPlatformFilter("");
+                setTagFilter("");
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="sr-only" aria-live="polite">

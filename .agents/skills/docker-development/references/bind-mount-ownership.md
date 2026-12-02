@@ -1,3 +1,6 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+
 # Bind-Mount Ownership: Root-Owned Artifacts on the Host
 
 ## The Problem
@@ -84,3 +87,74 @@ A named volume mounted over a path (e.g. `public/`) is populated from the
 image **only on first use**. After deploying a new image, the volume still
 holds the **old** content — refresh it explicitly (temp container +
 `docker cp`/rsync) or recreate the volume as part of the deploy.
+
+## Related Gotcha: A tmpfs on a Parent Path Hides a Volume Below It
+
+A `tmpfs` mounted on a parent of another mount in the same service can be
+applied after that mount and cover it. Example: an `nginx:alpine` service with
+`tmpfs: [/var/run]` (`/var/run` is a symlink to `/run`) and a named volume at
+`/run/php-fpm` that carries the php-fpm unix socket. On Docker Engine 29.8.2 the
+tmpfs landed on top of the volume: nginx saw no socket and every PHP request
+returned `502`, while the healthcheck, which requests a static location, stayed
+green. GitHub-hosted CI passed with the same compose file. The Compose
+documentation does not define which of two overlapping mounts wins, so treat
+the outcome as environment-dependent rather than as a rule you can rely on.
+
+Never mount a tmpfs on a parent of another mount in the same service. Give it a
+dedicated narrow path instead:
+
+```yaml
+services:
+  web:
+    image: nginx:alpine
+    tmpfs:
+      - /run/nginx          # not /var/run or /run
+    volumes:
+      - php-fpm-socket:/run/php-fpm
+```
+
+with `pid /run/nginx/nginx.pid;` in `nginx.conf`. To see what the container
+actually got, read its mount table. In the failing case it listed the volume at
+`/run/php-fpm` first and the tmpfs at `/run` after it, and the socket was not
+visible:
+
+```bash
+docker compose exec web cat /proc/mounts
+```
+
+## Related Gotcha: A tmpfs-Backed Named Volume Lives Only While Mounted
+
+A named volume with the `local` driver and `type: tmpfs` is the usual carrier
+for such a socket:
+
+```yaml
+volumes:
+  php-fpm-socket:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=8m,mode=0755"
+```
+
+It behaves unlike a disk-backed volume. Containers that run **at the same
+time** share its content: a file one writes, the other sees. The content is
+gone once the **last** container using the volume stops, so no stale socket
+survives a restart of the whole stack. Recreating only the writer while the
+reader keeps running is fine; the reader then sees the new file.
+
+That makes the obvious probe wrong. Two sequential `docker run --rm` calls
+always report "not shared": the first container's exit empties the tmpfs before
+the second one mounts it. Keep the writer running while the reader looks
+(measured on Docker Engine 29.9.2):
+
+```bash
+# an unnamed volume, so the probe can never reuse or delete an existing one
+VOL=$(docker volume create --driver local --opt type=tmpfs --opt device=tmpfs \
+  --opt o=size=8m)
+docker run -d --name probe-writer -v "$VOL":/s alpine sleep 300
+docker exec probe-writer sh -c 'echo shared > /s/f'
+docker run --rm -v "$VOL":/s alpine cat /s/f    # prints: shared
+docker rm -f probe-writer
+docker run --rm -v "$VOL":/s alpine ls -A /s    # prints nothing
+docker volume rm "$VOL"
+```
