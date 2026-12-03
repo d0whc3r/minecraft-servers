@@ -5,8 +5,8 @@
 # Uploads what the panel and the servers read in one command:
 #   .env                    -> Secret (shared server config: EULA, CF_API_KEY,
 #                              RCON_PASSWORD, ...) mounted as /repo/.env
-#   config/modpacks/*.env   -> ConfigMap (the modpack catalog) mounted over
-#                              /repo/config/modpacks
+#   config/modpacks/*.env and docs/modpacks/*.md -> catalog ConfigMap
+#                                                mounted at /repo/config/modpacks
 # and points the web panel release at both, so a fresh panel install or a
 # redeploy picks them up without baking them into the image or the helm
 # values. Run it again any time a local file changes.
@@ -41,6 +41,7 @@ NAMESPACE="${1:-minecraft}"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_FILE="${REPO_ROOT}/.env"
 MODPACKS_DIR="${REPO_ROOT}/config/modpacks"
+MODPACK_GUIDES_DIR="${REPO_ROOT}/docs/modpacks"
 SHARED_ENV_SECRET="${SHARED_ENV_SECRET:-minecraft-shared-env}"
 MODPACKS_CONFIGMAP="${MODPACKS_CONFIGMAP:-minecraft-modpacks}"
 PANEL_RELEASE="${PANEL_RELEASE:-minecraft-panel}"
@@ -83,14 +84,15 @@ kubectl create secret generic "$SHARED_ENV_SECRET" \
 success "shared env uploaded ($(grep -cE '^[A-Z_]+=' "$ENV_FILE" || true) keys)"
 
 # ---------------------------------------------------------------------------
-# 2. Modpack catalog -> ConfigMap. One <server>.env key per file, mounted
-#    over /repo/config/modpacks, replacing the catalog baked into the image.
+# 2. Modpack catalog -> ConfigMap. Mount profiles and their guides together
+#    so a catalog refresh does not depend on rebuilding the panel image.
 #    Keep modpack files free of secrets: anything sensitive belongs in .env.
 # ---------------------------------------------------------------------------
 count=$(ls "$MODPACKS_DIR"/*.env | wc -l)
-info "Uploading ${YELLOW}config/modpacks${NC} (${count} servers) -> ConfigMap ${MODPACKS_CONFIGMAP}..."
+info "Uploading ${YELLOW}modpack catalog and guides${NC} (${count} servers) -> ConfigMap ${MODPACKS_CONFIGMAP}..."
 kubectl create configmap "$MODPACKS_CONFIGMAP" \
   --from-file="$MODPACKS_DIR" \
+  --from-file="$MODPACK_GUIDES_DIR" \
   --dry-run=client -o yaml \
   | apply_manifest > /dev/null
 success "modpack catalog uploaded"
@@ -131,7 +133,7 @@ info "────────────────────────�
 success "Local configs synced to namespace '${NAMESPACE}'"
 info ""
 info "  .env                  -> secret/${SHARED_ENV_SECRET}"
-info "  config/modpacks/*.env -> configmap/${MODPACKS_CONFIGMAP} (${count} servers)"
+info "  profiles and guides   -> configmap/${MODPACKS_CONFIGMAP} (${count} servers)"
 info ""
 info "Servers already running keep their old env: restart them from the"
 info "panel (or helm upgrade each mc-<server> release) to pick up changes."

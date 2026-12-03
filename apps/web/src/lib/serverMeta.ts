@@ -33,12 +33,16 @@ export function readDocMeta(
   description?: string;
   tags?: string[];
 } {
-  const docPath = path.join(projectRoot, "docs/modpacks", `${name}.md`);
-  if (!fs.existsSync(docPath)) return {};
+  const docPath = ["config/modpacks", "docs/modpacks"]
+    .map((dir) => path.join(projectRoot, dir, `${name}.md`))
+    .find((file) => fs.existsSync(file));
+  if (!docPath) return {};
   const raw = fs.readFileSync(docPath, "utf8");
   const lines = raw.split(/\r?\n/);
   let title: string | undefined;
   let description: string | undefined;
+  let summary: string | undefined;
+  let beforeSection = true;
   let tags: string[] | undefined;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
@@ -50,6 +54,10 @@ export function readDocMeta(
       tags = parseTags(line.replace(/^\*{0,2}tags\*{0,2}:\s*/i, ""));
       continue;
     }
+    if (line.startsWith("## ")) beforeSection = false;
+    if (title && beforeSection && !summary && /^\p{L}/u.test(line)) {
+      summary = line.replace(/\s+/g, " ").slice(0, 220);
+    }
     if (!description && /^## Overview/i.test(line)) {
       for (let j = i + 1; j < lines.length; j++) {
         const d = lines[j].trim();
@@ -60,7 +68,7 @@ export function readDocMeta(
     }
     if (title && description && tags) break;
   }
-  return { title, description, tags };
+  return { title, description: description ?? summary, tags };
 }
 
 export function detectPlatform(env: Record<string, string>, type: string): string {
@@ -77,10 +85,11 @@ export function detectPlatform(env: Record<string, string>, type: string): strin
 
 /**
  * Official modpack page, from whatever source field the pack declares:
- * MODRINTH_MODPACK (slug or URL), CF_PAGE_URL, or CF_SLUG.
+ * MODPACK_URL, MODRINTH_MODPACK (slug or URL), CF_PAGE_URL, or CF_SLUG.
  * Server types without a modpack (Paper, Vanilla,…) return null.
  */
 export function modpackUrl(env: Record<string, string>): string | null {
+  if (env.MODPACK_URL && /^https?:\/\//.test(env.MODPACK_URL)) return env.MODPACK_URL;
   const asUrl = (value: string, base: string) =>
     /^https?:\/\//.test(value) ? value : base + value;
   if (env.MODRINTH_MODPACK) return asUrl(env.MODRINTH_MODPACK, "https://modrinth.com/modpack/");

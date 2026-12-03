@@ -97,6 +97,35 @@ describe("server registry", () => {
     expect(def.description).toContain("Optimized vanilla experience");
   });
 
+  it("refreshes the profile and guide from the mounted catalog together", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(0);
+    try {
+      const servers = await loadServers();
+      expect(servers.getServerDef("vanilla")?.title).toBe("Vanilla (Paper)");
+
+      write(
+        "config/modpacks/vanilla.env",
+        "TYPE=PAPER\nVERSION=26.3\nMODPACK_URL=https://papermc.io/downloads/paper/",
+      );
+      write(
+        "config/modpacks/vanilla.md",
+        "# Updated Paper\n\nAn updated catalog summary.\n\n**Tags**: vanilla",
+      );
+      expect(servers.getServerDef("vanilla")?.mcVersion).toBe("1.21.1");
+
+      clock.mockReturnValue(31_000);
+      expect(servers.getServerDef("vanilla")).toMatchObject({
+        title: "Updated Paper",
+        description: "An updated catalog summary.",
+        mcVersion: "26.3",
+        modUrl: "https://papermc.io/downloads/paper/",
+        tags: ["vanilla"],
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("reads tags from the doc heading block and merges env TAGS", async () => {
     write(
       "docs/modpacks/rlcraft.md",

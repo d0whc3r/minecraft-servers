@@ -42,8 +42,8 @@ function extractTitle(raw: string, fallback: string): string {
 }
 
 function extractUrl(env: Record<string, string | undefined>, raw: string): string | null {
-  if (env.CF_PAGE_URL && /^https?:\/\//.test(env.CF_PAGE_URL)) {
-    return env.CF_PAGE_URL;
+  for (const url of [env.MODPACK_URL, env.CF_PAGE_URL]) {
+    if (url && /^https?:\/\//.test(url)) return url;
   }
   const match = raw.match(/https?:\/\/(?:www\.)?(?:curseforge\.com|modrinth\.com)\/[^\s)]+/);
   return match ? match[0] : null;

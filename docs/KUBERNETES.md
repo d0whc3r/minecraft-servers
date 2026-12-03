@@ -1,6 +1,6 @@
 # Kubernetes
 
-The same system — 35 modpacks behind one mc-router entry point, managed from
+The same system — pre-configured servers behind one mc-router entry point, managed from
 the web panel — runs on Kubernetes with **only the Helm charts in `charts/`**.
 The panel gets `MCPANEL_RUNTIME=kubernetes` and does everything itself: when
 you press **Start** on a modpack it renders `config/modpacks/<server>.env`
@@ -130,16 +130,14 @@ cluster and wires the panel to them.
 ./scripts/k8s-sync-configs.sh minecraft # or: make k8s-sync NS=minecraft
 ```
 
-| Local                   | Cluster object                 | Mounted in the panel at |
-| ----------------------- | ------------------------------ | ----------------------- |
-| `.env`                  | Secret `minecraft-shared-env`  | `/repo/.env`            |
-| `config/modpacks/*.env` | ConfigMap `minecraft-modpacks` | `/repo/config/modpacks` |
+| Local                                         | Cluster object                 | Mounted in the panel at |
+| --------------------------------------------- | ------------------------------ | ----------------------- |
+| `.env`                                        | Secret `minecraft-shared-env`  | `/repo/.env`            |
+| `config/modpacks/*.env`, `docs/modpacks/*.md` | ConfigMap `minecraft-modpacks` | `/repo/config/modpacks` |
 
 Re-running it after editing any local file updates both objects, re-points the
 panel release and restarts the panel pod (the `.env` mount only refreshes on
-restart). The catalog is live-mounted, so new or edited modpacks appear in the
-dashboard without waiting for the restart. `k8s-install.sh` auto-detects both
-objects, so install order doesn't matter.
+restart). The live catalog mount lets the panel pick up profile settings, titles, descriptions, and tags together. The panel refreshes its registry within 30 seconds after Kubernetes updates the volume. Older ConfigMaps with only profiles still use the guides baked into the panel image. `k8s-install.sh` auto-detects both objects.
 
 Two caveats:
 
@@ -255,12 +253,12 @@ cluster-scoped unless you opt in with `rbac.watchAllNamespaces`.
 Four things carry a version on a kubernetes install, and each one upgrades
 differently:
 
-| Layer                             | What ships with it                                           | How a new version lands                                                |
-| --------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Panel image (`minecraft-panel`)   | panel code, the `charts/` it deploys, the modpack catalog    | re-run the install; the pod is restarted so `:latest` is really pulled |
-| Router chart (`minecraft-router`) | `itzg/mc-router` pinned tag + chart templates                | `helm upgrade --install` (repo) or re-run `k8s-bootstrap.sh` (OCI)     |
-| Server releases (`mc-<server>`)   | chart templates + rendered env + `itzg/minecraft-server` tag | **Restart** the server in the panel/TUI (re-render + pod roll)         |
-| Shared config                     | `.env`, `config/modpacks/*.env`                              | `k8s-sync-configs.sh`, then Restart the affected servers               |
+| Layer                             | What ships with it                                           | How a new version lands                                                             |
+| --------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Panel image (`minecraft-panel`)   | panel code, the `charts/` it deploys, the modpack catalog    | re-run the install; the pod is restarted so `:latest` is really pulled              |
+| Router chart (`minecraft-router`) | `itzg/mc-router` pinned tag + chart templates                | `helm upgrade --install` (repo) or re-run `k8s-bootstrap.sh` (OCI)                  |
+| Server releases (`mc-<server>`)   | chart templates + rendered env + `itzg/minecraft-server` tag | **Restart** the server in the panel/TUI (re-render + pod roll)                      |
+| Shared config                     | `.env`, `config/modpacks/*.env`                              | `k8s-sync-configs.sh`, then restart affected game servers if their settings changed |
 
 Where versions come from: the **Docker Publish** workflow pushes the panel
 image as `panel:latest` plus an immutable `panel:sha-<sha>` per build, and

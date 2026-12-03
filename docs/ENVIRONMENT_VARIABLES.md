@@ -54,13 +54,13 @@ How traffic works now that every server is behind mc-router:
 
 These must be defined in every server configuration:
 
-| Variable      | Description                                                                                              | Example                                                              |
-| ------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `TYPE`        | Server type                                                                                              | `VANILLA`, `PAPER`, `FORGE`, `FABRIC`, `AUTO_CURSEFORGE`, `MODRINTH` |
-| `VERSION`     | Minecraft version **CRITICAL for MODRINTH: Must match modpack's MC version**                             | `1.20.4`, `1.19.2`, `1.21.1`, `LATEST`                               |
-| `MEMORY`      | Java heap memory                                                                                         | `2G`, `4G`, `8G`                                                     |
-| `RCON_PORT`   | The only per-server port: loopback admin console, unique per server (managed range 26565-26664)          | `26565`, `26567`, etc.                                               |
-| `SERVER_NAME` | Server slug; must match the config file name. Builds the player route `<SERVER_NAME>.<MC_ROUTER_DOMAIN>` | `vanilla`                                                            |
+| Variable      | Description                                                                                              | Example                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `TYPE`        | Server type                                                                                              | `VANILLA`, `PAPER`, `FORGE`, `FABRIC`, `AUTO_CURSEFORGE`, `MODRINTH`, `GTNH` |
+| `VERSION`     | Minecraft version **CRITICAL for MODRINTH: Must match modpack's MC version**                             | `1.20.4`, `1.19.2`, `1.21.1`, `LATEST`                                       |
+| `MEMORY`      | Java heap memory                                                                                         | `2G`, `4G`, `8G`                                                             |
+| `RCON_PORT`   | The only per-server port: loopback admin console, unique per server (managed range 26565-26664)          | `26565`, `26567`, etc.                                                       |
+| `SERVER_NAME` | Server slug; must match the config file name. Builds the player route `<SERVER_NAME>.<MC_ROUTER_DOMAIN>` | `vanilla`                                                                    |
 
 ### RCON Ports
 
@@ -218,6 +218,8 @@ Auto-stop completely stops the container when no players connect.
 
 ## Modpacks & Plugins
 
+Set `MODPACK_URL` to an official HTTP(S) page when a profile uses an installation mode without a project URL. The public catalog and the panel use it as the modpack link.
+
 ### CurseForge
 
 | Variable                | Description                           |
@@ -265,6 +267,10 @@ To find the correct Minecraft version for a modpack:
 ```bash
 curl -s "https://api.modrinth.com/v2/project/cobbleverse" | grep game_versions
 ```
+
+### GregTech: New Horizons
+
+Set `TYPE=GTNH` and pin the pack release with `GTNH_PACK_VERSION`. Set `VERSION=1.7.10` for the Minecraft version, and select the Java image tag supported by the pinned release. See the [GTNH profile guide](modpacks/gt-new-horizons.md).
 
 ## Resource Packs
 
