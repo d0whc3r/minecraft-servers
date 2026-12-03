@@ -1,11 +1,17 @@
 ---
+import PageHead from "../components/PageHead.astro";
 import "../styles/page.css";
 import { loadChartNames, loadModpacks } from "../lib/catalog";
+import { absoluteSiteUrl, homePath, modpackPath, repoUrl, siteName } from "../lib/site";
 
 const modpacks = loadModpacks();
 const charts = loadChartNames();
-const repoUrl = "https://github.com/d0whc3r/minecraft-servers";
-const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const website = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: siteName,
+  url: absoluteSiteUrl(homePath, Astro.site),
+};
 
 const platformCounts = {
   all: modpacks.length,
@@ -18,20 +24,15 @@ const platformCounts = {
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>minecraft-servers: Multi-server Minecraft on Docker & Kubernetes</title>
-    <meta
-      name="description"
-      content="Run multiple modded Minecraft servers on one host with Docker Compose or Kubernetes Helm charts, mc-router hostname routing, CLI, TUI, and a live web admin panel."
+    <PageHead
+      title="Self-hosted Minecraft Servers on Docker and Kubernetes"
+      description="Run multiple Minecraft Java servers on one host. Browse ready-to-run CurseForge, Modrinth, and Paper profiles for Docker Compose and Kubernetes."
+      path={homePath}
     />
-    <meta name="color-scheme" content="dark" />
-    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,400..700&display=swap"
-      rel="stylesheet"
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify(website).replaceAll("<", "\\u003c")}
     />
   </head>
   <body>
@@ -65,8 +66,11 @@ const platformCounts = {
       <section class="band band--hero" aria-labelledby="hero-title">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <h1 id="hero-title">One template. {modpacks.length} Minecraft worlds.</h1>
-            <p class="lead">Self-hosted Docker Compose and Kubernetes Helm with one port.</p>
+            <h1 id="hero-title">Self-hosted Minecraft servers</h1>
+            <p class="lead">
+              Run {modpacks.length} Minecraft server profiles with Docker Compose or Kubernetes Helm
+              through one port.
+            </p>
             <div class="hero-actions">
               <a class="btn btn--primary" href="#quickstart">
                 Quick start
@@ -678,13 +682,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
                   >
                     <td class="slug">{pack.name}</td>
                     <td>
-                      {pack.url ? (
-                        <a href={pack.url} target="_blank" rel="noopener noreferrer">
-                          {pack.title}
-                        </a>
-                      ) : (
-                        pack.title
-                      )}
+                      <a href={modpackPath(pack.name)}>{pack.title}</a>
                     </td>
                     <td class="num">{pack.mcVersion}</td>
                     <td class="num">{pack.memory}</td>

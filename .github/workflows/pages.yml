@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/site/**'
       - 'config/modpacks/**'
+      - 'docs/modpacks/**'
       - 'charts/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:

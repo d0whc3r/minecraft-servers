@@ -6,6 +6,8 @@ machine with Docker. One shared `docker-compose.yml` template, one small
 monitor everything. Manage it from the terminal (CLI or TUI) or from a
 browser (web panel).
 
+[Browse the Minecraft server catalog](https://d0whc3r.github.io/minecraft-servers/).
+
 ## Features
 
 - 🚀 **Multi-server**: 49 pre-configured server profiles (add as many as you want)

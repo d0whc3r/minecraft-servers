@@ -1,0 +1,97 @@
+---
+import type { GetStaticPaths } from "astro";
+import PageHead from "../../components/PageHead.astro";
+import { loadModpackOverview, loadModpacks } from "../../lib/catalog";
+import { homePath, modpackPath, repoUrl } from "../../lib/site";
+import "../../styles/page.css";
+
+export const getStaticPaths = (() =>
+  loadModpacks().map((pack) => ({
+    params: { name: pack.name },
+    props: { pack },
+  }))) satisfies GetStaticPaths;
+
+const { pack } = Astro.props;
+const overview = loadModpackOverview(pack.name);
+const guideUrl = `${repoUrl}/blob/master/docs/modpacks/${pack.name}.md`;
+const title = `${pack.title} | Minecraft Server Setup`;
+const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} with Docker Compose. See default RAM, profile requirements, and the start command.`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <PageHead title={title} description={description} path={modpackPath(pack.name)} />
+  </head>
+  <body>
+    <main class="container band profile">
+      <nav aria-label="Breadcrumb">
+        <a href={`${homePath}#catalog`}>Minecraft server catalog</a>
+      </nav>
+      <h1>{pack.title}</h1>
+      <p class="lead">{overview}</p>
+      <dl class="profile__details">
+        <div>
+          <dt>Minecraft Java version</dt>
+          <dd>{pack.mcVersion}</dd>
+        </div>
+        <div>
+          <dt>Default server RAM</dt>
+          <dd>{pack.memory}</dd>
+        </div>
+        <div>
+          <dt>Profile platform</dt>
+          <dd>{pack.platform}</dd>
+        </div>
+      </dl>
+      <section aria-labelledby="setup-title">
+        <h2 id="setup-title">Run the server with Docker Compose</h2>
+        <p>
+          <a href={`${homePath}#quickstart`}>Set up the project</a> and check the{" "}
+          <a href={guideUrl}>profile guide on GitHub</a> for required downloads, settings, and the
+          matching client version. Then run this command from the project directory.
+        </p>
+        <pre><code>./scripts/start-server.sh {pack.name}</code></pre>
+        {pack.url && <a href={pack.url}>Upstream project on {pack.platform}</a>}
+      </section>
+    </main>
+  </body>
+</html>
+
+<style>
+  .profile {
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  .profile__details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-lg);
+    margin: 0;
+  }
+
+  dt {
+    color: var(--color-ink-2);
+  }
+
+  dd {
+    margin-inline-start: 0;
+    font-weight: 700;
+  }
+
+  section {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-md);
+  }
+
+  pre {
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0;
+    padding: var(--space-md);
+    border: var(--rule-hair) solid var(--color-rule);
+  }
+</style>

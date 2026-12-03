@@ -14,6 +14,7 @@ export interface ModpackEntry {
 
 const REPO_ROOT = path.resolve(process.cwd(), "../..");
 const MODPACKS_DIR = path.join(REPO_ROOT, "config", "modpacks");
+const GUIDES_DIR = path.join(REPO_ROOT, "docs", "modpacks");
 const CHARTS_DIR = path.join(REPO_ROOT, "charts");
 
 function detectPlatform(
@@ -36,7 +37,7 @@ function extractTitle(raw: string, fallback: string): string {
   if (!firstLine) return fallback;
   return firstLine
     .replace(/^#\s*/, "")
-    .replace(/\s+Server Configuration.*$/i, "")
+    .replace(/\s+(?:(?:Server|Modpack)\s+)?Configuration.*$/i, "")
     .replace(/\s+-\s+/g, ": ")
     .trim();
 }
@@ -50,7 +51,6 @@ function extractUrl(env: Record<string, string | undefined>, raw: string): strin
 }
 
 export function loadModpacks(): ModpackEntry[] {
-  if (!fs.existsSync(MODPACKS_DIR)) return [];
   const files = fs
     .readdirSync(MODPACKS_DIR)
     .filter((f) => f.endsWith(".env"))
@@ -59,7 +59,7 @@ export function loadModpacks(): ModpackEntry[] {
   return files.map((file) => {
     const raw = fs.readFileSync(path.join(MODPACKS_DIR, file), "utf8");
     const env = parseEnv(raw);
-    const name = env.SERVER_NAME || file.replace(/\.env$/, "");
+    const name = path.basename(file, ".env");
     return {
       name,
       title: extractTitle(raw, name),
@@ -78,4 +78,18 @@ export function loadChartNames(): string[] {
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
     .sort((a, b) => a.localeCompare(b));
+}
+
+export function loadModpackOverview(name: string): string {
+  const markdown = fs.readFileSync(path.join(GUIDES_DIR, `${name}.md`), "utf8");
+  const intro = markdown.split(/^## Overview\s*$/m)[1] ?? markdown.replace(/^# .+\r?\n/, "");
+  const overview = intro
+    .trim()
+    .split(/\r?\n\s*\r?\n/, 1)[0]
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\s+/g, " ");
+  if (!overview || /^[#*`[-]/.test(overview)) {
+    throw new Error(`Missing introduction in docs/modpacks/${name}.md`);
+  }
+  return overview;
 }
