@@ -1,7 +1,6 @@
 // Shared types between the API layer and the React islands.
 
-export type ServerState =
-  "running" | "stopped" | "unhealthy" | "starting" | "missing";
+export type ServerState = "running" | "stopped" | "unhealthy" | "starting" | "missing";
 
 export interface PlayerInfo {
   online: number;

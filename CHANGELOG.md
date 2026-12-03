@@ -69,7 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   actionlint gates in `code-quality.yml`
 - `minecraft-server` Helm chart: memory requests/limits derived from
   `env.MEMORY` when `resources` is empty, `automountServiceAccountToken:
-false`, backup sidecar receives only RCON credentials (chart 0.2.0)
+  false`, backup sidecar receives only RCON credentials (chart 0.2.0)
 - `pnpm test` runs the fast bats suite; `pnpm run test:full` launches the
   full server-startup E2E suite
 - `engines.node` raised to `>=20.6.0` (the start script uses

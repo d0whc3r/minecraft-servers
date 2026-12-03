@@ -6,7 +6,7 @@
 #
 # Usage:
 # - Modify values here to change pipeline behavior
-# - Changes here affect: bats-tests.yml, code-quality.yml, e2e-tests.yml
+# - Changes here affect e2e-tests.yml
 
 # E2E test execution settings (e2e-tests.yml)
 TEST_TIMEOUT_MINUTES=45 # bats timeout per matrix chunk, in minutes
@@ -14,7 +14,3 @@ PARALLEL_JOBS=1         # parallel bats jobs inside a chunk
 
 # Docker settings (e2e-tests.yml)
 DOCKER_VERSION=28.5.2
-
-# Dependency versions (all workflows)
-NODE_VERSION=22
-# PNPM_VERSION is taken from package.json packageManager field

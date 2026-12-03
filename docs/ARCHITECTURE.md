@@ -26,9 +26,9 @@ services:
       - .env # 1) shared defaults
       - ${SERVER_CONFIG_FILE} # 2) per-server overrides (config/modpacks/<name>.env)
     labels:
-      - 'mc-router.host=${SERVER_NAME}.${MC_ROUTER_DOMAIN}' # player route
+      - "mc-router.host=${SERVER_NAME}.${MC_ROUTER_DOMAIN}" # player route
     ports:
-      - '127.0.0.1:${RCON_PORT:-25575}:${RCON_PORT:-25575}' # RCON, loopback only
+      - "127.0.0.1:${RCON_PORT:-25575}:${RCON_PORT:-25575}" # RCON, loopback only
     environment:
       SERVER_PORT: 25565 # inside the container it is always 25565; mc-router routes to it
     volumes:

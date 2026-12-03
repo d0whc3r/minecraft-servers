@@ -7,10 +7,7 @@ interface Props {
   description?: string;
 }
 
-const {
-  title,
-  description = "Status and management of the Minecraft servers",
-} = Astro.props;
+const { title, description = "Status and management of the Minecraft servers" } = Astro.props;
 const path = Astro.url.pathname;
 const isAdmin = path.startsWith("/admin");
 const k8s = isKubernetes();
@@ -23,10 +20,7 @@ const namespace = k8s ? k8sNamespace() : null;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta
-      name="robots"
-      content="noindex, nofollow, noarchive, nosnippet, noimageindex"
-    />
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b110f" />
     <meta name="application-name" content="Minecraft Panel" />

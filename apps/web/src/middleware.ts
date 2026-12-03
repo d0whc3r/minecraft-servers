@@ -19,11 +19,7 @@ import {
 } from "@/lib/auth.js";
 
 /** API endpoints reachable without a session. */
-const PUBLIC_API = new Set([
-  "/api/auth/login",
-  "/api/auth/me",
-  "/api/auth/logout",
-]);
+const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/me", "/api/auth/logout"]);
 
 function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -38,19 +34,13 @@ function jsonResponse(body: unknown, status: number): Response {
 function withHardeningHeaders(response: Response): Response {
   // This is an operations console, never public content. The HTTP header also
   // covers API responses and non-HTML routes that cannot carry a robots meta.
-  response.headers.set(
-    "x-robots-tag",
-    "noindex, nofollow, noarchive, nosnippet, noimageindex",
-  );
+  response.headers.set("x-robots-tag", "noindex, nofollow, noarchive, nosnippet, noimageindex");
   response.headers.set("x-frame-options", "DENY");
   response.headers.set("x-content-type-options", "nosniff");
   response.headers.set("referrer-policy", "no-referrer");
   response.headers.set("cross-origin-opener-policy", "same-origin");
   response.headers.set("cross-origin-resource-policy", "same-origin");
-  response.headers.set(
-    "permissions-policy",
-    "camera=(), microphone=(), geolocation=()",
-  );
+  response.headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
   response.headers.set(
     "content-security-policy",
     [
@@ -83,10 +73,7 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
 
   let response: Response;
   if (isApi) {
-    if (
-      PUBLIC_API.has(pathname) ||
-      (pathname === "/api/status" && isPublicView())
-    ) {
+    if (PUBLIC_API.has(pathname) || (pathname === "/api/status" && isPublicView())) {
       // 1. Explicit public surface (login exempt from the CSRF marker)
       response = await next();
     } else {

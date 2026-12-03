@@ -7,12 +7,7 @@ import { PROJECT_ROOT } from "@/lib/servers.js";
 import { backupDirFor } from "@/lib/backups.js";
 import { isKubernetes } from "@/lib/runtime.js";
 import { listBackups } from "@/lib/k8s.js";
-import {
-  json,
-  apiError,
-  guardAuth,
-  getServerParam,
-} from "@/lib/api.js";
+import { json, apiError, guardAuth, getServerParam } from "@/lib/api.js";
 import type { BackupFile } from "@/types.js";
 
 export const prerender = false;
@@ -32,10 +27,7 @@ export const GET: APIRoute = async (context) => {
         files,
       });
     } catch (err) {
-      return apiError(
-        `No se pudieron listar los backups: ${(err as Error).message}`,
-        500,
-      );
+      return apiError(`No se pudieron listar los backups: ${(err as Error).message}`, 500);
     }
   }
 

@@ -23,11 +23,7 @@ function ToastIcon({ kind }: { kind: ToastMsg["kind"] }) {
         className="mt-0.5 size-4 flex-none fill-none stroke-ok stroke-[1.75]"
       >
         <circle cx="8" cy="8" r="6" />
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M5.5 8.25 7.25 10 10.75 6"
-        />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5.5 8.25 7.25 10 10.75 6" />
       </svg>
     );
   }
@@ -58,17 +54,11 @@ function ToastIcon({ kind }: { kind: ToastMsg["kind"] }) {
 export function useToasts() {
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
   // Stable identity: consumers put `push` in effect/memo deps.
-  const push = useCallback(
-    (kind: ToastMsg["kind"], text: string, detail?: string) => {
-      const id = toastSeq++;
-      setToasts((t) => [...t, { id, kind, text, detail }]);
-      setTimeout(
-        () => setToasts((t) => t.filter((x) => x.id !== id)),
-        kind === "err" ? 10000 : 5000,
-      );
-    },
-    [],
-  );
+  const push = useCallback((kind: ToastMsg["kind"], text: string, detail?: string) => {
+    const id = toastSeq++;
+    setToasts((t) => [...t, { id, kind, text, detail }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "err" ? 10000 : 5000);
+  }, []);
   const list = (
     <div className="fixed right-4 bottom-4 z-60 flex max-w-[min(420px,calc(100vw-2rem))] flex-col gap-2">
       {toasts.map((t) => (
@@ -95,9 +85,7 @@ export function useToasts() {
             type="button"
             aria-label={`Dismiss notification: ${t.text}`}
             className="grid size-7 flex-none cursor-pointer place-items-center rounded-md border-0 bg-transparent text-dim transition-colors duration-150 hover:bg-raise hover:text-ink"
-            onClick={() =>
-              setToasts((all) => all.filter((item) => item.id !== t.id))
-            }
+            onClick={() => setToasts((all) => all.filter((item) => item.id !== t.id))}
           >
             <svg
               viewBox="0 0 16 16"

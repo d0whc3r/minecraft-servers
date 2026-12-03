@@ -16,9 +16,7 @@ async function signIn(page: import("@playwright/test").Page) {
   });
 }
 
-test("dashboard shows the summary strip and all server cards", async ({
-  page,
-}) => {
+test("dashboard shows the summary strip and all server cards", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Minecraft Panel")).toBeVisible();
   await expect(page.getByText("servers running")).toBeVisible({
@@ -28,15 +26,10 @@ test("dashboard shows the summary strip and all server cards", async ({
   const cards = page.locator("main article");
   await expect(cards.first()).toBeVisible();
   expect(await cards.count()).toBeGreaterThanOrEqual(20);
-  await expect(
-    page.getByRole("link", { name: /Manage .* in admin/ }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Manage .* in admin/ })).toHaveCount(0);
 });
 
-test("publishes private-panel crawler policy and app identity", async ({
-  page,
-  request,
-}) => {
+test("publishes private-panel crawler policy and app identity", async ({ page, request }) => {
   const response = await page.goto("/");
   expect(response?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(page).toHaveTitle("Server Dashboard · Minecraft Panel");
@@ -44,10 +37,7 @@ test("publishes private-panel crawler policy and app identity", async ({
     "content",
     "noindex, nofollow, noarchive, nosnippet, noimageindex",
   );
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
-    "href",
-    "/favicon.svg",
-  );
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
     "href",
     "/manifest.webmanifest",
@@ -66,9 +56,7 @@ test("publishes private-panel crawler policy and app identity", async ({
   });
 });
 
-test("dashboard keeps one filter state across card and table views", async ({
-  page,
-}) => {
+test("dashboard keeps one filter state across card and table views", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("main article").first()).toBeVisible({
     timeout: 15_000,
@@ -95,13 +83,9 @@ test("status API is public JSON", async ({ request }) => {
   expect(body.summary.total).toBeGreaterThanOrEqual(20);
 });
 
-test("admin requires sign in and rejects a wrong password", async ({
-  page,
-}) => {
+test("admin requires sign in and rejects a wrong password", async ({ page }) => {
   await page.goto("/admin");
-  await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill("definitely-wrong");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Invalid credentials")).toBeVisible();
@@ -113,30 +97,18 @@ test("admin sign-in reveals the servers table", async ({ page }) => {
   await signIn(page);
   const search = page.getByLabel("Search admin servers");
   await expect(search).toBeVisible();
-  await expect(
-    page.getByLabel("Filter admin servers by platform"),
-  ).toBeVisible();
+  await expect(page.getByLabel("Filter admin servers by platform")).toBeVisible();
   await expect(page.getByLabel("Filter admin servers by tag")).toBeVisible();
   await expect(page.getByLabel("Search table")).toHaveCount(0);
-  await expect(
-    page.getByRole("columnheader", { name: "Server" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("columnheader", { name: "Description" }),
-  ).toHaveCount(0);
-  await expect(page.getByRole("columnheader", { name: "Connect" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("columnheader", { name: "Server" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Description" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Connect" })).toHaveCount(0);
   const rows = page.locator("table tbody tr");
   await expect(rows.first()).toBeVisible({ timeout: 15_000 });
-  await expect
-    .poll(() => rows.count(), { timeout: 15_000 })
-    .toBeGreaterThanOrEqual(20);
+  await expect.poll(() => rows.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(20);
   const initialRows = await rows.count();
   await search.fill("server-that-does-not-exist");
-  await expect(
-    page.getByText("No servers match the current filters."),
-  ).toBeVisible();
+  await expect(page.getByText("No servers match the current filters.")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(rows).toHaveCount(initialRows);
   // The compact table delegates full data to a dialog; rows are keyboard-accessible.
@@ -153,21 +125,15 @@ test("admin sign-in reveals the servers table", async ({ page }) => {
 test("admin dashboard links to the exact server row", async ({ page }) => {
   await signIn(page);
   await page.goto("/");
-  const manageLink = page
-    .getByRole("link", { name: /Manage .* in admin/ })
-    .first();
+  const manageLink = page.getByRole("link", { name: /Manage .* in admin/ }).first();
   await expect(manageLink).toBeVisible({ timeout: 15_000 });
   const href = await manageLink.getAttribute("href");
   expect(href).toMatch(/^\/admin\?server=.+#admin-server-.+$/);
 
-  const serverName = new URL(href!, "http://localhost").searchParams.get(
-    "server",
-  );
+  const serverName = new URL(href!, "http://localhost").searchParams.get("server");
   await manageLink.click();
   await expect(page).toHaveURL(new RegExp(`/admin\\?server=${serverName}`));
-  await expect(page.getByLabel("Search admin servers")).toHaveValue(
-    serverName!,
-  );
+  await expect(page.getByLabel("Search admin servers")).toHaveValue(serverName!);
   await expect(page.locator("table tbody tr")).toHaveCount(1);
   await expect(page.locator(`#admin-server-${serverName}`)).toBeVisible();
 });
@@ -185,20 +151,14 @@ test("live logs modal opens for a server", async ({ page }) => {
   await expect(dialog).toBeHidden();
 });
 
-test("backups tab shows the empty state for a fresh server", async ({
-  page,
-}) => {
+test("backups tab shows the empty state for a fresh server", async ({ page }) => {
   await signIn(page);
   await page.getByRole("tab", { name: "Backups" }).click();
-  await expect(
-    page.getByRole("button", { name: "Create backup now" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create backup now" })).toBeVisible();
   await expect(page.getByLabel("Filter backups by server")).toBeVisible();
   await expect(page.getByLabel("Search backups")).toBeVisible();
   await expect(page.getByLabel("Search table")).toHaveCount(0);
-  await expect(
-    page.getByText(/No backups for this server yet|./).first(),
-  ).toBeVisible();
+  await expect(page.getByText(/No backups for this server yet|./).first()).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "File" })).toBeVisible();
 });
 
@@ -215,7 +175,5 @@ test("system tab shows host information", async ({ page }) => {
 test("sign out returns to the login form", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Admin sign in" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
 });

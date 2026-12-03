@@ -19,10 +19,7 @@ const dotenvFiles = [".env", ".env.local"];
 const dotenv = {};
 for (const name of dotenvFiles) {
   try {
-    Object.assign(
-      dotenv,
-      parseEnv(fs.readFileSync(path.resolve(process.cwd(), name), "utf8")),
-    );
+    Object.assign(dotenv, parseEnv(fs.readFileSync(path.resolve(process.cwd(), name), "utf8")));
   } catch {
     // The file is optional.
   }

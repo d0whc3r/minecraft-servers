@@ -7,10 +7,7 @@ System work and how to configure them.
 
 ### Configuration File (`.github/workflows/config`)
 
-All pipeline settings are centralized in `.github/workflows/config` - the
-single source of truth for CI/CD configuration. Every workflow loads it through
-`scripts/ci/load-config.sh` and falls back to inline defaults when the file is
-missing.
+The E2E workflow loads its settings from `.github/workflows/config` through `scripts/ci/load-config.sh` and uses inline defaults when the file is missing. The shared dependency setup reads the Node.js and pnpm versions from `devEngines` in `package.json` and installs the workspace from the frozen lockfile.
 
 **Key Settings:**
 
@@ -21,16 +18,13 @@ PARALLEL_JOBS=1         # parallel bats jobs inside a chunk
 
 # Docker settings (e2e-tests.yml)
 DOCKER_VERSION=28.5.2
-
-# Dependency versions (all workflows)
-NODE_VERSION=22
 ```
 
 **How to Modify:**
 
 1. Edit `.github/workflows/config`
 2. Commit and push changes
-3. All workflows will automatically use new values
+3. The E2E workflow will use the new values
 
 ### CI Helper Scripts (`scripts/ci/`)
 
@@ -58,7 +52,7 @@ script).
 
 **What it does:**
 
-- Runs `pnpm run lint` (Prettier code formatting check)
+- Runs `pnpm run lint` for Oxfmt formatting and Oxlint checks
 - Fast execution (~1 minute)
 
 ### 2. BATS Tests (`bats-tests.yml`)
@@ -160,7 +154,7 @@ workflow's `env` block **and** in `scripts/ci/create-test-env.sh`.
    `server-startup.bats`); run a single server with
    `bats tests/bats/server-startup.bats --filter <server>` or several at once
    with `pnpm run test:e2e -- --jobs N --no-parallelize-across-files
-tests/bats/server-startup.bats` (the flag skips bats' across-files mode,
+   tests/bats/server-startup.bats` (the flag skips bats' across-files mode,
    which needs GNU parallel; within-file jobs only need `flock`). Prefer the
    `run-e2e.sh` wrapper over raw `bats` for interactive runs: raw bats
    ignores Ctrl+C in parallel mode and a hard kill leaves test containers
@@ -178,13 +172,13 @@ tests/bats/server-startup.bats` (the flag skips bats' across-files mode,
 
 ## Local Development vs CI
 
-| Aspect          | Local Development     | CI Pipeline                      |
-| --------------- | --------------------- | -------------------------------- |
-| **Linting**     | `pnpm run lint`       | `code-quality.yml`               |
-| **Quick Tests** | `pnpm run test:quick` | `bats-tests.yml` + pre-push hook |
-| **Full Tests**  | `pnpm run test:full`  | `e2e-tests.yml` (manual)         |
-| **Environment** | Local `.env` file     | Workflow `env` block             |
-| **CF_API_KEY**  | Manual `.env` setup   | GitHub secret                    |
+| Aspect           | Local Development     | CI Pipeline                      |
+| ---------------- | --------------------- | -------------------------------- |
+| **Code quality** | `pnpm run lint`       | `code-quality.yml`               |
+| **Quick Tests**  | `pnpm run test:quick` | `bats-tests.yml` + pre-push hook |
+| **Full Tests**   | `pnpm run test:full`  | `e2e-tests.yml` (manual)         |
+| **Environment**  | Local `.env` file     | Workflow `env` block             |
+| **CF_API_KEY**   | Manual `.env` setup   | GitHub secret                    |
 
 ## Troubleshooting
 

@@ -1,7 +1,7 @@
 // Public dashboard: live status of every configured server. Owns the filter
 // state and data polling; presentation lives in the sibling components.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AuthMe, ServerStatus, StatusResponse } from "@/types";
+import type { AuthMe, ServerStatus } from "@/types";
 import { api } from "@/lib/client";
 import {
   matchesServerQuery,
@@ -17,10 +17,7 @@ import { useStatusPolling } from "@/hooks/useStatusPolling";
 import { ServerCard } from "@/components/dashboard/ServerCard";
 import { ServersTable } from "@/components/dashboard/ServersTable";
 import { Sparkline, Stat } from "@/components/dashboard/Stat";
-import {
-  ViewToggle,
-  type DashboardView,
-} from "@/components/dashboard/ViewToggle";
+import { ViewToggle, type DashboardView } from "@/components/dashboard/ViewToggle";
 
 type View = DashboardView;
 
@@ -69,43 +66,32 @@ export default function Dashboard() {
     for (const s of status?.servers ?? [])
       for (const t of s.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
     return [...counts.entries()].sort(
-      ([tagA, countA], [tagB, countB]) =>
-        countB - countA || tagA.localeCompare(tagB),
+      ([tagA, countA], [tagB, countB]) => countB - countA || tagA.localeCompare(tagB),
     );
   }, [status]);
 
   const servers = useMemo(() => {
     let list = status?.servers ?? [];
-    if (filter !== "all")
-      list = list.filter((s) => matchesStateFilter(s, filter));
+    if (filter !== "all") list = list.filter((s) => matchesStateFilter(s, filter));
     if (selectedTags.length)
       list = list.filter((s) => s.tags.some((t) => selectedTags.includes(t)));
     list = list.filter((s) => matchesServerQuery(s, query));
     // Running first, then alphabetical
     return [...list].sort((a, b) => {
       const rank = (s: ServerStatus) =>
-        s.state === "running"
-          ? 0
-          : s.state === "starting"
-            ? 1
-            : s.state === "unhealthy"
-              ? 2
-              : 3;
+        s.state === "running" ? 0 : s.state === "starting" ? 1 : s.state === "unhealthy" ? 2 : 3;
       return rank(a) - rank(b) || a.name.localeCompare(b.name);
     });
   }, [status, query, filter, selectedTags]);
 
-  const doAction = async (
-    name: string,
-    action: "start" | "stop" | "restart",
-  ) => {
+  const doAction = async (name: string, action: "start" | "stop" | "restart") => {
     setBusy(`${name}:${action}`);
     setActionMsg(null);
     try {
-      const res = await api<{ ok: boolean; output: string }>(
-        `/api/action/${name}/${action}`,
-        { method: "POST", json: {} },
-      );
+      const res = await api<{ ok: boolean; output: string }>(`/api/action/${name}/${action}`, {
+        method: "POST",
+        json: {},
+      });
       setActionMsg(res.output);
     } catch (err) {
       setActionMsg(`${(err as Error).message}`);
@@ -129,9 +115,7 @@ export default function Dashboard() {
   const filterCounts = stateFilterCounts(allServers);
   const visibleTags = showAllTags
     ? allTags
-    : allTags.filter(
-        ([tag], index) => index < 10 || selectedTags.includes(tag),
-      );
+    : allTags.filter(([tag], index) => index < 10 || selectedTags.includes(tag));
 
   return (
     <>
@@ -169,8 +153,7 @@ export default function Dashboard() {
         <div>
           <h1 id="dashboard-title">Server overview</h1>
           <p>
-            Check availability, player activity and connection details across
-            your Minecraft worlds.
+            Check availability, player activity and connection details across your Minecraft worlds.
           </p>
         </div>
         <span className="live-label" aria-live="polite">
@@ -185,11 +168,7 @@ export default function Dashboard() {
             )}
             aria-hidden="true"
           />
-          {error
-            ? "Connection interrupted"
-            : status
-              ? "Live, refreshes every 5s"
-              : "Connecting…"}
+          {error ? "Connection interrupted" : status ? "Live, refreshes every 5s" : "Connecting…"}
         </span>
       </section>
 
@@ -210,29 +189,17 @@ export default function Dashboard() {
         <Stat
           value={summary ? String(summary.playersOnline) : "…"}
           label="Players online"
-          detail={
-            summary
-              ? `Capacity for ${summary.playersMax}`
-              : "Reading player count"
-          }
+          detail={summary ? `Capacity for ${summary.playersMax}` : "Reading player count"}
           spark={history.length > 2 ? <Sparkline data={history} /> : null}
         />
         <Stat
           value={summary ? String(summary.unhealthy) : "…"}
           label="Health warnings"
-          detail={
-            summary?.unhealthy
-              ? "Needs your attention"
-              : "Everything looks stable"
-          }
+          detail={summary?.unhealthy ? "Needs your attention" : "Everything looks stable"}
           tone={summary?.unhealthy ? "bad" : "neutral"}
         />
         <Stat
-          value={
-            status
-              ? `${Math.max(0, Math.round((Date.now() - status.now) / 1000))}s`
-              : "…"
-          }
+          value={status ? `${Math.max(0, Math.round((Date.now() - status.now) / 1000))}s` : "…"}
           label="Last update"
           detail="Automatic live monitoring"
         />
@@ -240,12 +207,8 @@ export default function Dashboard() {
 
       <div className="mb-4 flex items-center justify-between gap-4">
         <div>
-          <h2 className="m-0 text-[1.18rem] font-bold tracking-[-0.02em]">
-            Your servers
-          </h2>
-          <p className="mt-1 mb-0 text-[0.84rem] text-dim">
-            {servers.length} shown
-          </p>
+          <h2 className="m-0 text-[1.18rem] font-bold tracking-[-0.02em]">Your servers</h2>
+          <p className="mt-1 mb-0 text-[0.84rem] text-dim">{servers.length} shown</p>
         </div>
         <ViewToggle view={view} onChange={changeView} />
       </div>
@@ -303,9 +266,7 @@ export default function Dashboard() {
               className="inline-flex min-h-7 cursor-pointer items-center rounded-full border border-edge bg-transparent px-2.5 text-[0.74rem] font-semibold text-dim hover:text-ink"
               onClick={() => setShowAllTags((current) => !current)}
             >
-              {showAllTags
-                ? "Fewer tags"
-                : `More tags (${allTags.length - 10})`}
+              {showAllTags ? "Fewer tags" : `More tags (${allTags.length - 10})`}
             </button>
           )}
           {selectedTags.length > 0 && (
@@ -382,16 +343,10 @@ export default function Dashboard() {
             isAdmin ? (
               detail.state === "running" || detail.state === "starting" ? (
                 <>
-                  <Button
-                    disabled={busy !== null}
-                    onClick={() => doAction(detail.name, "stop")}
-                  >
+                  <Button disabled={busy !== null} onClick={() => doAction(detail.name, "stop")}>
                     Stop server
                   </Button>
-                  <Button
-                    disabled={busy !== null}
-                    onClick={() => doAction(detail.name, "restart")}
-                  >
+                  <Button disabled={busy !== null} onClick={() => doAction(detail.name, "restart")}>
                     Restart
                   </Button>
                 </>

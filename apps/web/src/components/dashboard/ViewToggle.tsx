@@ -28,9 +28,7 @@ export function ViewToggle({
           onClick={() => onChange(v)}
         >
           <ViewIcon view={v} />
-          <span className="max-sm:sr-only">
-            {v === "cards" ? "Cards" : "Table"}
-          </span>
+          <span className="max-sm:sr-only">{v === "cards" ? "Cards" : "Table"}</span>
         </button>
       ))}
     </div>
@@ -39,19 +37,11 @@ export function ViewToggle({
 
 function ViewIcon({ view }: { view: DashboardView }) {
   return view === "cards" ? (
-    <svg
-      viewBox="0 0 16 16"
-      className="size-3.5 fill-current"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 16 16" className="size-3.5 fill-current" aria-hidden="true">
       <path d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z" />
     </svg>
   ) : (
-    <svg
-      viewBox="0 0 16 16"
-      className="size-3.5 fill-current"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 16 16" className="size-3.5 fill-current" aria-hidden="true">
       <path d="M1 2h14v3H1zm0 4.5h14v3H1zM1 11h14v3H1z" />
     </svg>
   );

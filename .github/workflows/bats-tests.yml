@@ -24,14 +24,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Load pipeline configuration
-        id: config
-        run: ./scripts/ci/load-config.sh
-
       - name: Setup Dependencies
         uses: ./.github/actions/setup-deps
-        with:
-          node-version: ${{ steps.config.outputs.NODE_VERSION || '22' }}
 
       # US1-TC008 renders the compose files and needs a .env
       - name: Create test .env

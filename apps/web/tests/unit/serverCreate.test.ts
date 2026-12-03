@@ -24,11 +24,7 @@ beforeEach(() => {
 
   write(
     ".env",
-    [
-      "EULA=TRUE",
-      "RCON_PASSWORD=shared-secret",
-      "MC_ROUTER_DOMAIN=mc.test",
-    ].join("\n"),
+    ["EULA=TRUE", "RCON_PASSWORD=shared-secret", "MC_ROUTER_DOMAIN=mc.test"].join("\n"),
   );
   write(
     "config/modpacks/vanilla.env",
@@ -93,9 +89,7 @@ describe("createServer (docker runtime)", () => {
   it("inherits the shared env (RCON password, EULA) for RCON access", async () => {
     const { servers, serverCreate } = await load();
     serverCreate.createServer({ name: "fresh", type: "fabric" });
-    expect(servers.rconPassword(servers.getServerDef("fresh")!)).toBe(
-      "shared-secret",
-    );
+    expect(servers.rconPassword(servers.getServerDef("fresh")!)).toBe("shared-secret");
   });
 
   it("preserves literal quotes, shell text, dollar signs and backslashes in the registry", async () => {
@@ -141,9 +135,7 @@ describe("createServer (docker runtime)", () => {
         }),
       ).toThrow();
     }
-    expect(fs.readdirSync(path.join(root, "config/modpacks"))).toEqual([
-      "vanilla.env",
-    ]);
+    expect(fs.readdirSync(path.join(root, "config/modpacks"))).toEqual(["vanilla.env"]);
   });
 
   it("rejects non-HTTP modpack URLs", async () => {
@@ -163,15 +155,15 @@ describe("createServer (docker runtime)", () => {
     expect(serverCreate.validateServerName("My-Server")).toMatch(/lowercase/);
     expect(serverCreate.validateServerName("-leading")).toMatch(/lowercase/);
     expect(serverCreate.validateServerName("trailing-")).toMatch(/lowercase/);
-    expect(() =>
-      serverCreate.createServer({ name: "xx", type: "paper", memory: "4TB" }),
-    ).toThrow(/memory/i);
-    expect(() =>
-      serverCreate.createServer({ name: "xx", type: "paper", maxPlayers: 0 }),
-    ).toThrow(/players/i);
-    expect(() =>
-      serverCreate.createServer({ name: "xx", type: "nope" }),
-    ).toThrow(/unknown server type/i);
+    expect(() => serverCreate.createServer({ name: "xx", type: "paper", memory: "4TB" })).toThrow(
+      /memory/i,
+    );
+    expect(() => serverCreate.createServer({ name: "xx", type: "paper", maxPlayers: 0 })).toThrow(
+      /players/i,
+    );
+    expect(() => serverCreate.createServer({ name: "xx", type: "nope" })).toThrow(
+      /unknown server type/i,
+    );
     expect(() =>
       serverCreate.createServer({
         name: "xx",
@@ -183,9 +175,9 @@ describe("createServer (docker runtime)", () => {
 
   it("requires a modpack reference for pack types and stores slugs/URLs appropriately", async () => {
     const { servers, serverCreate } = await load();
-    expect(() =>
-      serverCreate.createServer({ name: "cf-1", type: "curseforge" }),
-    ).toThrow(/reference is required/i);
+    expect(() => serverCreate.createServer({ name: "cf-1", type: "curseforge" })).toThrow(
+      /reference is required/i,
+    );
 
     // bare slug -> CF_SLUG (registry builds the public page URL)
     serverCreate.createServer({
@@ -217,9 +209,7 @@ describe("createServer (docker runtime)", () => {
       type: "modrinth",
       modpack: "the-pixelmon-modpack",
     });
-    expect(servers.getServerDef("mr-1")!.env.MODRINTH_MODPACK).toBe(
-      "the-pixelmon-modpack",
-    );
+    expect(servers.getServerDef("mr-1")!.env.MODRINTH_MODPACK).toBe("the-pixelmon-modpack");
   });
 
   it("strips panel-managed keys from extra settings and merges the rest", async () => {
@@ -276,9 +266,7 @@ describe("kubernetes runtime", () => {
     expect(result.file).toBe(file);
     expect(fs.existsSync(file)).toBe(true);
     // the repo catalog stays untouched
-    expect(fs.existsSync(path.join(root, "config/modpacks/k8s-made.env"))).toBe(
-      false,
-    );
+    expect(fs.existsSync(path.join(root, "config/modpacks/k8s-made.env"))).toBe(false);
 
     const def = servers.getServerDef("k8s-made")!;
     expect(def.source).toBe("custom");

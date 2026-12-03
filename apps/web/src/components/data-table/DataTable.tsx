@@ -12,10 +12,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { features, moveToTarget } from "@/components/data-table/features.js";
-import type {
-  DataTableColumn,
-  TableFilter,
-} from "@/components/data-table/features.js";
+import type { DataTableColumn, TableFilter } from "@/components/data-table/features.js";
 import { TableToolbar } from "@/components/data-table/TableToolbar.js";
 import { cn } from "@/components/ui";
 
@@ -52,8 +49,7 @@ export function DataTable<TData extends RowData>({
   const [globalFilter, setGlobalFilter] = useState("");
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]);
-  const [columnVisibility, setColumnVisibility] =
-    useState<ColumnVisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
@@ -79,7 +75,7 @@ export function DataTable<TData extends RowData>({
   // Splice-based reorder, as recommended by the TanStack column-ordering guide.
   const dropOn = (targetId: string) => {
     if (!draggingId || draggingId === targetId) return;
-    setColumnOrder((prev) =>
+    setColumnOrder(
       moveToTarget(
         table.getVisibleLeafColumns().map((c) => c.id),
         draggingId,
@@ -141,9 +137,7 @@ export function DataTable<TData extends RowData>({
                       }}
                       className={cn(
                         "border-b border-edge px-4 py-3 text-left text-[0.76rem] font-bold whitespace-nowrap text-dim",
-                        draggingId &&
-                          overId === column.id &&
-                          draggingId !== column.id
+                        draggingId && overId === column.id && draggingId !== column.id
                           ? "bg-raise"
                           : undefined,
                       )}
@@ -158,10 +152,7 @@ export function DataTable<TData extends RowData>({
                             sorted && "text-ink",
                           )}
                         >
-                          {flexRender(
-                            column.columnDef.header,
-                            header.getContext(),
-                          )}
+                          {flexRender(column.columnDef.header, header.getContext())}
                           <svg
                             viewBox="0 0 12 12"
                             aria-hidden="true"
@@ -204,18 +195,14 @@ export function DataTable<TData extends RowData>({
                 }}
                 tabIndex={onRowClick ? 0 : undefined}
                 onKeyDown={(event) => {
-                  if (!onRowClick || event.target !== event.currentTarget)
-                    return;
+                  if (!onRowClick || event.target !== event.currentTarget) return;
                   if (event.key !== "Enter" && event.key !== " ") return;
                   event.preventDefault();
                   onRowClick(row.original);
                 }}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <td
-                    key={cell.id}
-                    className="border-b border-edge2 px-4 py-3.5 align-middle"
-                  >
+                  <td key={cell.id} className="border-b border-edge2 px-4 py-3.5 align-middle">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

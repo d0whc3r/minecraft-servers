@@ -1,9 +1,6 @@
 // Client-side helpers shared by the React islands.
 
-export async function api<T>(
-  url: string,
-  init?: RequestInit & { json?: unknown },
-): Promise<T> {
+export async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("x-mcpanel", "1"); // CSRF marker required by mutating endpoints
   let body = init?.body;
@@ -56,10 +53,7 @@ export function timeAgo(iso: string): string {
 }
 
 /** Polls `fn` every `ms` while the tab is visible; returns a stop function. */
-export function startPolling(
-  fn: () => void | Promise<void>,
-  ms: number,
-): () => void {
+export function startPolling(fn: () => void | Promise<void>, ms: number): () => void {
   let timer: ReturnType<typeof setInterval> | null = null;
   const tick = () => {
     if (document.visibilityState === "visible") void fn();

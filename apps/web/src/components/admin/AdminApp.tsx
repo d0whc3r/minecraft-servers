@@ -18,11 +18,7 @@ export default function AdminApp() {
 
   if (!me) {
     return (
-      <div
-        className="flex flex-col gap-5 py-4"
-        aria-busy="true"
-        aria-label="Loading"
-      >
+      <div className="flex flex-col gap-5 py-4" aria-busy="true" aria-label="Loading">
         <div className="flex items-end justify-between gap-4">
           <div className="flex flex-col gap-2">
             <div className="skeleton h-8 w-48" />
@@ -36,11 +32,7 @@ export default function AdminApp() {
     );
   }
   if (!me.authed)
-    return (
-      <Login
-        onDone={() => setMe({ authed: true, user: "admin", publicView: true })}
-      />
-    );
+    return <Login onDone={() => setMe({ authed: true, user: "admin", publicView: true })} />;
   return (
     <>
       <AdminTabs

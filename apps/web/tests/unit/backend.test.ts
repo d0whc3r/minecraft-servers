@@ -86,9 +86,7 @@ describe("kubernetes runtime", () => {
     await expect(k8sBackend.isServerStopped("vanilla")).resolves.toBe(true);
     await k8sBackend.listContainers();
     await k8sBackend.getStats();
-    await expect(k8sBackend.getRecentLogs("vanilla", 100)).resolves.toBe(
-      "log line",
-    );
+    await expect(k8sBackend.getRecentLogs("vanilla", 100)).resolves.toBe("log line");
     await expect(k8sBackend.getVersion()).resolves.toBe("v1.30.4");
     k8sBackend.logFollow("vanilla");
 

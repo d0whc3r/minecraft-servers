@@ -219,11 +219,11 @@ turns it into a ClusterRole for every namespace).
 
 ```yaml
 # web-panel
-admin: { user: admin, password: '' } # "" -> generated, in logs
-sharedEnv: { EULA: 'TRUE', CF_API_KEY: ... } # the servers' shared .env
+admin: { user: admin, password: "" } # "" -> generated, in logs
+sharedEnv: { EULA: "TRUE", CF_API_KEY: ... } # the servers' shared .env
 ingress: { enabled: true, className: nginx, host: panel.example.com, tlsSecret: panel-tls }
 router: { host: minecraft-router, port: 25565 }
-modpacksConfigMap: '' # ConfigMap with <server>.env keys to override the catalog
+modpacksConfigMap: "" # ConfigMap with <server>.env keys to override the catalog
 resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
 
 # mc-router

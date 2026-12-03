@@ -10,9 +10,6 @@ export const GET: APIRoute = async (context) => {
   try {
     return json(await getSystemInfo());
   } catch (err) {
-    return apiError(
-      `Failed to get system info: ${(err as Error).message}`,
-      500,
-    );
+    return apiError(`Failed to get system info: ${(err as Error).message}`, 500);
   }
 };

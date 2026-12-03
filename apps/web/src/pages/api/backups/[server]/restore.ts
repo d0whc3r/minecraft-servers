@@ -2,13 +2,7 @@ import type { APIRoute } from "astro";
 import { runAction, isActionRunning } from "@/lib/actions.js";
 import { resolveBackupFile } from "@/lib/backups.js";
 import { isKubernetes } from "@/lib/runtime.js";
-import {
-  json,
-  apiError,
-  guardAuth,
-  guardCsrf,
-  getServerParam,
-} from "@/lib/api.js";
+import { json, apiError, guardAuth, guardCsrf, getServerParam } from "@/lib/api.js";
 
 export const prerender = false;
 

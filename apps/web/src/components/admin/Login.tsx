@@ -45,22 +45,15 @@ export function Login({ onDone }: { onDone: () => void }) {
             Your control room is protected.
           </h1>
           <p className="mt-3 mb-0 max-w-sm text-[0.92rem] leading-relaxed text-dim">
-            Sign in to start and stop servers, inspect live logs, run RCON
-            commands, and manage world backups.
+            Sign in to start and stop servers, inspect live logs, run RCON commands, and manage
+            world backups.
           </p>
         </div>
       </div>
-      <form
-        className="flex flex-col justify-center gap-4 p-8 max-sm:p-5"
-        onSubmit={submit}
-      >
+      <form className="flex flex-col justify-center gap-4 p-8 max-sm:p-5" onSubmit={submit}>
         <div className="mb-1">
-          <h2 className="m-0 text-[1.2rem] font-bold tracking-[-0.02em]">
-            Admin sign in
-          </h2>
-          <p className="mt-1 mb-0 text-sm text-dim">
-            Use your panel credentials to continue.
-          </p>
+          <h2 className="m-0 text-[1.2rem] font-bold tracking-[-0.02em]">Admin sign in</h2>
+          <p className="mt-1 mb-0 text-sm text-dim">Use your panel credentials to continue.</p>
         </div>
         {error && (
           <p
@@ -108,12 +101,7 @@ export function Login({ onDone }: { onDone: () => void }) {
             </button>
           </div>
         </div>
-        <Button
-          className="mt-1 w-full"
-          variant="primary"
-          type="submit"
-          disabled={sending}
-        >
+        <Button className="mt-1 w-full" variant="primary" type="submit" disabled={sending}>
           {sending ? "Checking…" : "Sign in"}
         </Button>
       </form>

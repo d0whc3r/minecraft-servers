@@ -11,10 +11,7 @@ export const STATE_FILTER_OPTIONS: Array<[ServerStateFilter, string]> = [
   ["alerts", "Alerts"],
 ];
 
-export function matchesStateFilter(
-  server: ServerStatus,
-  filter: ServerStateFilter,
-): boolean {
+export function matchesStateFilter(server: ServerStatus, filter: ServerStateFilter): boolean {
   switch (filter) {
     case "all":
       return true;
@@ -27,9 +24,7 @@ export function matchesStateFilter(
   }
 }
 
-export function stateFilterCounts(
-  servers: ServerStatus[],
-): Record<ServerStateFilter, number> {
+export function stateFilterCounts(servers: ServerStatus[]): Record<ServerStateFilter, number> {
   return {
     all: servers.length,
     running: servers.filter((s) => matchesStateFilter(s, "running")).length,
@@ -39,10 +34,7 @@ export function stateFilterCounts(
 }
 
 /** Case-insensitive match across the searchable server fields. */
-export function matchesServerQuery(
-  server: ServerStatus,
-  rawQuery: string,
-): boolean {
+export function matchesServerQuery(server: ServerStatus, rawQuery: string): boolean {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
   return [

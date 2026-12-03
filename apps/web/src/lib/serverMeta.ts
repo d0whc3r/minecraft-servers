@@ -63,10 +63,7 @@ export function readDocMeta(
   return { title, description, tags };
 }
 
-export function detectPlatform(
-  env: Record<string, string>,
-  type: string,
-): string {
+export function detectPlatform(env: Record<string, string>, type: string): string {
   if (env.MODRINTH_MODPACK) return "Modrinth";
   if (env.AUTO_CURSEFORGE || /CURSEFORGE/i.test(type)) return "CurseForge";
   if (/PAPER/i.test(type)) return "Paper";
@@ -86,16 +83,11 @@ export function detectPlatform(
 export function modpackUrl(env: Record<string, string>): string | null {
   const asUrl = (value: string, base: string) =>
     /^https?:\/\//.test(value) ? value : base + value;
-  if (env.MODRINTH_MODPACK)
-    return asUrl(env.MODRINTH_MODPACK, "https://modrinth.com/modpack/");
+  if (env.MODRINTH_MODPACK) return asUrl(env.MODRINTH_MODPACK, "https://modrinth.com/modpack/");
   if (env.CF_PAGE_URL) return env.CF_PAGE_URL;
-  if (env.CF_SLUG)
-    return asUrl(env.CF_SLUG, "https://www.curseforge.com/minecraft/modpacks/");
+  if (env.CF_SLUG) return asUrl(env.CF_SLUG, "https://www.curseforge.com/minecraft/modpacks/");
   if (env.AUTO_CURSEFORGE)
-    return asUrl(
-      env.AUTO_CURSEFORGE,
-      "https://www.curseforge.com/minecraft/modpacks/",
-    );
+    return asUrl(env.AUTO_CURSEFORGE, "https://www.curseforge.com/minecraft/modpacks/");
   return null;
 }
 

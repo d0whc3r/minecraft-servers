@@ -1,11 +1,5 @@
 // Modal: focus-trapped dialog with escape/backdrop dismissal.
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useEffect, useEffectEvent, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn.js";
 import { Button } from "@/components/ui/Button.js";
 
@@ -34,9 +28,7 @@ export function Modal({
     const previousOverflow = document.body.style.overflow;
     const focusableElements = () =>
       Array.from(
-        dialog.querySelectorAll<HTMLElement>(
-          "button, [href], input, select, textarea, [tabindex]",
-        ),
+        dialog.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]"),
       ).filter(
         (element) =>
           element.tabIndex >= 0 &&
@@ -83,9 +75,7 @@ export function Modal({
   return (
     <div
       className="fixed inset-0 z-50 grid place-items-center bg-backdrop p-4 backdrop-blur-xs"
-      onMouseDown={(e) =>
-        dismissible && e.target === e.currentTarget && onClose()
-      }
+      onMouseDown={(e) => dismissible && e.target === e.currentTarget && onClose()}
     >
       <div
         className={cn(

@@ -9,9 +9,7 @@ import type { SystemInfo } from "@/types.js";
 
 const exec = promisify(execFile);
 
-async function diskUsage(
-  dir: string,
-): Promise<{ total: number; free: number }> {
+async function diskUsage(dir: string): Promise<{ total: number; free: number }> {
   try {
     const { stdout } = await exec("df", ["-kP", dir], { timeout: 5000 });
     const lines = stdout.trim().split("\n");
@@ -23,10 +21,7 @@ async function diskUsage(
 }
 
 export async function getSystemInfo(): Promise<SystemInfo> {
-  const [disk, engineVersion] = await Promise.all([
-    diskUsage(PROJECT_ROOT),
-    backend.getVersion(),
-  ]);
+  const [disk, engineVersion] = await Promise.all([diskUsage(PROJECT_ROOT), backend.getVersion()]);
   const cpus = os.cpus();
   return {
     hostname: os.hostname(),

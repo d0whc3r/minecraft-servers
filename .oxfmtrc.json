@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "astro": true,
+  "printWidth": 100,
+  "proseWrap": "preserve",
+  "sortPackageJson": true,
+  "ignorePatterns": [
+    ".agents/",
+    ".github/",
+    "apps/tui/",
+    "charts/",
+    "pnpm-lock.yaml",
+    "skills-lock.json"
+  ],
+  "overrides": [
+    {
+      "files": ["*.yaml", "*.yml"],
+      "options": {
+        "singleQuote": true
+      }
+    }
+  ]
+}

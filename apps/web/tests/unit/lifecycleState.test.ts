@@ -26,15 +26,12 @@ describe("Docker removal state", () => {
     },
   );
 
-  it.each(["exited", "dead"])(
-    "allows confirmed %s containers",
-    async (state) => {
-      exec.mockResolvedValue({
-        stdout: JSON.stringify({ Names: "mc-test", State: state }),
-      });
-      expect(await dockerStopped("test")).toBe(true);
-    },
-  );
+  it.each(["exited", "dead"])("allows confirmed %s containers", async (state) => {
+    exec.mockResolvedValue({
+      stdout: JSON.stringify({ Names: "mc-test", State: state }),
+    });
+    expect(await dockerStopped("test")).toBe(true);
+  });
 
   it("allows absence only after a successful fresh query", async () => {
     exec.mockResolvedValue({ stdout: "" });

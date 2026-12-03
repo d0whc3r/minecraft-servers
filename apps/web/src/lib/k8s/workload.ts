@@ -2,12 +2,7 @@
 // ContainerInfo/ContainerStats shapes the docker runtime produces.
 import type { ContainerInfo, ContainerStats } from "@/lib/docker.js";
 import { releaseName } from "@/lib/runtime.js";
-import {
-  exec,
-  KUBECTL_TIMEOUT_MS,
-  ns,
-  PART_OF_LABEL,
-} from "@/lib/k8s/kubectl.js";
+import { exec, KUBECTL_TIMEOUT_MS, ns, PART_OF_LABEL } from "@/lib/k8s/kubectl.js";
 
 export interface DeploymentInfo {
   replicas: number;
@@ -17,21 +12,11 @@ export interface DeploymentInfo {
   limits: { cpu: string | null; memory: string | null };
 }
 
-export async function getDeployment(
-  server: string,
-): Promise<DeploymentInfo | null> {
+export async function getDeployment(server: string): Promise<DeploymentInfo | null> {
   try {
     const { stdout } = await exec(
       "kubectl",
-      [
-        "get",
-        "deployment",
-        releaseName(server),
-        "--namespace",
-        ns(),
-        "--output",
-        "json",
-      ],
+      ["get", "deployment", releaseName(server), "--namespace", ns(), "--output", "json"],
       { timeout: KUBECTL_TIMEOUT_MS },
     );
     const dep = JSON.parse(stdout) as {
@@ -52,10 +37,8 @@ export async function getDeployment(
       };
     };
     const readySince =
-      dep.status?.conditions?.find((c) => c.type === "Ready")
-        ?.lastTransitionTime ?? null;
-    const limits =
-      dep.spec?.template?.spec?.containers?.[0]?.resources?.limits ?? {};
+      dep.status?.conditions?.find((c) => c.type === "Ready")?.lastTransitionTime ?? null;
+    const limits = dep.spec?.template?.spec?.containers?.[0]?.resources?.limits ?? {};
     return {
       replicas: dep.spec?.replicas ?? 1,
       ready: dep.status?.readyReplicas ?? 0,
@@ -77,16 +60,7 @@ export async function listContainers(): Promise<Map<string, ContainerInfo>> {
   try {
     const out = await exec(
       "kubectl",
-      [
-        "get",
-        "deployments",
-        "--namespace",
-        ns(),
-        "--selector",
-        PART_OF_LABEL,
-        "--output",
-        "json",
-      ],
+      ["get", "deployments", "--namespace", ns(), "--selector", PART_OF_LABEL, "--output", "json"],
       { timeout: KUBECTL_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 },
     );
     raw = out.stdout;
@@ -120,10 +94,8 @@ export async function listContainers(): Promise<Map<string, ContainerInfo>> {
     const desired = d.spec?.replicas ?? 1;
     const ready = d.status?.readyReplicas ?? 0;
     const readySince =
-      d.status?.conditions?.find((c) => c.type === "Ready")
-        ?.lastTransitionTime ?? null;
-    const limits =
-      d.spec?.template?.spec?.containers?.[0]?.resources?.limits ?? {};
+      d.status?.conditions?.find((c) => c.type === "Ready")?.lastTransitionTime ?? null;
+    const limits = d.spec?.template?.spec?.containers?.[0]?.resources?.limits ?? {};
 
     let info: ContainerInfo;
     if (desired === 0) {
@@ -141,9 +113,7 @@ export async function listContainers(): Promise<Map<string, ContainerInfo>> {
         state: "running",
         statusText: `Ready ${ready}/${desired}`,
         health: "healthy",
-        uptimeSec: since
-          ? Math.max(0, (Date.now() - new Date(since).getTime()) / 1000)
-          : null,
+        uptimeSec: since ? Math.max(0, (Date.now() - new Date(since).getTime()) / 1000) : null,
       };
     } else {
       info = {
@@ -152,11 +122,7 @@ export async function listContainers(): Promise<Map<string, ContainerInfo>> {
         statusText: `${ready}/${desired} ready`,
         health: "starting",
         uptimeSec: d.metadata?.creationTimestamp
-          ? Math.max(
-              0,
-              (Date.now() - new Date(d.metadata.creationTimestamp).getTime()) /
-                1000,
-            )
+          ? Math.max(0, (Date.now() - new Date(d.metadata.creationTimestamp).getTime()) / 1000)
           : null,
       };
     }
@@ -170,10 +136,7 @@ export async function listContainers(): Promise<Map<string, ContainerInfo>> {
   return map;
 }
 
-const limitsByDeployment = new Map<
-  string,
-  { cpu: string | null; memory: string | null }
->();
+const limitsByDeployment = new Map<string, { cpu: string | null; memory: string | null }>();
 
 function toBytes(quantity: string | null): number | null {
   if (!quantity) return null;
@@ -211,15 +174,7 @@ export async function getStats(): Promise<Map<string, ContainerStats>> {
   try {
     const { stdout } = await exec(
       "kubectl",
-      [
-        "top",
-        "pods",
-        "--namespace",
-        ns(),
-        "--selector",
-        PART_OF_LABEL,
-        "--no-headers",
-      ],
+      ["top", "pods", "--namespace", ns(), "--selector", PART_OF_LABEL, "--no-headers"],
       { timeout: KUBECTL_TIMEOUT_MS, maxBuffer: 1024 * 1024 },
     );
     for (const line of stdout.split("\n")) {
@@ -236,16 +191,11 @@ export async function getStats(): Promise<Map<string, ContainerStats>> {
         ? parseFloat(limits.cpu) * (limits.cpu.includes("m") ? 1 : 1000)
         : null;
       map.set(pod, {
-        cpuPerc:
-          cpuLimitM && cpuLimitM > 0
-            ? Math.min(100, (cpuMillicores / cpuLimitM) * 100)
-            : 0,
+        cpuPerc: cpuLimitM && cpuLimitM > 0 ? Math.min(100, (cpuMillicores / cpuLimitM) * 100) : 0,
         memUsed: humanBytes(mem),
         memLimit: humanBytes(limits.memory),
         memPerc:
-          memLimitBytes && memLimitBytes > 0
-            ? Math.min(100, (memBytes / memLimitBytes) * 100)
-            : 0,
+          memLimitBytes && memLimitBytes > 0 ? Math.min(100, (memBytes / memLimitBytes) * 100) : 0,
       });
     }
   } catch {

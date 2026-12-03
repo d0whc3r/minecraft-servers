@@ -88,10 +88,7 @@ describe("useStatusPolling", () => {
     rerender({ ms: 1000 });
     expect(stop).toHaveBeenCalledTimes(1);
     expect(mocks.startPolling).toHaveBeenCalledTimes(2);
-    expect(mocks.startPolling).toHaveBeenLastCalledWith(
-      expect.any(Function),
-      1000,
-    );
+    expect(mocks.startPolling).toHaveBeenLastCalledWith(expect.any(Function), 1000);
     unmount();
     expect(stop).toHaveBeenCalledTimes(2);
   });
@@ -121,10 +118,7 @@ class FakeEventSource {
   close = vi.fn(() => {
     this.closed = true;
   });
-  private handlers = new Map<
-    string,
-    Array<(ev: MessageEvent | Event) => void>
-  >();
+  private handlers = new Map<string, Array<(ev: MessageEvent | Event) => void>>();
 
   constructor(url: string) {
     this.url = url;
@@ -140,8 +134,7 @@ class FakeEventSource {
   }
 }
 
-const logEvent = (line: string) =>
-  new MessageEvent("log", { data: JSON.stringify(line) });
+const logEvent = (line: string) => new MessageEvent("log", { data: JSON.stringify(line) });
 
 describe("useLogStream", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -160,9 +153,7 @@ describe("useLogStream", () => {
   const lastStream = () => FakeEventSource.instances.at(-1)!;
 
   it("opens the SSE stream and loads the tail as history", async () => {
-    fetchMock.mockResolvedValue(
-      new Response("history-1\nhistory-2", { status: 200 }),
-    );
+    fetchMock.mockResolvedValue(new Response("history-1\nhistory-2", { status: 200 }));
     const { result } = renderHook(() => useLogStream("vanilla"));
 
     expect(lastStream().url).toBe("/api/logs/vanilla/stream");
@@ -247,18 +238,15 @@ describe("useLogStream", () => {
   it("survives a failed tail fetch and stays live-only", async () => {
     fetchMock.mockResolvedValue(new Response("nope", { status: 500 }));
     const { result } = renderHook(() => useLogStream("vanilla"));
-    await waitFor(() =>
-      expect(result.current.status).toBe("history unavailable (live only)"),
-    );
+    await waitFor(() => expect(result.current.status).toBe("history unavailable (live only)"));
     expect(result.current.lines).toEqual([]);
   });
 
   it("closes the stream on unmount and when the server changes", () => {
     fetchMock.mockResolvedValue(new Response("", { status: 200 }));
-    const { rerender, unmount } = renderHook(
-      ({ server }) => useLogStream(server),
-      { initialProps: { server: "alpha" } },
-    );
+    const { rerender, unmount } = renderHook(({ server }) => useLogStream(server), {
+      initialProps: { server: "alpha" },
+    });
     const alphaEs = lastStream();
 
     rerender({ server: "beta" });

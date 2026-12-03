@@ -42,9 +42,7 @@ async function mockPanel(page: Page) {
       });
     } else {
       await route.abort("blockedbyclient");
-      throw new Error(
-        `Unexpected API request: ${route.request().method()} ${path}`,
-      );
+      throw new Error(`Unexpected API request: ${route.request().method()} ${path}`);
     }
   });
 }
@@ -55,9 +53,7 @@ async function openCreate(page: Page) {
   return page.getByRole("dialog", { name: "New server" });
 }
 
-test("catalog failure blocks creation and retry preserves input", async ({
-  page,
-}) => {
+test("catalog failure blocks creation and retry preserves input", async ({ page }) => {
   await mockPanel(page);
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
@@ -83,37 +79,25 @@ test("catalog failure blocks creation and retry preserves input", async ({
   await expect(dialog.getByRole("status")).toHaveText("Loading server types…");
   const name = dialog.getByLabel("Server name", { exact: false });
   await name.fill("test-server");
-  await expect(
-    dialog.getByRole("button", { name: "Create server" }),
-  ).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Create server" })).toBeDisabled();
   await name.press("Enter");
   expect(creates).toBe(0);
   release();
   await expect(dialog.getByRole("alert")).toContainText("Catalog unavailable");
-  await expect(
-    dialog.getByRole("button", { name: "Create server" }),
-  ).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Create server" })).toBeDisabled();
   await expect(name).toBeFocused();
   await dialog.getByRole("button", { name: "Retry" }).click();
   await expect(dialog.getByLabel("Server type")).toHaveValue("modrinth");
-  await expect(
-    dialog.getByLabel("Modpack (Modrinth: URL or slug)"),
-  ).toBeVisible();
+  await expect(dialog.getByLabel("Modpack (Modrinth: URL or slug)")).toBeVisible();
   await expect(name).toHaveValue("test-server");
-  await expect(
-    dialog.getByRole("button", { name: "Create server" }),
-  ).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Create server" })).toBeEnabled();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(creates).toBe(0);
 });
 
-test("keyboard focus stays in modal and returns to its trigger", async ({
-  page,
-}) => {
+test("keyboard focus stays in modal and returns to its trigger", async ({ page }) => {
   await mockPanel(page);
-  await page.route("**/api/servers", (route) =>
-    route.fulfill({ json: { types } }),
-  );
+  await page.route("**/api/servers", (route) => route.fulfill({ json: { types } }));
   const dialog = await openCreate(page);
   const close = dialog.getByRole("button", { name: "Close", exact: true });
   const cancel = dialog.getByRole("button", { name: "Cancel" });
@@ -126,14 +110,10 @@ test("keyboard focus stays in modal and returns to its trigger", async ({
   await expect(dialog.getByLabel("MOTD (optional)")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "+ New server" }),
-  ).toBeFocused();
+  await expect(page.getByRole("button", { name: "+ New server" })).toBeFocused();
 });
 
-test("pending creation blocks closing and edits, then recovers from failure", async ({
-  page,
-}) => {
+test("pending creation blocks closing and edits, then recovers from failure", async ({ page }) => {
   await mockPanel(page);
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
@@ -155,16 +135,10 @@ test("pending creation blocks closing and edits, then recovers from failure", as
   const dialog = await openCreate(page);
   await dialog.getByLabel("Server name", { exact: false }).fill("test-server");
   await dialog.getByRole("button", { name: "Create server" }).click();
-  await expect(
-    dialog.getByRole("button", { name: "Creating…" }),
-  ).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Creating…" })).toBeDisabled();
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
-  await expect(
-    dialog.getByRole("button", { name: "Close", exact: true }),
-  ).toBeDisabled();
-  await expect(
-    dialog.getByLabel("Start the server right after creating it"),
-  ).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Close", exact: true })).toBeDisabled();
+  await expect(dialog.getByLabel("Start the server right after creating it")).toBeDisabled();
   await page.keyboard.press("Escape");
   await page.mouse.click(2, 2);
   await page.keyboard.press("Tab");
@@ -173,17 +147,13 @@ test("pending creation blocks closing and edits, then recovers from failure", as
   expect(creates).toBe(1);
   release();
   await expect(dialog.getByRole("alert")).toHaveText("Server already exists");
-  await expect(
-    dialog.getByRole("button", { name: "Create server" }),
-  ).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Create server" })).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
 
 for (const startNow of [false, true]) {
-  test(`creation respects start immediately = ${startNow}`, async ({
-    page,
-  }) => {
+  test(`creation respects start immediately = ${startNow}`, async ({ page }) => {
     await mockPanel(page);
     let creates = 0;
     let starts = 0;
@@ -204,17 +174,11 @@ for (const startNow of [false, true]) {
       await route.fulfill({ json: { ok: true, output: "Started (mock)" } });
     });
     const dialog = await openCreate(page);
-    await dialog
-      .getByLabel("Server name", { exact: false })
-      .fill("test-server");
-    await dialog
-      .getByLabel("Start the server right after creating it")
-      .setChecked(startNow);
+    await dialog.getByLabel("Server name", { exact: false }).fill("test-server");
+    await dialog.getByLabel("Start the server right after creating it").setChecked(startNow);
     await dialog.getByRole("button", { name: "Create server" }).click();
     await expect(dialog).toBeHidden();
-    await expect(
-      page.getByText("Created test-server", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("Created test-server", { exact: true })).toBeVisible();
     expect(creates).toBe(1);
     await expect.poll(() => starts).toBe(startNow ? 1 : 0);
   });

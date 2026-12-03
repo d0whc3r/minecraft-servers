@@ -116,7 +116,7 @@ stop_suite_tree() {
 }
 
 on_signal() {
-  local sig="$1" status="$2"
+  local status="$1"
   # Ignore further signals: the handler must run to completion exactly once
   trap '' INT TERM EXIT
   stop_suite_tree
@@ -160,8 +160,8 @@ else
 fi
 SUITE_PID=$!
 
-trap 'on_signal INT 130' INT
-trap 'on_signal TERM 143' TERM
+trap 'on_signal 130' INT
+trap 'on_signal 143' TERM
 
 wait "$SUITE_PID"
 status=$?

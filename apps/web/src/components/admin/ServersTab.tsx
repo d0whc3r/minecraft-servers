@@ -1,7 +1,7 @@
 // Servers tab: lifecycle actions, detail modal wiring, create/logs/rcon
 // modals and the filterable servers table.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ServerStatus, StatusResponse } from "@/types";
+import type { ServerStatus } from "@/types";
 import { api } from "@/lib/client";
 import {
   matchesServerQuery,
@@ -13,14 +13,7 @@ import {
 import { adminServerAnchor } from "@/lib/serverLinks";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import type { ToastPush } from "@/components/ui";
-import {
-  Button,
-  cn,
-  CountedFilterGroup,
-  FilterSearch,
-  inputClass,
-  MONO,
-} from "@/components/ui";
+import { Button, cn, CountedFilterGroup, FilterSearch, inputClass, MONO } from "@/components/ui";
 import { useStatusPolling } from "@/hooks/useStatusPolling";
 import { ServerDetailsModal } from "@/components/ServerDetailsModal";
 import { CreateServerModal } from "@/components/admin/CreateServerModal";
@@ -58,15 +51,11 @@ export function ServersTab({ push }: { push: ToastPush }) {
       setBusy(`${name}:${action}`);
       setConfirming(null);
       try {
-        const res = await api<{ ok: boolean; output: string }>(
-          `/api/action/${name}/${action}`,
-          { method: "POST", json: {} },
-        );
-        push(
-          res.ok ? "ok" : "err",
-          `${action} ${name}: ${res.ok ? "done" : "failed"}`,
-          res.output,
-        );
+        const res = await api<{ ok: boolean; output: string }>(`/api/action/${name}/${action}`, {
+          method: "POST",
+          json: {},
+        });
+        push(res.ok ? "ok" : "err", `${action} ${name}: ${res.ok ? "done" : "failed"}`, res.output);
       } catch (err) {
         push("err", `${action} ${name}: error`, (err as Error).message);
       } finally {
@@ -82,11 +71,7 @@ export function ServersTab({ push }: { push: ToastPush }) {
       setConfirming(null);
       try {
         await api(`/api/servers/${name}`, { method: "DELETE" });
-        push(
-          "ok",
-          `Removed ${name}`,
-          "Config deleted. World data and backups on disk are kept.",
-        );
+        push("ok", `Removed ${name}`, "Config deleted. World data and backups on disk are kept.");
       } catch (err) {
         push("err", `Remove ${name}: error`, (err as Error).message);
       } finally {
@@ -107,24 +92,19 @@ export function ServersTab({ push }: { push: ToastPush }) {
   );
 
   const allServers = useMemo(
-    () =>
-      [...(status?.servers ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+    () => [...(status?.servers ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
     [status],
   );
 
   const platforms = useMemo(
     () =>
-      [...new Set(allServers.map((server) => server.platform))].sort((a, b) =>
-        a.localeCompare(b),
-      ),
+      [...new Set(allServers.map((server) => server.platform))].sort((a, b) => a.localeCompare(b)),
     [allServers],
   );
 
   const tags = useMemo(
     () =>
-      [...new Set(allServers.flatMap((server) => server.tags))].sort((a, b) =>
-        a.localeCompare(b),
-      ),
+      [...new Set(allServers.flatMap((server) => server.tags))].sort((a, b) => a.localeCompare(b)),
     [allServers],
   );
   const detailServer = detailOf
@@ -133,37 +113,20 @@ export function ServersTab({ push }: { push: ToastPush }) {
 
   const servers = useMemo(() => {
     let list = allServers;
-    if (targetServer)
-      list = list.filter((server) => server.name === targetServer);
+    if (targetServer) list = list.filter((server) => server.name === targetServer);
     if (serverFilter !== "all")
       list = list.filter((server) => matchesStateFilter(server, serverFilter));
-    if (platformFilter)
-      list = list.filter((server) => server.platform === platformFilter);
-    if (tagFilter)
-      list = list.filter((server) => server.tags.includes(tagFilter));
+    if (platformFilter) list = list.filter((server) => server.platform === platformFilter);
+    if (tagFilter) list = list.filter((server) => server.tags.includes(tagFilter));
     return list.filter((server) => matchesServerQuery(server, query));
-  }, [
-    allServers,
-    platformFilter,
-    query,
-    serverFilter,
-    tagFilter,
-    targetServer,
-  ]);
+  }, [allServers, platformFilter, query, serverFilter, tagFilter, targetServer]);
 
   const filterCounts = stateFilterCounts(allServers);
   const hasActiveFilters =
-    query.trim() !== "" ||
-    serverFilter !== "all" ||
-    platformFilter !== "" ||
-    tagFilter !== "";
+    query.trim() !== "" || serverFilter !== "all" || platformFilter !== "" || tagFilter !== "";
 
   useEffect(() => {
-    if (
-      !targetServer ||
-      !allServers.some((server) => server.name === targetServer)
-    )
-      return;
+    if (!targetServer || !allServers.some((server) => server.name === targetServer)) return;
     requestAnimationFrame(() =>
       document
         .getElementById(adminServerAnchor(targetServer))
@@ -194,9 +157,7 @@ export function ServersTab({ push }: { push: ToastPush }) {
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="m-0 text-[1.1rem] font-bold tracking-[-0.02em]">
-            Server management
-          </h2>
+          <h2 className="m-0 text-[1.1rem] font-bold tracking-[-0.02em]">Server management</h2>
           <p className="mt-1 mb-0 text-[0.84rem] text-dim">
             Configurations are stored on disk and survive panel restarts.
           </p>
@@ -362,10 +323,9 @@ export function ServersTab({ push }: { push: ToastPush }) {
         >
           {confirming.action === "delete" ? (
             <p>
-              Remove <span className={MONO}>{confirming.name}</span> from the
-              panel? Its config file will be deleted.{" "}
-              <strong>World data and backups on disk are kept</strong>; the
-              server disappears from the list and can no longer be started.
+              Remove <span className={MONO}>{confirming.name}</span> from the panel? Its config file
+              will be deleted. <strong>World data and backups on disk are kept</strong>; the server
+              disappears from the list and can no longer be started.
             </p>
           ) : (
             <p>
@@ -378,31 +338,18 @@ export function ServersTab({ push }: { push: ToastPush }) {
                     : "back up"}
               </strong>{" "}
               <span className={MONO}>{confirming.name}</span>.
-              {confirming.action !== "backup" &&
-                " Connected players will be disconnected."}
+              {confirming.action !== "backup" && " Connected players will be disconnected."}
             </p>
           )}
         </ConfirmModal>
       )}
 
       {creating && (
-        <CreateServerModal
-          onClose={() => setCreating(false)}
-          onCreated={created}
-          push={push}
-        />
+        <CreateServerModal onClose={() => setCreating(false)} onCreated={created} push={push} />
       )}
 
-      {logsOf && (
-        <LogsModal server={logsOf.name} onClose={() => setLogsOf(null)} />
-      )}
-      {rconOf && (
-        <RconModal
-          server={rconOf}
-          onClose={() => setRconOf(null)}
-          push={push}
-        />
-      )}
+      {logsOf && <LogsModal server={logsOf.name} onClose={() => setLogsOf(null)} />}
+      {rconOf && <RconModal server={rconOf} onClose={() => setRconOf(null)} />}
     </>
   );
 }

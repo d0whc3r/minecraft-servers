@@ -109,16 +109,8 @@ describe("state derivation", () => {
     ["exited container", container({ state: "exited" }), "stopped"],
     ["unhealthy container", container({ health: "unhealthy" }), "unhealthy"],
     ["health check starting", container({ health: "starting" }), "starting"],
-    [
-      "running under the 5-minute warmup",
-      { ...container(), uptimeSec: 299 },
-      "starting",
-    ],
-    [
-      "running past the 5-minute warmup",
-      { ...container(), uptimeSec: 300 },
-      "running",
-    ],
+    ["running under the 5-minute warmup", { ...container(), uptimeSec: 299 }, "starting"],
+    ["running past the 5-minute warmup", { ...container(), uptimeSec: 300 }, "running"],
     [
       "fresh container without a healthcheck",
       container({ health: null, uptimeSec: 5 }),
@@ -165,12 +157,7 @@ describe("player probes", () => {
       favicon: "img",
     });
     const { servers } = await buildStatus();
-    expect(mocks.pingServer).toHaveBeenCalledWith(
-      "router.test",
-      25565,
-      2500,
-      "solo.mc.test",
-    );
+    expect(mocks.pingServer).toHaveBeenCalledWith("router.test", 25565, 2500, "solo.mc.test");
     expect(servers[0].players).toEqual({
       online: 3,
       max: 20,
@@ -225,13 +212,7 @@ describe("player probes", () => {
       output: "There are 2 of a max of 20 players online: alice, bob",
     });
     const { servers } = await buildStatus();
-    expect(mocks.rconCommand).toHaveBeenCalledWith(
-      "127.0.0.1",
-      26590,
-      "secret",
-      "list",
-      3500,
-    );
+    expect(mocks.rconCommand).toHaveBeenCalledWith("127.0.0.1", 26590, "secret", "list", 3500);
     expect(servers[0].players).toEqual({
       online: 2,
       max: 20,
@@ -281,14 +262,8 @@ describe("resource stats", () => {
     containers(container(), container({ name: "mc-exited", state: "exited" }));
     mocks.getStats.mockResolvedValue(
       new Map([
-        [
-          "mc-solo",
-          { cpuPerc: 12.5, memUsed: "1GiB", memLimit: "2GiB", memPerc: 50 },
-        ],
-        [
-          "mc-exited",
-          { cpuPerc: 99, memUsed: "0B", memLimit: "2GiB", memPerc: 0 },
-        ],
+        ["mc-solo", { cpuPerc: 12.5, memUsed: "1GiB", memLimit: "2GiB", memPerc: 50 }],
+        ["mc-exited", { cpuPerc: 99, memUsed: "0B", memLimit: "2GiB", memPerc: 0 }],
       ]),
     );
     const { servers } = await buildStatus();

@@ -3,11 +3,7 @@
 // search must cover every field the UI shows about a server.
 import { describe, expect, it } from "vitest";
 import type { ServerState, ServerStatus } from "@/types";
-import {
-  matchesServerQuery,
-  matchesStateFilter,
-  stateFilterCounts,
-} from "@/lib/serverFilters";
+import { matchesServerQuery, matchesStateFilter, stateFilterCounts } from "@/lib/serverFilters";
 
 function server(state: ServerState, overrides: Partial<ServerStatus> = {}) {
   return {

@@ -40,8 +40,7 @@ export function SystemTab() {
 
   const memUsed = info.memTotalBytes - info.memFreeBytes;
   const diskUsed = info.diskTotalBytes - info.diskFreeBytes;
-  const pct = (a: number, b: number) =>
-    b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0;
+  const pct = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
   const memPct = pct(memUsed, info.memTotalBytes);
   const diskPct = pct(diskUsed, info.diskTotalBytes);
   const isK8s = info.runtime === "kubernetes";
@@ -61,12 +60,8 @@ export function SystemTab() {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
         <section className="flex min-h-40 flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-5">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="m-0 text-[0.92rem] font-semibold text-dim">
-              Memory
-            </h3>
-            <span className={cn("text-lg font-bold text-ink", MONO)}>
-              {memPct}%
-            </span>
+            <h3 className="m-0 text-[0.92rem] font-semibold text-dim">Memory</h3>
+            <span className={cn("text-lg font-bold text-ink", MONO)}>{memPct}%</span>
           </div>
           <p className={cn("m-0 text-sm text-dim", MONO)}>
             {formatBytes(memUsed)} / {formatBytes(info.memTotalBytes)}
@@ -76,12 +71,8 @@ export function SystemTab() {
 
         <section className="flex min-h-40 flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-5">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="m-0 text-[0.92rem] font-semibold text-dim">
-              Disk (project data)
-            </h3>
-            <span className={cn("text-lg font-bold text-ink", MONO)}>
-              {diskPct}%
-            </span>
+            <h3 className="m-0 text-[0.92rem] font-semibold text-dim">Disk (project data)</h3>
+            <span className={cn("text-lg font-bold text-ink", MONO)}>{diskPct}%</span>
           </div>
           <p className={cn("m-0 text-sm text-dim", MONO)}>
             {formatBytes(diskUsed)} / {formatBytes(info.diskTotalBytes)}
@@ -105,9 +96,7 @@ export function SystemTab() {
         </section>
 
         <section className="flex min-h-40 flex-col gap-3 rounded-xl border border-edge bg-panel p-5">
-          <h3 className="m-0 text-[0.92rem] font-semibold text-dim">
-            Environment
-          </h3>
+          <h3 className="m-0 text-[0.92rem] font-semibold text-dim">Environment</h3>
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
             <dt className="text-dim">Host</dt>
             <dd className={cn("m-0 truncate text-right text-ink", MONO)}>
@@ -120,15 +109,11 @@ export function SystemTab() {
             {isK8s && info.namespace && (
               <>
                 <dt className="text-dim">Namespace</dt>
-                <dd className={cn("m-0 truncate text-right text-ok", MONO)}>
-                  {info.namespace}
-                </dd>
+                <dd className={cn("m-0 truncate text-right text-ok", MONO)}>{info.namespace}</dd>
               </>
             )}
             <dt className="text-dim">Node</dt>
-            <dd className={cn("m-0 truncate text-right text-ink", MONO)}>
-              {info.nodeVersion}
-            </dd>
+            <dd className={cn("m-0 truncate text-right text-ink", MONO)}>{info.nodeVersion}</dd>
             <dt className="text-dim">Uptime</dt>
             <dd className={cn("m-0 truncate text-right text-ink", MONO)}>
               {formatUptime(info.hostUptimeSec)}

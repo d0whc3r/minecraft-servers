@@ -25,19 +25,11 @@ export async function isServerStopped(server: string): Promise<boolean> {
   const release = releaseName(server);
   const { stdout } = await exec(
     "kubectl",
-    [
-      "get",
-      "deployments,pods,jobs",
-      "--namespace",
-      k8sNamespace(),
-      "--output",
-      "json",
-    ],
+    ["get", "deployments,pods,jobs", "--namespace", k8sNamespace(), "--output", "json"],
     { timeout: 20_000, maxBuffer: 4 * 1024 * 1024 },
   );
   const response: { items: Workload[] } = JSON.parse(stdout);
-  if (!Array.isArray(response.items))
-    throw new Error("Invalid Kubernetes workload list");
+  if (!Array.isArray(response.items)) throw new Error("Invalid Kubernetes workload list");
 
   const usesServerStorage = (spec: PodSpec | undefined) =>
     spec?.volumes?.some((volume) =>
@@ -47,26 +39,19 @@ export async function isServerStopped(server: string): Promise<boolean> {
     ) ?? false;
 
   for (const item of response.items) {
-    if (
-      !item?.metadata?.name ||
-      !["Deployment", "Pod", "Job"].includes(item.kind)
-    ) {
+    if (!item?.metadata?.name || !["Deployment", "Pod", "Job"].includes(item.kind)) {
       throw new Error("Invalid Kubernetes workload entry");
     }
     const belongsToServer =
       item.metadata.name === release ||
       item.metadata.labels?.["app.kubernetes.io/instance"] === release ||
-      usesServerStorage(
-        item.kind === "Pod" ? item.spec : item.spec?.template?.spec,
-      );
+      usesServerStorage(item.kind === "Pod" ? item.spec : item.spec?.template?.spec);
     if (!belongsToServer) continue;
 
     if (item.kind === "Deployment") {
-      if (item.spec?.replicas !== 0 || (item.status?.replicas ?? 0) !== 0)
-        return false;
+      if (item.spec?.replicas !== 0 || (item.status?.replicas ?? 0) !== 0) return false;
     } else if (item.kind === "Pod") {
-      if (item.status?.phase !== "Succeeded" && item.status?.phase !== "Failed")
-        return false;
+      if (item.status?.phase !== "Succeeded" && item.status?.phase !== "Failed") return false;
     } else {
       const finished = item.status?.conditions?.some(
         (condition) =>

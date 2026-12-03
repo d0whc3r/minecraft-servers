@@ -6,14 +6,10 @@ export type ButtonVariant = "default" | "primary" | "danger" | "ghost";
 export type ButtonSize = "md" | "sm" | "icon";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  default:
-    "border-edge bg-raise text-ink hover:border-edge-hover hover:bg-raise-hover",
-  primary:
-    "border-transparent bg-ok font-semibold text-ink-on-ok hover:bg-ok-hover",
-  danger:
-    "border-transparent bg-bad font-semibold text-ink-on-bad hover:bg-bad-hover",
-  ghost:
-    "border-edge bg-transparent text-ink hover:border-edge-hover hover:bg-raise",
+  default: "border-edge bg-raise text-ink hover:border-edge-hover hover:bg-raise-hover",
+  primary: "border-transparent bg-ok font-semibold text-ink-on-ok hover:bg-ok-hover",
+  danger: "border-transparent bg-bad font-semibold text-ink-on-bad hover:bg-bad-hover",
+  ghost: "border-edge bg-transparent text-ink hover:border-edge-hover hover:bg-raise",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -45,11 +41,5 @@ export function Button({
   type = "button",
   ...rest
 }: ButtonProps) {
-  return (
-    <button
-      type={type}
-      className={buttonClass(variant, size, className)}
-      {...rest}
-    />
-  );
+  return <button type={type} className={buttonClass(variant, size, className)} {...rest} />;
 }

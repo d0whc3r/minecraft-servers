@@ -16,9 +16,7 @@ function buildPacket(id: number, type: number, payload: string): Buffer {
 }
 
 /** Minimal RCON server: auth + echoes commands back. */
-function startRconServer(
-  authFail = false,
-): Promise<{ server: net.Server; port: number }> {
+function startRconServer(authFail = false): Promise<{ server: net.Server; port: number }> {
   return new Promise((resolve) => {
     const server = net.createServer((socket) => {
       let buffer = Buffer.alloc(0);

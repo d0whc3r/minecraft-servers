@@ -1,10 +1,6 @@
 // Shared helpers for the Astro API routes: JSON responses, auth guard, CSRF.
 import type { APIRoute } from "astro";
-import {
-  verifySessionToken,
-  sessionCookieName,
-  isPublicView,
-} from "@/lib/auth.js";
+import { verifySessionToken, sessionCookieName, isPublicView } from "@/lib/auth.js";
 import { getServerDef } from "@/lib/servers.js";
 
 export function json(data: unknown, status = 200): Response {
@@ -43,9 +39,7 @@ export function guardCsrf(context: Parameters<APIRoute>[0]): Response | null {
   return apiError("Request rejected", 403);
 }
 
-export function getServerParam(
-  context: Parameters<APIRoute>[0],
-): string | null {
+export function getServerParam(context: Parameters<APIRoute>[0]): string | null {
   const name = context.params.server;
   if (!name || !/^[a-z0-9-]+$/.test(name)) return null;
   if (!getServerDef(name)) return null;
@@ -60,10 +54,7 @@ export function getServerParam(
  */
 export function clientIp(context: Parameters<APIRoute>[0]): string {
   if (process.env.MCPANEL_TRUST_PROXY === "true") {
-    const forwarded = context.request.headers
-      .get("x-forwarded-for")
-      ?.split(",")[0]
-      .trim();
+    const forwarded = context.request.headers.get("x-forwarded-for")?.split(",")[0].trim();
     if (forwarded) return forwarded;
   }
   return context.clientAddress || "unknown";

@@ -25,7 +25,6 @@ export function useStatusPolling(
         setError((err as Error).message);
       }
     }, intervalMs);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intervalMs]);
 
   return { status, error };

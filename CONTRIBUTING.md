@@ -64,8 +64,7 @@ This project follows a code of conduct to ensure a welcoming environment for all
 - Docker Engine 20.10+
 - Docker Compose v2+
 - Bash 4.0+
-- Node.js 22+ (for CI/testing)
-- pnpm (for dependency management)
+- Node.js 24+ and pnpm 11+ to bootstrap the workspace toolchain
 
 ### Local Setup
 
@@ -81,6 +80,8 @@ This project follows a code of conduct to ensure a welcoming environment for all
    ```bash
    pnpm install
    ```
+
+   pnpm downloads the Node.js and pnpm versions pinned in `package.json` under `devEngines` when needed. Run `pnpm --version` and `pnpm exec node --version` to see which versions the workspace uses.
 
 3. **Validate setup**:
 
@@ -148,35 +149,17 @@ The project uses GitHub Actions for continuous integration:
 
 See [docs/CI_CD.md](docs/CI_CD.md) for details.
 
-### Code Formatting
+### Formatting and Linting
 
-This project uses **Prettier** for consistent code formatting across all file types:
+Run `pnpm run lint` before committing. Oxfmt checks formatting across supported files, including Astro, and Oxlint checks JavaScript, TypeScript, and React hooks. Run `pnpm run lint:fix` to apply safe lint fixes and format files.
 
-**Before committing, ensure your code is properly formatted:**
-
-```bash
-# Check formatting
-pnpm run lint
-
-# Auto-format all files
-pnpm run lint:fix
-```
-
-**Prettier configuration:**
-
-- **JavaScript/TypeScript**: Single quotes, semicolons, 2-space indentation
-- **Bash scripts**: 2-space indentation, proper line breaks
-- **Markdown**: 80-character line width, preserved prose wrapping
-- **YAML/JSON**: 2-space indentation, consistent formatting
-- **Environment files**: Preserved as-is (excluded from formatting)
-
-**Note:** Test files (`.bats`) are excluded from automatic formatting due to their special syntax.
+Formatting settings live in `.oxfmtrc.json` and lint rules in `.oxlintrc.json`. CI checks shell scripts with ShellCheck and Go formatting with `gofmt`.
 
 ### Git Hooks
 
 This project uses **Husky** for automatic code quality enforcement:
 
-- **Pre-commit**: Automatically formats code with Prettier and stages changes
+- **Pre-commit**: Runs `pnpm run lint` to check formatting and lint rules
 - **Pre-push**: Runs lightweight tests 1-6 (excluding expensive test 7) before pushing
 
 **Test Details:**
