@@ -1,0 +1,98 @@
+#!/usr/bin/env bats
+
+setup() {
+  installer="$BATS_TEST_DIRNAME/../../scripts/install-mcservers.sh"
+  mkdir "$BATS_TEST_TMPDIR/bin" "$BATS_TEST_TMPDIR/downloads"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+  export FIXTURES="$BATS_TEST_TMPDIR/downloads"
+  export REQUESTS="$BATS_TEST_TMPDIR/requests"
+  export INSTALL_OS=Linux INSTALL_ARCH=x86_64
+  bin_dir="$BATS_TEST_TMPDIR/install dir"
+
+  cat > "$BATS_TEST_TMPDIR/bin/uname" <<'EOF'
+#!/bin/sh
+case "$1" in
+  -s) printf '%s\n' "$INSTALL_OS" ;;
+  -m) printf '%s\n' "$INSTALL_ARCH" ;;
+  *) exit 2 ;;
+esac
+EOF
+  cat > "$BATS_TEST_TMPDIR/bin/curl" <<'EOF'
+#!/bin/sh
+set -eu
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --output) output=$2; shift 2 ;;
+    https://github.com/d0whc3r/minecraft-servers/releases/*) url=$1; shift ;;
+    *) shift ;;
+  esac
+done
+printf '%s\n' "$url" >> "$REQUESTS"
+command cp -f "$FIXTURES/${url##*/}" "$output"
+EOF
+  chmod 0755 "$BATS_TEST_TMPDIR/bin/uname" "$BATS_TEST_TMPDIR/bin/curl"
+  printf 'v1.2.3\n' > "$FIXTURES/mcservers-version.txt"
+}
+
+write_asset() {
+  local asset=$1 hash
+  printf '#!/bin/sh\nprintf "test binary ready\\n"\n' > "$FIXTURES/$asset"
+  if command -v sha256sum > /dev/null 2>&1; then
+    hash=$(sha256sum < "$FIXTURES/$asset")
+  else
+    hash=$(shasum -a 256 < "$FIXTURES/$asset")
+  fi
+  printf '%s  %s\n' "${hash%% *}" "$asset" > "$FIXTURES/SHA256SUMS"
+}
+
+@test "latest resolves once before requesting both assets at the resolved tag" {
+  write_asset mcservers-linux-amd64
+  run sh "$installer" --bin-dir "$bin_dir"
+  [ "$status" -eq 0 ]
+  [ -x "$bin_dir/mcservers" ]
+  grep -q '/latest/download/mcservers-version.txt$' "$REQUESTS"
+  grep -q '/download/v1.2.3/SHA256SUMS$' "$REQUESTS"
+  grep -q '/download/v1.2.3/mcservers-linux-amd64$' "$REQUESTS"
+  [ "$(wc -l < "$REQUESTS")" -eq 3 ]
+  run "$bin_dir/mcservers"
+  [ "$output" = 'test binary ready' ]
+}
+
+@test "a pinned prerelease on Apple Silicon uses the macOS ARM64 asset" {
+  export INSTALL_OS=Darwin INSTALL_ARCH=arm64
+  write_asset mcservers-darwin-arm64
+  run sh "$installer" --version v1.2.3-rc.1 --bin-dir "$bin_dir"
+  [ "$status" -eq 0 ]
+  grep -q '/download/v1.2.3-rc.1/mcservers-darwin-arm64$' "$REQUESTS"
+  [ "$(wc -l < "$REQUESTS")" -eq 2 ]
+}
+
+@test "checksum mismatch keeps the installed executable and removes temporary files" {
+  write_asset mcservers-linux-amd64
+  printf 'tampered\n' >> "$FIXTURES/mcservers-linux-amd64"
+  mkdir "$bin_dir"
+  printf 'previous install\n' > "$bin_dir/mcservers"
+  run sh "$installer" --version v1.2.3 --bin-dir "$bin_dir"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *'SHA-256 mismatch'* ]]
+  [ "$(cat "$bin_dir/mcservers")" = 'previous install' ]
+  [ "$(find "$bin_dir" -type d | wc -l)" -eq 1 ]
+}
+
+@test "a repeated asset in the checksum list is rejected before the executable download" {
+  write_asset mcservers-linux-amd64
+  checksum=$(cat "$FIXTURES/SHA256SUMS")
+  printf '%s\n' "$checksum" >> "$FIXTURES/SHA256SUMS"
+  run sh "$installer" --version v1.2.3 --bin-dir "$bin_dir"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *'expected exactly one checksum'* ]]
+  [ "$(wc -l < "$REQUESTS")" -eq 1 ]
+}
+
+@test "Windows shell users receive native binary guidance before downloads" {
+  export INSTALL_OS=MINGW64_NT INSTALL_ARCH=x86_64
+  run sh "$installer" --bin-dir "$bin_dir"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *'native Windows .exe'* ]]
+  [ ! -e "$REQUESTS" ]
+}
