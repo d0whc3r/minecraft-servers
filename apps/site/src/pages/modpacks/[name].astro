@@ -49,7 +49,8 @@ const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} w
         <p>
           <a href={`${homePath}#quickstart`}>Set up the project</a> and check the{" "}
           <a href={guideUrl}>profile guide on GitHub</a> for required downloads, settings, and the
-          matching client version. Then run this command from the project directory.
+          matching client version. Then run this command from the project directory or{" "}
+          <a href={`${homePath}#install`}>use the standalone CLI</a>.
         </p>
         <pre><code>./scripts/start-server.sh {pack.name}</code></pre>
         {pack.url && <a href={pack.url}>Upstream project on {pack.platform}</a>}

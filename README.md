@@ -6,7 +6,22 @@ machine with Docker. One shared `docker-compose.yml` template, one small
 monitor everything. Manage it from the terminal (CLI or TUI) or from a
 browser (web panel).
 
+Start with the [standalone `mcservers` executable](docs/STANDALONE.md) on Linux, macOS, or Windows. It runs Minecraft through Docker Compose and includes the official catalog.
+
 [Browse the Minecraft server catalog](https://d0whc3r.github.io/minecraft-servers/).
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Managing your servers](#managing-your-servers)
+- [Connecting players](#connecting-players)
+- [Modpacks](#modpacks)
+- [Where is my data?](#where-is-my-data)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Support](#support)
+- [Acknowledgments](#acknowledgments)
+- [License](#license)
 
 ## Features
 
@@ -28,6 +43,8 @@ browser (web panel).
 - **CurseForge API key**: only needed for CurseForge modpacks (free at [console.curseforge.com](https://console.curseforge.com/))
 
 ## Quick Start
+
+For a fresh install with a single executable, follow the [standalone guide](docs/STANDALONE.md). The steps below use a repository clone and include the Bash scripts and web panel.
 
 ```bash
 # 1. Clone and configure
@@ -118,6 +135,7 @@ config/modpacks/<name>.env   server configuration
 
 | Doc                                                    | Contents                                          |
 | ------------------------------------------------------ | ------------------------------------------------- |
+| [Standalone CLI](docs/STANDALONE.md)                   | Install the executable and manage Docker servers  |
 | [Quick Start](docs/QUICKSTART.md)                      | Detailed setup, first steps, daily operations     |
 | [Modpack Catalog](docs/MODPACKS.md)                    | Server versions and memory                        |
 | [Web Panel](apps/web/README.md)                        | Browser dashboard + admin panel (Astro/React)     |

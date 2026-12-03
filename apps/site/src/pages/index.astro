@@ -4,6 +4,16 @@ import "../styles/page.css";
 import { loadChartNames, loadModpacks } from "../lib/catalog";
 import { absoluteSiteUrl, homePath, modpackPath, repoUrl, siteName } from "../lib/site";
 
+const releaseTag = process.env.MCSERVERS_RELEASE_TAG;
+if (releaseTag && !/^v\d+\.\d+\.\d+$/.test(releaseTag)) {
+  throw new Error("MCSERVERS_RELEASE_TAG must be a stable mcservers release tag.");
+}
+const releaseUrl = releaseTag ? `${repoUrl}/releases/tag/${releaseTag}` : undefined;
+const installer = releaseTag
+  ? `curl -fsSLo install-mcservers.sh ${repoUrl}/releases/download/${releaseTag}/install-mcservers.sh && sh install-mcservers.sh --version ${releaseTag}`
+  : undefined;
+const standaloneGuide = `${repoUrl}/blob/master/docs/STANDALONE.md`;
+
 const modpacks = loadModpacks();
 const charts = loadChartNames();
 const website = {
@@ -26,7 +36,7 @@ const platformCounts = {
   <head>
     <PageHead
       title="Self-hosted Minecraft Servers on Docker and Kubernetes"
-      description="Run multiple Minecraft Java servers on one host. Browse ready-to-run CurseForge, Modrinth, and Paper profiles for Docker Compose and Kubernetes."
+      description="Run Minecraft Java servers with the mcservers executable and Docker Compose, or deploy on Kubernetes. Browse CurseForge, Modrinth, and Paper profiles."
       path={homePath}
     />
     <script
@@ -54,7 +64,7 @@ const platformCounts = {
           <a href="#architecture">architecture</a>
           <a href="#interfaces">interfaces</a>
           <a href="#catalog">catalog</a>
-          <a href="#quickstart">quick start</a>
+          <a href="#install">install</a>
           <a href={repoUrl} target="_blank" rel="noopener noreferrer">
             github
           </a>
@@ -72,8 +82,8 @@ const platformCounts = {
               through one port.
             </p>
             <div class="hero-actions">
-              <a class="btn btn--primary" href="#quickstart">
-                Quick start
+              <a class="btn btn--primary" href="#install">
+                Install
               </a>
               <a class="btn" href={repoUrl} target="_blank" rel="noopener noreferrer">
                 Source on GitHub
@@ -719,10 +729,63 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
         </div>
       </section>
 
+      <section class="band" id="install" aria-labelledby="install-title">
+        <div class="container closer-grid">
+          <div class="section-head">
+            <h2 id="install-title">Install the standalone CLI</h2>
+            <p>
+              Run Minecraft Java servers on Linux, macOS, or Windows with one executable. Requires
+              Docker Engine 28+ and Compose v2. Choose a built-in profile or load your own from the
+              workspace.
+            </p>
+            <div class="hero-actions">
+              {releaseUrl && (
+                <a class="btn btn--primary" href={releaseUrl}>
+                  Download {releaseTag}
+                </a>
+              )}
+              <a class="btn" href={standaloneGuide}>
+                Installation guide
+              </a>
+              <a class="btn" href="#quickstart">
+                Use a repository clone
+              </a>
+            </div>
+          </div>
+          <div class="well">
+            <div class="well__body">
+              {installer && (
+                <div>
+                  <h3>Installer for Linux and macOS</h3>
+                  <pre class="install-command"><code>{installer}</code></pre>
+                  <button
+                    type="button"
+                    class="btn"
+                    data-copy={installer}
+                    aria-label="Copy the installer command"
+                  >
+                    Copy command
+                  </button>
+                </div>
+              )}
+              <h3>Start your first server</h3>
+              <pre class="install-command"><code>mcservers doctor
+mcservers init --accept-eula
+mcservers create vanilla official:vanilla
+mcservers start vanilla</code></pre>
+              <p>
+                Read the <a href="https://aka.ms/MinecraftEULA">Minecraft EULA</a> before accepting
+                it.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="band" id="quickstart" aria-labelledby="quickstart-title">
         <div class="container closer-grid">
           <div>
-            <h2 id="quickstart-title">Requirements and first boot</h2>
+            <h2 id="quickstart-title">Quick start from a repository clone</h2>
             <p
               class="muted"
               style="margin-top: var(--space-sm); margin-bottom: var(--space-lg); font-size: var(--text-sm);"

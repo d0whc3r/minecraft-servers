@@ -679,3 +679,10 @@ h3 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.install-command {
+  max-width: 100%;
+  margin-block: var(--space-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -3,15 +3,23 @@
 Technical documentation for the Minecraft Multi-Server System. For a product overview
 and quick start, see the [main README](../README.md).
 
+- [Getting started](#getting-started)
+- [Interfaces](#interfaces)
+- [Operations](#operations)
+- [Design and development](#design--development)
+- [Modpack guides](#modpack-guides)
+- [Archive](#archive)
+
 ## Getting Started
 
-| Document                                            | Description                                  |
-| --------------------------------------------------- | -------------------------------------------- |
-| [Quick Start](QUICKSTART.md)                        | First server in ~5 minutes, daily operations |
-| [Modpack Catalog](MODPACKS.md)                      | Server versions and memory                   |
-| [Adding Modpacks](ADDING_MODPACKS.md)               | Templates and manual creation of new servers |
-| [Adding a Server Environment](ADDING_SERVER_ENV.md) | Step-by-step procedure to add a new server   |
-| [Environment Variables](ENVIRONMENT_VARIABLES.md)   | Complete per-server configuration reference  |
+| Document                                            | Description                                     |
+| --------------------------------------------------- | ----------------------------------------------- |
+| [Standalone CLI](STANDALONE.md)                     | Install one executable for local Docker servers |
+| [Quick Start](QUICKSTART.md)                        | First server in ~5 minutes, daily operations    |
+| [Modpack Catalog](MODPACKS.md)                      | Server versions and memory                      |
+| [Adding Modpacks](ADDING_MODPACKS.md)               | Templates and manual creation of new servers    |
+| [Adding a Server Environment](ADDING_SERVER_ENV.md) | Step-by-step procedure to add a new server      |
+| [Environment Variables](ENVIRONMENT_VARIABLES.md)   | Complete per-server configuration reference     |
 
 ## Interfaces
 

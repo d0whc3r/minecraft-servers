@@ -2,9 +2,17 @@
 
 This Astro site publishes the Minecraft server catalog to GitHub Pages. It builds each profile page from `config/modpacks/` and the introduction in its matching `docs/modpacks/` guide. Update those sources to change a listing or its overview.
 
+- [Check the production build locally](#check-the-production-build-locally)
+- [Show the standalone installer](#show-the-standalone-installer)
+- [Submit the sitemap after deployment](#submit-the-sitemap-after-deployment)
+
 ## Check the production build locally
 
 From the repository root, run `pnpm run site:build` and `pnpm run site:preview`. Check the catalog links and `sitemap.xml` under the site's base path. GitHub Pages supplies the production origin and base through `SITE_URL` and `SITE_BASE`.
+
+## Show the standalone installer
+
+The homepage links to the standalone CLI guide in every build. The Pages workflow sets `MCSERVERS_RELEASE_TAG` when GitHub has a published stable release with the installer, its checksum file, and the version marker. Builds with that tag show the release download and its pinned `curl` command. Pages rebuilds after a successful tagged release workflow. The Pages workflow can also be run manually.
 
 ## Submit the sitemap after deployment
 

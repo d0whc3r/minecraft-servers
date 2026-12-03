@@ -7,8 +7,12 @@ on:
       - 'apps/site/**'
       - 'config/modpacks/**'
       - 'docs/modpacks/**'
+      - 'docs/STANDALONE.md'
       - 'charts/**'
       - '.github/workflows/pages.yml'
+  workflow_run:
+    workflows: [mcservers executable]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +27,7 @@ concurrency:
 jobs:
   build:
     name: Build presentation site
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -35,11 +40,28 @@ jobs:
         id: pages
         uses: actions/configure-pages@v6
 
+      - name: Find a published mcservers release
+        id: mcservers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stable=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
+          if [[ -z "$stable" ]]; then
+            exit 0
+          fi
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName,assets,isDraft,isPrerelease --jq '
+            select((.isDraft or .isPrerelease) | not) | select([.assets[].name] | index("install-mcservers.sh") and index("SHA256SUMS") and index("mcservers-version.txt")) | .tagName
+          ')
+          if [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build static site
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
           SITE_URL: ${{ steps.pages.outputs.origin }}
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
+          MCSERVERS_RELEASE_TAG: ${{ steps.mcservers.outputs.tag }}
         run: pnpm run site:build
 
       - name: Upload Pages artifact

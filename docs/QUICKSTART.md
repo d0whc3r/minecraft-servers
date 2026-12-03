@@ -1,6 +1,19 @@
 # Quick Start Guide
 
-Get your first Minecraft server running in ~5 minutes. For how the system works internally, see [Architecture](ARCHITECTURE.md).
+Run your first Minecraft server from a Linux repository checkout. For installation with a single executable on Linux, macOS, or Windows, follow the [standalone CLI guide](STANDALONE.md). See [Architecture](ARCHITECTURE.md) for how the system works.
+
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start)
+- [Verify persistence](#verify-persistence)
+- [What you built](#what-you-built)
+- [Day-to-day operations](#day-to-day-operations)
+- [Add more servers](#add-more-servers)
+- [Backup and restore](#backup--restore)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+- [Essential commands](#essential-commands)
+- [File locations](#file-locations)
+- [Next steps](#next-steps)
 
 ## Prerequisites
 
