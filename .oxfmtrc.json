@@ -7,6 +7,7 @@
   "ignorePatterns": [
     ".agents/",
     ".github/",
+    "CHANGELOG.md",
     "apps/tui/",
     "charts/",
     "pnpm-lock.yaml",
