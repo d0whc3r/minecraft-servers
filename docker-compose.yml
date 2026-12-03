@@ -13,7 +13,7 @@ services:
     # 1. .env - Shared/private variables (EULA, RCON_PASSWORD, etc.)
     # 2. SERVER_CONFIG_FILE - Server-specific config (overrides .env)
     env_file:
-      - .env
+      - ${MC_SHARED_ENV_FILE:-.env}
       # :? fails with a clear message instead of an opaque compose error when
       # the template is rendered without a server config
       - ${SERVER_CONFIG_FILE:?SERVER_CONFIG_FILE must point to a server config (scripts/start-server.sh sets it)}
@@ -60,6 +60,6 @@ services:
 
 networks:
   minecraft-network:
-    name: minecraft-network
+    name: ${MC_NETWORK_NAME:-minecraft-network}
     driver: bridge
     external: true

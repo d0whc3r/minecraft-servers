@@ -1,0 +1,418 @@
+package standalone
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	minecraftservers "github.com/d0whc3r/minecraft-servers"
+	"github.com/d0whc3r/minecraft-servers/internal/catalog"
+)
+
+// Docker Engine 28 fixed local-network access to ports published on the loopback address.
+const minEngineMajor = 28
+
+// Doctor checks for Docker Compose and a compatible daemon running Linux containers.
+func Doctor(ctx context.Context) error {
+	if _, err := exec.LookPath("docker"); err != nil {
+		return errors.New("install Docker Engine 28 or newer with Compose, or Docker Desktop, and make docker available on PATH")
+	}
+	if _, err := dockerOutput(ctx, "compose", "version"); err != nil {
+		return fmt.Errorf("install Docker Compose: %w", err)
+	}
+	info, err := dockerOutput(ctx, "info", "--format", "{{.OSType}} {{.ServerVersion}}")
+	if err != nil {
+		return fmt.Errorf("start your Docker daemon and check access: %w", err)
+	}
+	return validateEngine(info)
+}
+
+func validateEngine(info string) error {
+	fields := strings.Fields(info)
+	if len(fields) != 2 {
+		return fmt.Errorf("cannot determine Docker server platform and version from %q", info)
+	}
+	if fields[0] != "linux" {
+		return fmt.Errorf("switch Docker from %q containers to Linux containers", fields[0])
+	}
+	version := fields[1]
+	majorPart, _, found := strings.Cut(version, ".")
+	major, err := strconv.Atoi(majorPart)
+	if !found || err != nil {
+		return fmt.Errorf("cannot determine Docker Engine version from %q", version)
+	}
+	if major < minEngineMajor {
+		return fmt.Errorf("loopback port isolation requires Docker Engine %d or newer; found %s", minEngineMajor, version)
+	}
+	return nil
+}
+
+// Start prepares the workspace router and starts an existing instance.
+func (w Workspace) Start(ctx context.Context, name string, out io.Writer) error {
+	return w.start(ctx, name, out, "up", "-d")
+}
+
+// Restart recreates the instance with its saved profile and keeps the bind-mounted data.
+func (w Workspace) Restart(ctx context.Context, name string, out io.Writer) error {
+	return w.start(ctx, name, out, "up", "-d", "--force-recreate")
+}
+
+func (w Workspace) start(ctx context.Context, name string, out io.Writer, args ...string) error {
+	unlock, err := w.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
+	env, err := w.serverEnv(name)
+	if err != nil {
+		return err
+	}
+	if err := w.checkRequirements(name); err != nil {
+		return err
+	}
+	if err := Doctor(ctx); err != nil {
+		return err
+	}
+	if err := w.startRouter(ctx, out); err != nil {
+		return err
+	}
+	if env["MC_ROUTER_DEFAULT"] == "" {
+		if err := os.WriteFile(filepath.Join(w.dir, workspaceDir, defaultServer), []byte(name+"\n"), 0o600); err != nil {
+			return err
+		}
+		env["MC_ROUTER_DEFAULT"] = "true"
+	}
+	if err := w.compose(ctx, minecraftservers.ServerCompose, w.project(name), env, out, args...); err != nil {
+		return err
+	}
+
+	host := name + "." + w.settings.RouteDomain
+	if env["MC_ROUTER_DEFAULT"] == "true" && w.isLoopback() {
+		host = w.settings.BindAddress
+	}
+	fmt.Fprintf(out, "Server started. Connect to %s once Minecraft is ready.\n", net.JoinHostPort(host, strconv.Itoa(w.settings.Port)))
+	return nil
+}
+
+// Stop stops an existing instance and keeps its containers and data.
+func (w Workspace) Stop(ctx context.Context, name string, out io.Writer) error {
+	unlock, err := w.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := w.serverCompose(ctx, name, out, "stop"); err != nil {
+		return err
+	}
+	running, err := w.runningServers(ctx)
+	if err != nil || len(running) > 0 {
+		return err
+	}
+	return w.stopRouter(ctx, out)
+}
+
+// Logs follows an instance's combined Minecraft logs.
+func (w Workspace) Logs(ctx context.Context, name string, out io.Writer) error {
+	return w.serverCompose(ctx, name, out, "logs", "--follow", "--tail", "100")
+}
+
+// Status displays the Compose status for one instance, including stopped containers.
+func (w Workspace) Status(ctx context.Context, name string, out io.Writer) error {
+	return w.serverCompose(ctx, name, out, "ps", "--all")
+}
+
+func (w Workspace) serverCompose(ctx context.Context, name string, out io.Writer, args ...string) error {
+	env, err := w.serverEnv(name)
+	if err != nil {
+		return err
+	}
+	return w.compose(ctx, minecraftservers.ServerCompose, w.project(name), env, out, args...)
+}
+
+func (w Workspace) startRouter(ctx context.Context, out io.Writer) error {
+	if err := w.checkOtherStacks(ctx); err != nil {
+		return err
+	}
+	socket := os.Getenv("DOCKER_SOCKET")
+	if socket == "" {
+		socket = "/var/run/docker.sock"
+	}
+	group, err := socketGroup(socket)
+	if err != nil {
+		return err
+	}
+	if _, err := dockerOutput(ctx, "network", "inspect", w.settings.Project); err != nil {
+		if _, err := dockerOutput(ctx, "network", "create", w.settings.Project); err != nil {
+			return err
+		}
+	}
+	if !w.isLoopback() {
+		if err := w.checkRunningAuthentication(ctx); err != nil {
+			return err
+		}
+	}
+	project := w.routerProject()
+	env := map[string]string{
+		"MC_NETWORK_NAME":       w.settings.Project,
+		"MC_ROUTER_PORT":        strconv.Itoa(w.settings.Port),
+		"MC_ROUTER_BIND_PREFIX": bindPrefix(w.settings.BindAddress),
+		"MC_ROUTER_API_PORT":    "0",
+		"MC_ROUTER_DOCKER_GID":  group,
+		"ROUTER_CONTAINER_NAME": project,
+		"DOCKER_SOCKET":         socket,
+	}
+	return w.compose(ctx, minecraftservers.RouterCompose, project, env, out, "up", "-d")
+}
+
+func (w Workspace) stopRouter(ctx context.Context, out io.Writer) error {
+	stopped, err := dockerOutput(ctx, "ps", "--quiet", "--filter", "name=^/"+w.routerProject()+"$")
+	if err != nil || stopped == "" {
+		return err
+	}
+	_, err = dockerOutput(ctx, "stop", w.routerProject())
+	if err == nil {
+		fmt.Fprintln(out, "Stopped the router after the last server stopped.")
+	}
+	return err
+}
+
+func (w Workspace) runningServers(ctx context.Context) ([]string, error) {
+	ids, err := dockerOutput(ctx, "ps", "--quiet", "--filter", "network="+w.settings.Project,
+		"--filter", "label=com.docker.compose.service=minecraft-server")
+	if err != nil {
+		return nil, err
+	}
+	return strings.Fields(ids), nil
+}
+
+func (w Workspace) checkOtherStacks(ctx context.Context) error {
+	routers, err := dockerOutput(ctx, "ps", "--format", "{{.Names}}", "--filter", "label=com.docker.compose.service=mc-router")
+	if err != nil {
+		return err
+	}
+	for _, router := range strings.Fields(routers) {
+		if router != w.routerProject() {
+			return fmt.Errorf("another Minecraft router (%s) is running; stop the other stack first", router)
+		}
+	}
+	backends, err := dockerOutput(ctx, "ps", "--format", "{{.Names}}", "--filter", "label=mc-router.host")
+	if err != nil {
+		return err
+	}
+	for _, backend := range strings.Fields(backends) {
+		if !strings.HasPrefix(backend, w.serverPrefix()) {
+			return fmt.Errorf("another Minecraft backend (%s) advertises routes to Docker; stop the other stack first", backend)
+		}
+	}
+	return nil
+}
+
+func (w Workspace) isLoopback() bool { return net.ParseIP(w.settings.BindAddress).IsLoopback() }
+
+func (w Workspace) checkRunningAuthentication(ctx context.Context) error {
+	ids, err := w.runningServers(ctx)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		// Print only the authentication setting. Container environment variables also contain secrets.
+		const onlineMode = `{{range .Config.Env}}{{if eq (index (split . "=") 0) "ONLINE_MODE"}}{{json .}}{{end}}{{end}}`
+		output, err := dockerOutput(ctx, "inspect", "--format", onlineMode, id)
+		if err != nil {
+			return err
+		}
+		var entry string
+		if err := json.Unmarshal([]byte(output), &entry); err != nil || !strings.EqualFold(entry, "ONLINE_MODE=true") {
+			return fmt.Errorf("container %s is running without ONLINE_MODE=true; stop it before publishing the router", id)
+		}
+	}
+	return nil
+}
+
+func (w Workspace) checkRequirements(name string) error {
+	dir, values, err := w.readServer(name)
+	if err != nil {
+		return err
+	}
+	sharedPath := filepath.Join(w.dir, workspaceDir, sharedEnv)
+	raw, err := os.ReadFile(sharedPath)
+	if err != nil {
+		return err
+	}
+	shared, err := catalog.ParseEnv(raw)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", sharedPath, err)
+	}
+	for key, value := range values {
+		shared[key] = value
+	}
+	if !strings.EqualFold(shared["EULA"], "true") {
+		return fmt.Errorf("the Minecraft EULA must be accepted in %s", sharedPath)
+	}
+	if !w.isLoopback() && !strings.EqualFold(shared["ONLINE_MODE"], "true") {
+		return errors.New("serving outside loopback requires ONLINE_MODE=true in the instance profile")
+	}
+	for _, key := range []string{"GENERIC_PACK", "CF_MODPACK_ZIP"} {
+		if err := checkLocalPack(dir, key, values[key]); err != nil {
+			return err
+		}
+	}
+	if strings.EqualFold(values["TYPE"], "AUTO_CURSEFORGE") && shared["CF_API_KEY"] == "" {
+		return fmt.Errorf("this profile requires a CurseForge API key: set CF_API_KEY in %s", sharedPath)
+	}
+	return nil
+}
+
+func checkLocalPack(dir, key, value string) error {
+	mount, pack, local := strings.Cut(strings.TrimPrefix(value, "/"), "/")
+	if !strings.HasPrefix(value, "/") || !local || (mount != "data" && mount != "mods") {
+		return nil
+	}
+	if !filepath.IsLocal(pack) {
+		return fmt.Errorf("%s must refer to a file inside the instance %s directory", key, mount)
+	}
+	path := filepath.Join(dir, mount, filepath.FromSlash(pack))
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("add the server pack for %s at %s: %w", key, path, err)
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("the server pack for %s must be a regular file: %s", key, path)
+	}
+	return nil
+}
+
+func (w Workspace) readServer(name string) (string, map[string]string, error) {
+	if !catalog.NameValid(name) {
+		return "", nil, fmt.Errorf("invalid server name %q", name)
+	}
+	dir := filepath.Join(w.dir, "servers", name)
+	raw, err := os.ReadFile(filepath.Join(dir, profileFile))
+	if err != nil {
+		return "", nil, fmt.Errorf("read instance %s (create it first): %w", name, err)
+	}
+	values, err := w.serverValues(raw)
+	if err != nil {
+		return "", nil, fmt.Errorf("read instance %s: %w", name, err)
+	}
+	return dir, values, nil
+}
+
+func (w Workspace) serverEnv(name string) (map[string]string, error) {
+	dir, values, err := w.readServer(name)
+	if err != nil {
+		return nil, err
+	}
+	limit, err := memoryLimit(values["MEMORY"])
+	if err != nil {
+		return nil, err
+	}
+	fallback := ""
+	raw, err := os.ReadFile(filepath.Join(w.dir, workspaceDir, defaultServer))
+	switch {
+	case err == nil:
+		fallback = strconv.FormatBool(strings.TrimSpace(string(raw)) == name)
+	case !errors.Is(err, os.ErrNotExist):
+		return nil, fmt.Errorf("read default server: %w", err)
+	}
+	return map[string]string{
+		"MC_NETWORK_NAME":    w.settings.Project,
+		"MC_ROUTER_DOMAIN":   w.settings.RouteDomain,
+		"MC_ROUTER_DEFAULT":  fallback,
+		"MC_SHARED_ENV_FILE": filepath.Join(w.dir, workspaceDir, sharedEnv),
+		"SERVER_NAME":        name,
+		"SERVER_CONFIG_FILE": filepath.Join(dir, profileFile),
+		"CONTAINER_NAME":     w.project(name),
+		"SERVER_DATA_DIR":    filepath.Join(dir, "data"),
+		"SERVER_MODS_DIR":    filepath.Join(dir, "mods"),
+		"SERVER_BACKUP_DIR":  filepath.Join(dir, "backups"),
+		"JAVA_VERSION":       values["JAVA_VERSION"],
+		"RCON_PORT":          values["RCON_PORT"],
+		"RCON_HOST_PORT":     "0",
+		"DOCKER_MEM_LIMIT":   limit,
+	}, nil
+}
+
+func (w Workspace) serverPrefix() string { return w.settings.Project + "-server-" }
+
+func (w Workspace) project(name string) string { return w.serverPrefix() + name }
+
+func (w Workspace) routerProject() string { return w.settings.Project + "-router" }
+
+func (w Workspace) compose(
+	ctx context.Context,
+	template string,
+	project string,
+	env map[string]string,
+	out io.Writer,
+	args ...string,
+) error {
+	base := []string{
+		"compose", "--project-directory", w.dir, "--project-name", project,
+		"--env-file", filepath.Join(w.dir, workspaceDir, sharedEnv), "-f", "-",
+	}
+	cmd := exec.CommandContext(ctx, "docker", append(base, args...)...)
+	cmd.Dir = w.dir
+	cmd.Env = cmd.Environ()
+	for key, value := range env {
+		cmd.Env = append(cmd.Env, key+"="+value)
+	}
+	cmd.Stdin = strings.NewReader(template)
+	cmd.Stdout, cmd.Stderr = out, out
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return fmt.Errorf("docker compose %s: %w", args[0], err)
+	}
+	return nil
+}
+
+func dockerOutput(ctx context.Context, args ...string) (string, error) {
+	var stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, "docker", args...)
+	cmd.Stderr = &stderr
+	raw, err := cmd.Output()
+	out := strings.TrimSpace(string(raw))
+	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		detail := strings.TrimSpace(stderr.String())
+		if detail == "" {
+			detail = out
+		}
+		if detail != "" {
+			return "", fmt.Errorf("docker %s: %w: %s", args[0], err, detail)
+		}
+		return "", fmt.Errorf("docker %s: %w", args[0], err)
+	}
+	return out, nil
+}
+
+func bindPrefix(ip string) string { return net.JoinHostPort(ip, "") }
+
+func memoryLimit(value string) (string, error) {
+	if len(value) < 2 {
+		return "", errors.New("MEMORY must be a positive number with M or G suffix")
+	}
+	suffix := strings.ToUpper(value[len(value)-1:])
+	heap, err := strconv.ParseUint(value[:len(value)-1], 10, 32)
+	if err != nil || heap == 0 || suffix != "M" && suffix != "G" {
+		return "", errors.New("MEMORY must be a positive number with M or G suffix")
+	}
+	if suffix == "G" {
+		heap *= 1024
+	}
+	return fmt.Sprintf("%dM", heap+heap*35/100+256), nil
+}

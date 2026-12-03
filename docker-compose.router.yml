@@ -20,7 +20,7 @@ services:
     # and the Helm chart's httpGet probes cover the k8s deployment.
     ports:
       # The one public port every player connects to
-      - '${MC_ROUTER_PORT:-25565}:25565'
+      - '${MC_ROUTER_BIND_PREFIX:-}${MC_ROUTER_PORT:-25565}:25565'
       # REST API (routes listing) - loopback only, used by scripts/router.sh
       - '127.0.0.1:${MC_ROUTER_API_PORT:-8080}:8080'
     volumes:
@@ -50,6 +50,6 @@ services:
 
 networks:
   minecraft-network:
-    name: minecraft-network
+    name: ${MC_NETWORK_NAME:-minecraft-network}
     driver: bridge
     external: true
