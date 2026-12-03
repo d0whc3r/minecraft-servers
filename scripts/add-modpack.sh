@@ -227,14 +227,7 @@ fi
 # Determine RCON port (the only per-server port). Port scan + config write are
 # serialized behind a global lock so two concurrent add-modpack runs cannot
 # claim the same port (find_next_port only reads existing configs).
-LOCK_DIR="${TMPDIR:-/tmp}/minecraft-servers-locks"
-mkdir -p "$LOCK_DIR" 2> /dev/null || true
-if ! exec 8> "${LOCK_DIR}/.add-modpack.lock"; then
-  error "Cannot open lock file: ${LOCK_DIR}/.add-modpack.lock"
-  exit 1
-fi
-if ! flock -n 8; then
-  error "Another add-modpack run is in progress, try again in a moment"
+if ! acquire_server_lock ".add-modpack" "add-modpack"; then
   exit 1
 fi
 

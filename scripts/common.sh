@@ -116,7 +116,7 @@ check_docker_running() {
 # Returns: 0 if exists, 1 if not
 container_exists() {
   local container_name="$1"
-  docker ps -a --format '{{.Names}}' | grep -q "^${container_name}$"
+  grep -q "^${container_name}$" < <(docker ps -a --format '{{.Names}}')
 }
 
 # Check if container is running
@@ -124,7 +124,7 @@ container_exists() {
 # Returns: 0 if running, 1 if not
 container_running() {
   local container_name="$1"
-  docker ps --format '{{.Names}}' | grep -q "^${container_name}$"
+  grep -q "^${container_name}$" < <(docker ps --format '{{.Names}}')
 }
 
 # ============================================================================
@@ -506,21 +506,57 @@ docker_compose_restart() {
 # behind an unknown-length wait.
 # Args: $1 - server name, $2 - operation name for the error message
 # Returns: 0 when the lock was acquired, 1 when busy
+_SERVER_LOCK_DIRS=()
+
+_release_server_locks() {
+  local d
+  for d in "${_SERVER_LOCK_DIRS[@]+"${_SERVER_LOCK_DIRS[@]}"}"; do
+    rm -rf "$d"
+  done
+}
+
 acquire_server_lock() {
   local server_name="$1" operation="${2:-operation}"
   local lock_dir="${TMPDIR:-/tmp}/minecraft-servers-locks"
-  local lock_file
+  local lock_file="${lock_dir}/${server_name}.lock"
 
   mkdir -p "$lock_dir" 2> /dev/null || true
-  lock_file="${lock_dir}/${server_name}.lock"
-  if ! exec 9> "$lock_file"; then
-    error "Cannot open lock file: $lock_file"
-    return 1
+
+  if command -v flock > /dev/null 2>&1; then
+    if ! exec 9> "$lock_file"; then
+      error "Cannot open lock file: $lock_file"
+      return 1
+    fi
+    if ! flock -n 9; then
+      error "Another $operation for '$server_name' is already running (lock: $lock_file)"
+      return 1
+    fi
+    return 0
   fi
-  if ! flock -n 9; then
-    error "Another $operation for '$server_name' is already running (lock: $lock_file)"
-    return 1
+
+  # Fallback when flock is unavailable (e.g. macOS without util-linux):
+  # mkdir is atomic on POSIX filesystems; record PID to recover stale locks.
+  local lock_path="${lock_file}.d"
+  if ! mkdir "$lock_path" 2> /dev/null; then
+    local holder_pid=""
+    if [ -f "${lock_path}/pid" ]; then
+      holder_pid="$(cat "${lock_path}/pid" 2> /dev/null || true)"
+    fi
+    if [ -n "$holder_pid" ] && ! kill -0 "$holder_pid" 2> /dev/null; then
+      rm -rf "$lock_path"
+      if ! mkdir "$lock_path" 2> /dev/null; then
+        error "Another $operation for '$server_name' is already running (lock: $lock_path)"
+        return 1
+      fi
+    else
+      error "Another $operation for '$server_name' is already running (lock: $lock_path)"
+      return 1
+    fi
   fi
+
+  printf '%s\n' "$$" > "${lock_path}/pid"
+  _SERVER_LOCK_DIRS+=("$lock_path")
+  trap '_release_server_locks' EXIT
   return 0
 }
 
