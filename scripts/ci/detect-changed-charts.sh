@@ -12,26 +12,37 @@
 # every chart is selected as-is.
 #
 # Env:
-#   BEFORE         - previous commit sha (empty or all-zeros when unavailable)
-#   SHA            - current commit sha
-#   CHARTS         - chart folder names to consider
+#   BEFORE         - base/previous commit sha (empty or all-zeros when unavailable)
+#   SHA            - current/head commit sha
+#   CHARTS         - chart folder names to consider (defaults to all charts/*/Chart.yaml)
 #   GITHUB_OUTPUT  - GitHub Actions step output file (stdout when unset)
 #
-# Runs inside .github/workflows/charts-publish.yml.
+# Runs inside .github/workflows/charts-publish.yml and .github/workflows/code-quality.yml.
 
 set -eu
 
+if [ -n "${CHARTS:-}" ]; then
+  read -r -a charts <<< "$CHARTS"
+else
+  charts=()
+  for chart_yaml in charts/*/Chart.yaml; do
+    [ -f "$chart_yaml" ] || continue
+    chart_dir="${chart_yaml#charts/}"
+    charts+=("${chart_dir%/Chart.yaml}")
+  done
+fi
+
 if [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-  echo "charts=${CHARTS:-}" >> "${GITHUB_OUTPUT:-/dev/stdout}"
+  echo "charts=${charts[*]:-}" >> "${GITHUB_OUTPUT:-/dev/stdout}"
   exit 0
 fi
 
-publish=""
-for chart in ${CHARTS:-}; do
-  if [ -z "$(git diff --name-only "$BEFORE" "$SHA" -- "charts/$chart")" ]; then
+publish=()
+for chart in "${charts[@]}"; do
+  if [ -z "$(git diff --name-only "$BEFORE...$SHA" -- "charts/$chart")" ]; then
     continue
   fi
-  if git diff "$BEFORE" "$SHA" -- "charts/$chart/Chart.yaml" \
+  if git diff "$BEFORE...$SHA" -- "charts/$chart/Chart.yaml" \
     | grep -qE '^\+version:'; then
     publish+=("$chart")
   else
@@ -39,4 +50,4 @@ for chart in ${CHARTS:-}; do
     exit 1
   fi
 done
-echo "charts=${publish[*]}" >> "${GITHUB_OUTPUT:-/dev/stdout}"
+echo "charts=${publish[*]:-}" >> "${GITHUB_OUTPUT:-/dev/stdout}"
