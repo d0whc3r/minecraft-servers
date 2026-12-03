@@ -8,7 +8,7 @@ and quick start, see the [main README](../README.md).
 | Document                                            | Description                                  |
 | --------------------------------------------------- | -------------------------------------------- |
 | [Quick Start](QUICKSTART.md)                        | First server in ~5 minutes, daily operations |
-| [Modpack Catalog](MODPACKS.md)                      | The 35 pre-configured servers: versions, RAM |
+| [Modpack Catalog](MODPACKS.md)                      | Server versions and memory                   |
 | [Adding Modpacks](ADDING_MODPACKS.md)               | Templates and manual creation of new servers |
 | [Adding a Server Environment](ADDING_SERVER_ENV.md) | Step-by-step procedure to add a new server   |
 | [Environment Variables](ENVIRONMENT_VARIABLES.md)   | Complete per-server configuration reference  |
@@ -45,11 +45,21 @@ One page per pre-configured server with requirements, connection info, and tunin
 | Server                        | Guide                                                                      |
 | ----------------------------- | -------------------------------------------------------------------------- |
 | Aged                          | [aged](modpacks/aged.md)                                                   |
+| All of Create Aeronautics     | [all-of-create-aero](modpacks/all-of-create-aero.md)                       |
 | All The Mods 10               | [all-the-mods-10](modpacks/all-the-mods-10.md)                             |
+| All the Mods 9                | [all-the-mods-9](modpacks/all-the-mods-9.md)                               |
+| All the Mons                  | [all-the-mons](modpacks/all-the-mons.md)                                   |
 | Amazing FPS Booster           | [amazing-fps-booster](modpacks/amazing-fps-booster.md)                     |
 | BlockFront                    | [blockfront](modpacks/blockfront.md)                                       |
 | Cobbleverse                   | [cobbleverse](modpacks/cobbleverse.md)                                     |
+| Craft to Exile 2              | [craft-to-exile-2](modpacks/craft-to-exile-2.md)                           |
+| Craftoria                     | [craftoria](modpacks/craftoria.md)                                         |
+| Create: Astral                | [create-astral](modpacks/create-astral.md)                                 |
 | DeceasedCraft                 | [deceasedcraft](modpacks/deceasedcraft.md)                                 |
+| Enigmatica 2: Expert          | [enigmatica-2-expert](modpacks/enigmatica-2-expert.md)                     |
+| FTB Evolution 2               | [ftb-evolution-2](modpacks/ftb-evolution-2.md)                             |
+| FTB OceanBlock 2              | [ftb-oceanblock-2](modpacks/ftb-oceanblock-2.md)                           |
+| GregTech: New Horizons        | [gt-new-horizons](modpacks/gt-new-horizons.md)                             |
 | Landscapes Reimagined Genesis | [landscapes-reimagined-genesis](modpacks/landscapes-reimagined-genesis.md) |
 | Menagerie                     | [menagerie](modpacks/menagerie.md)                                         |
 | Menagerie: Paradoxical Wilds  | [menagerie-paradoxical-wilds](modpacks/menagerie-paradoxical-wilds.md)     |
@@ -58,15 +68,19 @@ One page per pre-configured server with requirements, connection info, and tunin
 | Plants vs. Zombies+           | [plants-vs-zombies](modpacks/plants-vs-zombies.md)                         |
 | Prehistoric World             | [prehistoric-world](modpacks/prehistoric-world.md)                         |
 | RLCraft                       | [rlcraft](modpacks/rlcraft.md)                                             |
+| RLCraft Dregora               | [rlcraft-dregora](modpacks/rlcraft-dregora.md)                             |
 | SkyFactory 4                  | [skyfactory4](modpacks/skyfactory4.md)                                     |
 | Slimes Adventure              | [slimes-adventure](modpacks/slimes-adventure.md)                           |
-| SoloCraft                     | [solocraft-modpack](modpacks/solocraft-modpack.md)                         |
+| Society: Sunlit Valley        | [society-sunlit](modpacks/society-sunlit.md)                               |
 | Solo Leveling: Level Up       | [solo-leveling-level-up](modpacks/solo-leveling-level-up.md)               |
 | Solo Leveling: Reawakening    | [solo-leveling-reawakening](modpacks/solo-leveling-reawakening.md)         |
 | Solo Leveling: Shadows        | [solo-leveling-shadows](modpacks/solo-leveling-shadows.md)                 |
+| SoloCraft                     | [solocraft-modpack](modpacks/solocraft-modpack.md)                         |
+| SteamPunk [LPS]               | [steampunk-lps](modpacks/steampunk-lps.md)                                 |
 | SuperHeroes RPG               | [superheroes-rpg](modpacks/superheroes-rpg.md)                             |
 | Unofficial Dragon Block C     | [unofficial-dragon-block-c](modpacks/unofficial-dragon-block-c.md)         |
 | Vanilla (Paper)               | [vanilla](modpacks/vanilla.md)                                             |
+| Vault Hunters Third Edition   | [vault-hunters-3](modpacks/vault-hunters-3.md)                             |
 
 ## Archive
 

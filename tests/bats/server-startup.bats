@@ -229,13 +229,25 @@ test_no_servers_selected() {
 test_server_startup() {
     local modpack_name="$1"
     local container_name="${TEST_CONTAINER_PREFIX}${modpack_name}"
-    TEST_SERVER_UNDER_TEST="$modpack_name"
 
     # The end-to-end test needs a Docker daemon; skip cleanly when unavailable
     if ! docker info > /dev/null 2>&1; then
         skip "Docker daemon is not running"
     fi
 
+    local local_archive
+    local_archive=$(
+        source scripts/common.sh
+        archive=$(get_env_value "$(get_config_file "$modpack_name")" GENERIC_PACK)
+        if [[ "$archive" == /mods/* ]]; then
+            printf '%s/%s' "$(get_mods_dir "$modpack_name")" "${archive#/mods/}"
+        fi
+    )
+    if [[ -n "$local_archive" && ! -f "$local_archive" ]]; then
+        skip "Required server archive is missing from the isolated mods directory: ${local_archive##*/}"
+    fi
+
+    TEST_SERVER_UNDER_TEST="$modpack_name"
     local max_wait_time="$MAX_WAIT_TIME"
     local check_interval=5 # Check logs every 5 seconds
 

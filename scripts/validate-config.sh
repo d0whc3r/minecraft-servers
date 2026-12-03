@@ -249,11 +249,11 @@ validate_config_file() {
   local type
   type=$(grep "^TYPE=" "$config_file" | cut -d'=' -f2- | sed 's/^"//' | sed 's/"$//')
   case "$type" in
-    VANILLA | PAPER | FORGE | FABRIC | AUTO_CURSEFORGE | MODRINTH)
+    VANILLA | PAPER | FORGE | FABRIC | AUTO_CURSEFORGE | MODRINTH | GTNH)
       validation_success "Server type valid: $type"
       ;;
     *)
-      validation_error "Invalid server type: $type (must be VANILLA, PAPER, FORGE, FABRIC, AUTO_CURSEFORGE, or MODRINTH)"
+      validation_error "Invalid server type: $type (must be VANILLA, PAPER, FORGE, FABRIC, AUTO_CURSEFORGE, MODRINTH, or GTNH)"
       ;;
   esac
 
@@ -289,6 +289,10 @@ validate_config_file() {
     else
       validation_success "CurseForge URL format valid"
     fi
+  fi
+
+  if [[ "$type" == "GTNH" && -z "$(get_env_value "$config_file" GTNH_PACK_VERSION)" ]]; then
+    validation_error "GTNH_PACK_VERSION required for GTNH type"
   fi
 }
 

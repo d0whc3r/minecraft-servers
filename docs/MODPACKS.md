@@ -1,7 +1,6 @@
 # Pre-Configured Modpacks
 
-Every server below is ready to start — no compose edits, no downloads to
-chase. Start any of them with:
+The catalog lists pre-configured profiles and links to their installation guides. Check the guide for any required files before starting a server.
 
 ```bash
 ./scripts/start-server.sh <server-name>
@@ -17,18 +16,28 @@ Paper servers work without it.
 | Server Name                     | Modpack                                                                    | MC Version | Memory | Platform   |
 | ------------------------------- | -------------------------------------------------------------------------- | ---------- | ------ | ---------- |
 | `aged`                          | [Aged](modpacks/aged.md)                                                   | 1.20.1     | 6G     | Modrinth   |
+| `all-of-create-aero`            | [All of Create Aeronautics](modpacks/all-of-create-aero.md)                | 1.21.1     | 8G     | CurseForge |
 | `all-the-mods-10`               | All The Mods 10                                                            | 1.21.1     | 8G     | CurseForge |
 | `all-the-mods-10-sky`           | All The Mods 10: To the Sky                                                | 1.21.1     | 8G     | CurseForge |
 | `all-the-mods-11`               | All The Mods 11                                                            | 26.1.2     | 8G     | CurseForge |
+| `all-the-mods-9`                | [All the Mods 9](modpacks/all-the-mods-9.md)                               | 1.20.1     | 10G    | CurseForge |
+| `all-the-mons`                  | [All the Mons](modpacks/all-the-mons.md)                                   | 1.21.1     | 10G    | CurseForge |
 | `amazing-fps-booster`           | Amazing FPS Booster                                                        | 1.20.6     | 2G     | CurseForge |
 | `better-mc-bmc4`                | Better MC [FORGE] BMC4                                                     | 1.20.1     | 6G     | CurseForge |
 | `better-mc-bmc5`                | Better MC [NEOFORGE] BMC5                                                  | 1.21.1     | 8G     | CurseForge |
 | `blockfront`                    | [BlockFront](modpacks/blockfront.md)                                       | 1.21.1     | 4G     | Modrinth   |
 | `cobblemon`                     | Cobblemon Official [Fabric]                                                | 1.21.1     | 6G     | Modrinth   |
 | `cobbleverse`                   | [Cobbleverse](modpacks/cobbleverse.md)                                     | 1.21.1     | 8G     | Modrinth   |
+| `craft-to-exile-2`              | [Craft to Exile 2](modpacks/craft-to-exile-2.md)                           | 1.20.1     | 8G     | CurseForge |
+| `craftoria`                     | [Craftoria](modpacks/craftoria.md)                                         | 1.21.1     | 8G     | CurseForge |
+| `create-astral`                 | [Create: Astral](modpacks/create-astral.md)                                | 1.18.2     | 6G     | CurseForge |
 | `cursed-walking`                | Cursed Walking                                                             | 1.20.1     | 8G     | CurseForge |
 | `dawncraft`                     | DawnCraft: Echoes of Legends                                               | 1.18.2     | 8G     | CurseForge |
 | `deceasedcraft`                 | [DeceasedCraft](modpacks/deceasedcraft.md)                                 | 1.20.1     | 10G    | CurseForge |
+| `enigmatica-2-expert`           | [Enigmatica 2: Expert](modpacks/enigmatica-2-expert.md)                    | 1.12.2     | 6G     | CurseForge |
+| `ftb-evolution-2`               | [FTB Evolution 2](modpacks/ftb-evolution-2.md)                             | 26.1.2     | 8G     | CurseForge |
+| `ftb-oceanblock-2`              | [FTB OceanBlock 2](modpacks/ftb-oceanblock-2.md)                           | 1.21.1     | 8G     | CurseForge |
+| `gt-new-horizons`               | [GregTech: New Horizons](modpacks/gt-new-horizons.md)                      | 1.7.10     | 6G     | GTNH       |
 | `homestead`                     | Homestead                                                                  | 1.20.1     | 6G     | CurseForge |
 | `landscapes-reimagined-genesis` | [Landscapes Reimagined Genesis](modpacks/landscapes-reimagined-genesis.md) | 1.20.1     | 8G     | Modrinth   |
 | `menagerie`                     | Menagerie                                                                  | 1.20.1     | 6G     | CurseForge |
@@ -40,24 +49,28 @@ Paper servers work without it.
 | `prehistoric-world`             | [Prehistoric World](modpacks/prehistoric-world.md)                         | 1.20.1     | 8G     | Modrinth   |
 | `prominence-2`                  | Prominence II: Hasturian Era                                               | 1.20.1     | 6G     | Modrinth   |
 | `rlcraft`                       | RLCraft                                                                    | 1.12.2     | 6G     | CurseForge |
+| `rlcraft-dregora`               | [RLCraft Dregora](modpacks/rlcraft-dregora.md)                             | 1.12.2     | 8G     | Forge      |
 | `skyfactory4`                   | [SkyFactory 4](modpacks/skyfactory4.md)                                    | 1.12.2     | 6G     | CurseForge |
 | `slimes-adventure`              | Slimes Adventure                                                           | 1.21.1     | 4G     | Modrinth   |
-| `solocraft-modpack`             | SoloCraft                                                                  | 1.20.1     | 3G     | Modrinth   |
+| `society-sunlit`                | [Society: Sunlit Valley](modpacks/society-sunlit.md)                       | 1.20.1     | 6G     | CurseForge |
 | `solo-leveling-level-up`        | Solo Leveling: Level Up                                                    | 1.20.1     | 4G     | CurseForge |
 | `solo-leveling-reawakening`     | Solo Leveling: Reawakening                                                 | 1.21.1     | 4G     | CurseForge |
 | `solo-leveling-shadows`         | Solo Leveling: Shadows                                                     | 1.20.1     | 6G     | CurseForge |
+| `solocraft-modpack`             | SoloCraft                                                                  | 1.20.1     | 3G     | Modrinth   |
+| `steampunk-lps`                 | [SteamPunk [LPS]](modpacks/steampunk-lps.md)                               | 1.20.1     | 8G     | CurseForge |
 | `stoneblock4`                   | FTB StoneBlock 4                                                           | 1.21.1     | 8G     | CurseForge |
 | `superheroes-rpg`               | [SuperHeroes RPG](modpacks/superheroes-rpg.md)                             | 1.21.1     | 10G    | CurseForge |
 | `unofficial-dragon-block-c`     | Unofficial Dragon Block C                                                  | 1.7.10     | 4G     | CurseForge |
 | `vanilla`                       | Vanilla (Paper)                                                            | 26.2       | 2G     | Paper      |
+| `vault-hunters-3`               | [Vault Hunters Third Edition](modpacks/vault-hunters-3.md)                 | 1.18.2     | 8G     | CurseForge |
 | `zombie-invade-100-days`        | Zombie Invade 100 Days                                                     | 1.20.1     | 6G     | Modrinth   |
 
 > [!TIP]
-> Running **all** servers at once needs ~213GB of RAM. Start with the ones you
-> actually play, and use `./scripts/list-servers.sh` to see what's running.
+> The configured JVM heaps total 321 GiB. Allow additional memory for the containers and host. Use `./scripts/list-servers.sh` to see which servers are running.
 
 ## First Start Notes
 
+- [RLCraft Dregora](modpacks/rlcraft-dregora.md#prepare-the-dedicated-files) requires the dedicated server archive in its mods directory before the first start.
 - **First start downloads the whole modpack** — give CurseForge/Modrinth
   servers 5–10 minutes and watch `docker logs -f mc-<name>` until you see
   `Done! For help, type "help"`.

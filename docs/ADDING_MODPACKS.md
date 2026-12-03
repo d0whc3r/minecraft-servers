@@ -15,7 +15,7 @@ Two paths:
 ./scripts/add-modpack.sh my-atm8 --modpack=atm8
 
 # With a specific port and memory
-./scripts/add-modpack.sh sf4-creative --modpack=skyfactory4 --rcon-port=26600
+./scripts/add-modpack.sh sf4-creative --modpack=skyfactory4 --rcon-port=26640
 
 # Then customize and start
 nano config/modpacks/my-atm8.env
@@ -51,7 +51,7 @@ Options:
 | `skyfactory4`    | SkyFactory 4                | AUTO_CURSEFORGE | 1.12.2  | 4G     |
 | `vanilla`        | Vanilla Optimized           | PAPER           | 26.2    | 2G     |
 
-> The script's templates are independent from the 35 pre-configured servers already in
+> The script's templates are independent from the pre-configured servers already in
 > `config/modpacks/`. The pre-configured servers are started directly with
 > `./scripts/start-server.sh <name>` — no need to "add" them first.
 
@@ -84,7 +84,7 @@ SERVER_NAME=your-modpack
 # The only per-server port: the loopback admin console (unique per server,
 # managed range 26565-26664). Game traffic has no port — players connect via
 # <SERVER_NAME>.<MC_ROUTER_DOMAIN> through mc-router
-RCON_PORT=26600
+RCON_PORT=26640
 ```
 
 ### Step 3: Configure According to Modpack Type
@@ -215,7 +215,7 @@ grep RCON_PORT config/modpacks/*.env
 ./scripts/add-modpack.sh new-server
 
 # Or choose the loopback admin port explicitly
-./scripts/add-modpack.sh new-server --rcon-port=26600
+./scripts/add-modpack.sh new-server --rcon-port=26640
 ```
 
 The managed range 26565-26664 allows up to 100 servers. Duplicate `RCON_PORT`
@@ -251,7 +251,7 @@ ls config/modpacks/                     # check existing names
 
 ```bash
 grep RCON_PORT config/modpacks/*.env # find the conflict
-RCON_PORT=26600                      # pick another port in the .env
+RCON_PORT=26640                      # pick another port in the .env
 ```
 
 ### Modpack won't download

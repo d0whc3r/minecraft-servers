@@ -23,14 +23,15 @@ The server name is the identifier of the server. Use only lowercase letters, dig
 
 The server type decides how the scripts install the server. Pick the type that matches the source of the modpack or plugin.
 
-| Type              | Use it when                                           |
-| ----------------- | ----------------------------------------------------- |
-| `AUTO_CURSEFORGE` | The modpack comes from CurseForge.                    |
-| `MODRINTH`        | The modpack comes from Modrinth.                      |
-| `PAPER`           | The server runs vanilla gameplay with plugins.        |
-| `FORGE`           | The server runs Forge mods that you install by hand.  |
-| `FABRIC`          | The server runs Fabric mods that you install by hand. |
-| `VANILLA`         | The server runs plain Minecraft.                      |
+| Type              | Use it when                                                         |
+| ----------------- | ------------------------------------------------------------------- |
+| `AUTO_CURSEFORGE` | The modpack comes from CurseForge.                                  |
+| `MODRINTH`        | The modpack comes from Modrinth.                                    |
+| `GTNH`            | The image installs the official GregTech: New Horizons server pack. |
+| `PAPER`           | The server runs vanilla gameplay with plugins.                      |
+| `FORGE`           | The server runs Forge mods that you install by hand.                |
+| `FABRIC`          | The server runs Fabric mods that you install by hand.               |
+| `VANILLA`         | The server runs plain Minecraft.                                    |
 
 Verify the exact release of the modpack or plugin before you continue. For Modrinth, check that the modpack supports the Minecraft version you plan to set. Run `curl -s "https://api.modrinth.com/v2/project/<slug>" | grep game_versions` to read the supported versions. For CurseForge, the scripts detect the Minecraft version from the pack page.
 
@@ -66,6 +67,7 @@ Set these extra variables for the type you chose:
 | ------------------ | ------------------------------------------------------------------------------------------- |
 | `AUTO_CURSEFORGE`  | `CF_PAGE_URL` with the full CurseForge modpack URL.                                         |
 | `MODRINTH`         | `MODRINTH_MODPACK` with the project slug, and `VERSION` set to the exact Minecraft version. |
+| `GTNH`             | `GTNH_PACK_VERSION` with the exact GregTech: New Horizons release.                          |
 | `FORGE`, `FABRIC`  | `VERSION` set to the version your mods need.                                                |
 | `PAPER`, `VANILLA` | `VERSION` set to the Paper or Minecraft version.                                            |
 

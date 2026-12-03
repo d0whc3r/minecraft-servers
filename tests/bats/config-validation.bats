@@ -62,7 +62,7 @@ config_value() {
 
         # TYPE must be one the itzg/minecraft-server image setup supports
         case "$type" in
-            VANILLA | PAPER | FORGE | FABRIC | AUTO_CURSEFORGE | MODRINTH) ;;
+            VANILLA | PAPER | FORGE | FABRIC | AUTO_CURSEFORGE | MODRINTH | GTNH) ;;
             *)
                 invalid+="$name: unsupported TYPE '$type'"
             ;;
@@ -111,6 +111,9 @@ config_value() {
         fi
         if [ "$type" = "MODRINTH" ] && ! grep -q "^MODRINTH_MODPACK=" "$config"; then
             invalid+="$name: MODRINTH_MODPACK required for MODRINTH"
+        fi
+        if [ "$type" = "GTNH" ] && [ -z "$(config_value "$config" GTNH_PACK_VERSION)" ]; then
+            invalid+="$name: GTNH_PACK_VERSION required for GTNH"
         fi
     done
 
