@@ -1,20 +1,20 @@
 # syntax=docker/dockerfile:1
 
+FROM docker.io/library/node:26-bookworm-slim AS node-base
+
 # ---------------------------------------------------------------------------
 # Build stage: workspace install + panel compile.
 # Build context is the REPO ROOT (see apps/web/docker-compose.yml) so pnpm can
 # resolve the workspace lockfile.
 # ---------------------------------------------------------------------------
-FROM node:24-bookworm-slim AS build
-# Must match package.json "packageManager" (corepack-enforced environments
-# reject a mismatching pnpm)
-RUN npm install --global pnpm@12.4.1
+FROM node-base AS build
 WORKDIR /mono
 
 # Workspace manifests first: the dependency layer only rebuilds when they do.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
-RUN pnpm install --frozen-lockfile
+RUN npm install --global "pnpm@$(node -p 'require("./package.json").devEngines.packageManager.version')" \
+  && pnpm install --frozen-lockfile
 
 # Panel sources + compile (Tailwind/Astro/React bundle).
 COPY apps/web/ apps/web/
@@ -42,7 +42,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /mc-tui .
 # Plus an sshd (started by the entrypoint when MCPANEL_SSH=1) so operators can
 # ssh in and manage the cluster with the bundled mc-tui.
 # ---------------------------------------------------------------------------
-FROM node:24-bookworm-slim
+FROM node-base
 ARG KUBECTL_VERSION=v1.32.5
 ARG HELM_VERSION=v3.17.3
 ARG TARGETARCH

@@ -11,9 +11,7 @@ const platformCounts = {
   all: modpacks.length,
   CurseForge: modpacks.filter((m) => m.platform === "CurseForge").length,
   Modrinth: modpacks.filter((m) => m.platform === "Modrinth").length,
-  Other: modpacks.filter(
-    (m) => m.platform !== "CurseForge" && m.platform !== "Modrinth",
-  ).length,
+  Other: modpacks.filter((m) => m.platform !== "CurseForge" && m.platform !== "Modrinth").length,
 };
 ---
 
@@ -67,22 +65,13 @@ const platformCounts = {
       <section class="band band--hero" aria-labelledby="hero-title">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <h1 id="hero-title">
-              One template. {modpacks.length} Minecraft worlds.
-            </h1>
-            <p class="lead">
-              Self-hosted Docker Compose and Kubernetes Helm with one port.
-            </p>
+            <h1 id="hero-title">One template. {modpacks.length} Minecraft worlds.</h1>
+            <p class="lead">Self-hosted Docker Compose and Kubernetes Helm with one port.</p>
             <div class="hero-actions">
               <a class="btn btn--primary" href="#quickstart">
                 Quick start
               </a>
-              <a
-                class="btn"
-                href={repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a class="btn" href={repoUrl} target="_blank" rel="noopener noreferrer">
                 Source on GitHub
               </a>
             </div>
@@ -313,72 +302,58 @@ const platformCounts = {
           <div class="section-head">
             <h2 id="diff-title">Before and after</h2>
             <p>
-              One shared template and small per-server env files replace copied
-              compose stacks and port spreadsheets.
+              One shared template and small per-server env files replace copied compose stacks and
+              port spreadsheets.
             </p>
           </div>
           <div class="diff">
             <div class="diff__head">
               <span>--- a/manual-servers/compose-per-world.yml</span>
-              <span>
-                +++ b/minecraft-servers/config/modpacks/&lt;name&gt;.env
-              </span>
+              <span>+++ b/minecraft-servers/config/modpacks/&lt;name&gt;.env</span>
             </div>
             <ol class="diff__lines">
               <li class="diff__del">
                 <span class="diff__ln">01</span>
                 <span class="diff__sig">-</span>
-                <span>
-                  duplicate docker-compose.yml per modpack, drift on every
-                  upgrade
-                </span>
+                <span>duplicate docker-compose.yml per modpack, drift on every upgrade</span>
               </li>
               <li class="diff__del">
                 <span class="diff__ln">02</span>
                 <span class="diff__sig">-</span>
                 <span>
-                  open ports 25565..25599 and tell players which port belongs to
-                  which world
+                  open ports 25565..25599 and tell players which port belongs to which world
                 </span>
               </li>
               <li class="diff__del">
                 <span class="diff__ln">03</span>
                 <span class="diff__sig">-</span>
-                <span>
-                  unverified tarballs overwritten by hand when a world corrupts
-                </span>
+                <span>unverified tarballs overwritten by hand when a world corrupts</span>
               </li>
               <li class="diff__add">
                 <span class="diff__ln">04</span>
                 <span class="diff__sig">+</span>
                 <span>
-                  one docker-compose.yml template instantiated per server via
-                  .env profile
+                  one docker-compose.yml template instantiated per server via .env profile
                 </span>
               </li>
               <li class="diff__add">
                 <span class="diff__ln">05</span>
                 <span class="diff__sig">+</span>
                 <span>
-                  mc-router fronts port 25565 and routes
-                  &lt;server&gt;.&lt;domain&gt; (or nip.io)
+                  mc-router fronts port 25565 and routes &lt;server&gt;.&lt;domain&gt; (or nip.io)
                 </span>
               </li>
               <li class="diff__add">
                 <span class="diff__ln">06</span>
                 <span class="diff__sig">+</span>
                 <span>
-                  atomic backups with SHA256 checksums, rolling retention, and
-                  one-click restore
+                  atomic backups with SHA256 checksums, rolling retention, and one-click restore
                 </span>
               </li>
               <li class="diff__add">
                 <span class="diff__ln">07</span>
                 <span class="diff__sig">+</span>
-                <span>
-                  same profiles deploy to Kubernetes as mc-&lt;server&gt; Helm
-                  releases
-                </span>
+                <span>same profiles deploy to Kubernetes as mc-&lt;server&gt; Helm releases</span>
               </li>
             </ol>
           </div>
@@ -389,18 +364,11 @@ const platformCounts = {
         <div class="container">
           <div class="section-head">
             <h2 id="interfaces-title">Three ways to operate</h2>
-            <p>
-              Every interface drives the same server profiles, backups, and RCON
-              pipeline.
-            </p>
+            <p>Every interface drives the same server profiles, backups, and RCON pipeline.</p>
           </div>
 
           <div class="well" data-tabs="surfaces">
-            <div
-              class="well__tabs"
-              role="tablist"
-              aria-label="Management interfaces"
-            >
+            <div class="well__tabs" role="tablist" aria-label="Management interfaces">
               <button
                 type="button"
                 class="well__tab"
@@ -453,10 +421,9 @@ const platformCounts = {
                 <div class="surface-copy">
                   <h3>Astro + React control room</h3>
                   <p>
-                    Public dashboard for players to check online status and copy
-                    hostnames, paired with an authenticated admin area for
-                    lifecycle, live logs, RCON, backups, and host or cluster
-                    telemetry.
+                    Public dashboard for players to check online status and copy hostnames, paired
+                    with an authenticated admin area for lifecycle, live logs, RCON, backups, and
+                    host or cluster telemetry.
                   </p>
                   <ul class="synopsis">
                     <li>
@@ -507,10 +474,9 @@ const platformCounts = {
                 <div class="surface-copy">
                   <h3>Helm charts for Kubernetes</h3>
                   <p>
-                    Deploy the router and web panel once. Starting a server from
-                    the panel installs an <code>mc-&lt;server&gt;</code> Helm
-                    release; <code>mc-router</code> discovers its Service
-                    automatically in-cluster.
+                    Deploy the router and web panel once. Starting a server from the panel installs
+                    an <code>mc-&lt;server&gt;</code> Helm release; <code>mc-router</code> discovers
+                    its Service automatically in-cluster.
                   </p>
                   <ul class="synopsis">
                     <li>
@@ -552,9 +518,8 @@ mc-cobblemon     minecraft-server       deployed
                 <div class="surface-copy">
                   <h3>Keyboard-first Go TUI</h3>
                   <p>
-                    Full-screen Bubble Tea dashboard for SSH sessions. Navigate
-                    servers, tail logs, send RCON commands, and trigger backups
-                    without opening a browser.
+                    Full-screen Bubble Tea dashboard for SSH sessions. Navigate servers, tail logs,
+                    send RCON commands, and trigger backups without opening a browser.
                   </p>
                   <ul class="synopsis">
                     <li>
@@ -602,8 +567,8 @@ mc-cobblemon     minecraft-server       deployed
                 <div class="surface-copy">
                   <h3>Scriptable Bash CLI</h3>
                   <p>
-                    Every operation is a standalone Bash script tested with
-                    Bats, ready for cron jobs, systemd timers, and CI pipelines.
+                    Every operation is a standalone Bash script tested with Bats, ready for cron
+                    jobs, systemd timers, and CI pipelines.
                   </p>
                   <ul class="synopsis">
                     <li>
@@ -647,8 +612,8 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
           <div class="section-head">
             <h2 id="catalog-title">Pre-configured catalog</h2>
             <p>
-              Generated directly from <code>config/modpacks/*.env</code> in this
-              repository. Copy any row’s command to start it.
+              Generated directly from <code>config/modpacks/*.env</code> in this repository. Copy
+              any row’s command to start it.
             </p>
           </div>
 
@@ -663,17 +628,8 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
               placeholder="filter by server name, modpack, or version..."
               autocomplete="off"
             />
-            <div
-              class="filter-tabs"
-              role="group"
-              aria-label="Filter by platform"
-            >
-              <button
-                type="button"
-                class="filter-tab"
-                data-platform="all"
-                aria-pressed="true"
-              >
+            <div class="filter-tabs" role="group" aria-label="Filter by platform">
+              <button type="button" class="filter-tab" data-platform="all" aria-pressed="true">
                 all ({platformCounts.all})
               </button>
               <button
@@ -692,12 +648,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
               >
                 Modrinth ({platformCounts.Modrinth})
               </button>
-              <button
-                type="button"
-                class="filter-tab"
-                data-platform="Other"
-                aria-pressed="false"
-              >
+              <button type="button" class="filter-tab" data-platform="Other" aria-pressed="false">
                 Other ({platformCounts.Other})
               </button>
             </div>
@@ -719,8 +670,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
                 {modpacks.map((pack) => (
                   <tr
                     data-platform={
-                      pack.platform === "CurseForge" ||
-                      pack.platform === "Modrinth"
+                      pack.platform === "CurseForge" || pack.platform === "Modrinth"
                         ? pack.platform
                         : "Other"
                     }
@@ -729,11 +679,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
                     <td class="slug">{pack.name}</td>
                     <td>
                       {pack.url ? (
-                        <a
-                          href={pack.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
+                        <a href={pack.url} target="_blank" rel="noopener noreferrer">
                           {pack.title}
                         </a>
                       ) : (
@@ -783,8 +729,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
               class="muted"
               style="margin-top: var(--space-sm); margin-bottom: var(--space-lg); font-size: var(--text-sm);"
             >
-              Runs on any Linux host with Docker, or inside a Kubernetes cluster
-              with Helm 3.
+              Runs on any Linux host with Docker, or inside a Kubernetes cluster with Helm 3.
             </p>
             <ul class="req-list">
               <li>
@@ -805,10 +750,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
               </li>
               <li>
                 <strong>CurseForge</strong>
-                <span>
-                  Free API key only for CurseForge packs; Modrinth and Paper
-                  need none
-                </span>
+                <span>Free API key only for CurseForge packs; Modrinth and Paper need none</span>
               </li>
             </ul>
           </div>
@@ -868,9 +810,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
       <div class="container footer-mast">
         <span class="footer-mast__title">minecraft-servers</span>
         <div class="footer-links">
-          <span>
-            MIT license, powered by itzg/docker-minecraft-server &amp; mc-router
-          </span>
+          <span>MIT license, powered by itzg/docker-minecraft-server &amp; mc-router</span>
           <nav aria-label="Documentation">
             <a href={repoUrl} target="_blank" rel="noopener noreferrer">
               repository
@@ -915,9 +855,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
         const panels = Array.from(group.querySelectorAll('[role="tabpanel"]'));
         const activate = (tab) => {
           const targetId = tab.getAttribute("aria-controls");
-          tabs.forEach((t) =>
-            t.setAttribute("aria-selected", String(t === tab)),
-          );
+          tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
           panels.forEach((p) => {
             p.hidden = p.id !== targetId;
           });
@@ -928,10 +866,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
             if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
             e.preventDefault();
             const next =
-              tabs[
-                (idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) %
-                  tabs.length
-              ];
+              tabs[(idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
             activate(next);
             next.focus();
           });
@@ -960,9 +895,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
       });
 
       const searchInput = document.getElementById("catalog-search");
-      const filterBtns = Array.from(
-        document.querySelectorAll("[data-platform]"),
-      );
+      const filterBtns = Array.from(document.querySelectorAll("[data-platform]"));
       const rows = Array.from(document.querySelectorAll("#catalog-rows tr"));
       const countEl = document.getElementById("catalog-count");
       let activePlatform = "all";
@@ -974,8 +907,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
           const plat = row.getAttribute("data-platform") ?? "Other";
           const hay = row.getAttribute("data-search") ?? "";
           const visible =
-            (activePlatform === "all" || plat === activePlatform) &&
-            (!q || hay.includes(q));
+            (activePlatform === "all" || plat === activePlatform) && (!q || hay.includes(q));
           row.hidden = !visible;
           if (visible) shown += 1;
         });

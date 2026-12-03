@@ -13,10 +13,7 @@ beforeEach(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcpanel-mw-data-"));
   root = fs.mkdtempSync(path.join(os.tmpdir(), "mcpanel-mw-root-"));
   fs.mkdirSync(path.join(root, "config/modpacks"), { recursive: true });
-  fs.writeFileSync(
-    path.join(root, "config/modpacks/vanilla.env"),
-    "TYPE=PAPER",
-  );
+  fs.writeFileSync(path.join(root, "config/modpacks/vanilla.env"), "TYPE=PAPER");
   process.env.MCPANEL_DATA_DIR = dataDir;
   process.env.MCPANEL_ROOT = root;
   delete process.env.MCPANEL_PUBLIC_VIEW;
@@ -51,8 +48,7 @@ function makeContext(
       headers: opts.headers,
     }),
     cookies: {
-      get: (name: string) =>
-        opts.cookie !== undefined ? { value: opts.cookie } : undefined,
+      get: () => (opts.cookie !== undefined ? { value: opts.cookie } : undefined),
     },
     redirect: (to: string, status = 302) =>
       new Response(null, { status, headers: { location: to } }),
@@ -107,19 +103,13 @@ describe("middleware authorization", () => {
 
   it("blocks admin APIs with a tampered cookie", async () => {
     const { onRequest } = await load();
-    const res = await onRequest(
-      makeContext("/api/system", { cookie: "123.tampered" }),
-      nextPage,
-    );
+    const res = await onRequest(makeContext("/api/system", { cookie: "123.tampered" }), nextPage);
     expect(res!.status).toBe(401);
   });
 
   it("lets admin APIs through with a valid session", async () => {
     const { onRequest, token } = await load();
-    const res = await onRequest(
-      makeContext("/api/system", { cookie: token }),
-      nextPage,
-    );
+    const res = await onRequest(makeContext("/api/system", { cookie: token }), nextPage);
     expect(res?.status).toBe(200);
   });
 
@@ -140,10 +130,7 @@ describe("middleware authorization", () => {
     const { onRequest, token } = await load();
     const denied = await onRequest(makeContext("/api/status"), nextPage);
     expect(denied!.status).toBe(401);
-    const allowed = await onRequest(
-      makeContext("/api/status", { cookie: token }),
-      nextPage,
-    );
+    const allowed = await onRequest(makeContext("/api/status", { cookie: token }), nextPage);
     expect(allowed?.status).toBe(200);
   });
 
@@ -153,10 +140,7 @@ describe("middleware authorization", () => {
     const res = await onRequest(makeContext("/"), nextPage);
     expect(res!.status).toBe(302);
     expect(res!.headers.get("location")).toBe("/admin");
-    const authed = await onRequest(
-      makeContext("/", { cookie: token }),
-      nextPage,
-    );
+    const authed = await onRequest(makeContext("/", { cookie: token }), nextPage);
     expect(authed?.status).toBe(200);
   });
 
@@ -177,12 +161,8 @@ describe("middleware authorization", () => {
       "noindex, nofollow, noarchive, nosnippet, noimageindex",
     );
     expect(res!.headers.get("cross-origin-opener-policy")).toBe("same-origin");
-    expect(res!.headers.get("content-security-policy")).toContain(
-      "frame-ancestors 'none'",
-    );
-    expect(res!.headers.get("content-security-policy")).toContain(
-      "form-action 'self'",
-    );
+    expect(res!.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(res!.headers.get("content-security-policy")).toContain("form-action 'self'");
   });
 
   it("attaches hardening headers to public API and rejected responses too", async () => {
@@ -201,9 +181,7 @@ describe("middleware authorization", () => {
         res!.headers.get("x-content-type-options"),
         context.url.pathname + context.request.method,
       ).toBe("nosniff");
-      expect(res!.headers.get("content-security-policy")).toContain(
-        "frame-ancestors 'none'",
-      );
+      expect(res!.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
       expect(res!.headers.get("x-robots-tag")).toContain("noindex");
     }
   });

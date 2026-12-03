@@ -1,7 +1,6 @@
 #!/bin/bash
 # auto-restart.sh - Automatically restart unhealthy Minecraft servers
 # Part of minecraft-servers multi-configuration system
-# Contract: contracts/management-api.md
 
 set -euo pipefail
 

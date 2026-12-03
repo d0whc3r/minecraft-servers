@@ -3,13 +3,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/components/ui/cn.js";
 
-export function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5 text-[0.84rem] text-dim">
       <span className="font-medium text-dim">{label}</span>
@@ -19,13 +13,7 @@ export function Field({
 }
 
 /** Label/value group for read-only details; unlike Field, emits no form label. */
-export function InfoField({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+export function InfoField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1 text-[0.84rem] text-dim">
       <span className="font-medium">{label}</span>

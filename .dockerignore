@@ -12,7 +12,6 @@ README.md
 docs/*
 !docs/modpacks
 .github/
-.specify/
 
 # Development files
 .vscode/

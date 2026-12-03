@@ -23,12 +23,9 @@
   --color-idle: #6e8078;
   --color-backdrop: rgba(5, 9, 8, 0.76);
 
-  --font-sans:
-    "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system,
-    sans-serif;
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono:
-    "JetBrains Mono", ui-monospace, "Cascadia Code", "Fira Code", Menlo,
-    Consolas, monospace;
+    "JetBrains Mono", ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
 }
 
 @layer base {

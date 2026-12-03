@@ -1,17 +1,8 @@
 import type { APIRoute } from "astro";
 import { deleteServer } from "@/lib/serverCreate.js";
-import {
-  json,
-  apiError,
-  guardAuth,
-  guardCsrf,
-  getServerParam,
-} from "@/lib/api.js";
+import { json, apiError, guardAuth, guardCsrf, getServerParam } from "@/lib/api.js";
 import { backend } from "@/lib/backend.js";
-import {
-  ServerOperationConflict,
-  withServerOperation,
-} from "@/lib/serverOperations.js";
+import { ServerOperationConflict, withServerOperation } from "@/lib/serverOperations.js";
 
 export const prerender = false;
 
@@ -35,18 +26,14 @@ export const DELETE: APIRoute = async (context) => {
       try {
         stopped = await backend.isServerStopped(server);
       } catch {
-        return apiError(
-          "Cannot verify server state; try removing it again later",
-          503,
-        );
+        return apiError("Cannot verify server state; try removing it again later", 503);
       }
       if (!stopped) return apiError("Stop the server before removing it", 409);
       const { file } = deleteServer(server);
       return json({ ok: true, server, file });
     });
   } catch (err) {
-    if (err instanceof ServerOperationConflict)
-      return apiError(err.message, 409);
+    if (err instanceof ServerOperationConflict) return apiError(err.message, 409);
     return apiError((err as Error).message, 400);
   }
 };

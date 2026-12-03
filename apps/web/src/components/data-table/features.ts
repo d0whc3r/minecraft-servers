@@ -36,17 +36,10 @@ export const features = tableFeatures({
 });
 
 /** Column definition accepted by `DataTable` (carries the table's features). */
-export type DataTableColumn<TData extends RowData> = ColumnDef<
-  typeof features,
-  TData,
-  any
->;
+export type DataTableColumn<TData extends RowData> = ColumnDef<typeof features, TData, any>;
 
 /** Table instance type handed to DataTable subcomponents. */
-export type DataTableInstance<TData extends RowData> = ReactTable<
-  typeof features,
-  TData
->;
+export type DataTableInstance<TData extends RowData> = ReactTable<typeof features, TData>;
 
 /** Toolbar filter bound to a column declared in `columns`. */
 export interface TableFilter {
@@ -58,22 +51,14 @@ export interface TableFilter {
 }
 
 /** Reorders `order` by moving `id` next to `targetId` (splice-insert). */
-export function moveToTarget(
-  order: string[],
-  id: string,
-  targetId: string,
-): ColumnOrderState {
+export function moveToTarget(order: string[], id: string, targetId: string): ColumnOrderState {
   const next = [...order];
   next.splice(next.indexOf(targetId), 0, next.splice(next.indexOf(id), 1)[0]);
   return next;
 }
 
 /** Reorders `order` by moving `id` one slot; null when already at the edge. */
-export function shiftOne(
-  order: string[],
-  id: string,
-  delta: -1 | 1,
-): ColumnOrderState | null {
+export function shiftOne(order: string[], id: string, delta: -1 | 1): ColumnOrderState | null {
   const from = order.indexOf(id);
   const to = from + delta;
   if (from < 0 || to < 0 || to >= order.length) return null;

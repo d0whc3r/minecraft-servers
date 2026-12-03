@@ -43,9 +43,7 @@ describe("getRecentLogs", () => {
 
   it("returns an error note instead of throwing when kubectl fails", async () => {
     mocks.exec.mockRejectedValue(new Error("Not found"));
-    await expect(getRecentLogs("vanilla", 10)).resolves.toBe(
-      "kubectl logs failed: Not found",
-    );
+    await expect(getRecentLogs("vanilla", 10)).resolves.toBe("kubectl logs failed: Not found");
   });
 });
 

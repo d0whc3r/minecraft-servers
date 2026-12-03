@@ -1,10 +1,6 @@
 // Unit tests for the chart values builder (repo env config -> helm values).
 import { describe, expect, it } from "vitest";
-import {
-  buildServerValues,
-  memoryLimitK8s,
-  memoryToK8s,
-} from "@/lib/k8sValues.js";
+import { buildServerValues, memoryLimitK8s, memoryToK8s } from "@/lib/k8sValues.js";
 import type { ServerDef } from "@/lib/servers.js";
 
 function def(env: Record<string, string>): ServerDef {
@@ -79,10 +75,7 @@ describe("buildServerValues", () => {
   });
 
   it("marks the default route and honours replicaCount for stop", () => {
-    const values = buildServerValues(
-      def({ MC_ROUTER_DEFAULT: "true", MEMORY: "3G" }),
-      0,
-    );
+    const values = buildServerValues(def({ MC_ROUTER_DEFAULT: "true", MEMORY: "3G" }), 0);
     expect(values.router.default).toBe(true);
     expect(values.replicaCount).toBe(0);
   });

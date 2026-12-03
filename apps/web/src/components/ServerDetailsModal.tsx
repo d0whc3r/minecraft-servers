@@ -1,14 +1,6 @@
 import type { ReactNode } from "react";
 import type { ServerStatus } from "@/types";
-import {
-  buttonClass,
-  Chip,
-  CopyValue,
-  InfoField,
-  Modal,
-  MONO,
-  StateBadge,
-} from "@/components/ui";
+import { buttonClass, Chip, CopyValue, InfoField, Modal, MONO, StateBadge } from "@/components/ui";
 
 interface ServerDetailsModalProps {
   server: ServerStatus;
@@ -32,9 +24,7 @@ export function ServerDetailsModal({
         <div>
           <p className="m-0">
             <StateBadge state={s.state} />
-            {s.statusText ? (
-              <span className="text-dim"> · {s.statusText}</span>
-            ) : null}
+            {s.statusText ? <span className="text-dim"> · {s.statusText}</span> : null}
           </p>
           {s.description ? <p className="text-dim">{s.description}</p> : null}
           <div className="mt-2 flex flex-wrap gap-1.5">

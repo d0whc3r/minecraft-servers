@@ -37,9 +37,7 @@ export function StatusDot({ state }: { state: string }) {
           )}
         />
       )}
-      <span
-        className={cn("absolute inset-0 rounded-full", DOT_COLORS[state])}
-      />
+      <span className={cn("absolute inset-0 rounded-full", DOT_COLORS[state])} />
     </span>
   );
 }

@@ -100,9 +100,7 @@ describe("listContainers", () => {
               replicas: 1,
               template: {
                 spec: {
-                  containers: [
-                    { resources: { limits: { cpu: "2", memory: "2Gi" } } },
-                  ],
+                  containers: [{ resources: { limits: { cpu: "2", memory: "2Gi" } } }],
                 },
               },
             },
@@ -190,9 +188,7 @@ describe("getStats", () => {
               replicas: 1,
               template: {
                 spec: {
-                  containers: [
-                    { resources: { limits: { cpu: "2", memory: "2Gi" } } },
-                  ],
+                  containers: [{ resources: { limits: { cpu: "2", memory: "2Gi" } } }],
                 },
               },
             },
@@ -203,9 +199,7 @@ describe("getStats", () => {
               replicas: 1,
               template: {
                 spec: {
-                  containers: [
-                    { resources: { limits: { cpu: "500m", memory: "1Gi" } } },
-                  ],
+                  containers: [{ resources: { limits: { cpu: "500m", memory: "1Gi" } } }],
                 },
               },
             },
@@ -284,9 +278,7 @@ describe("getDeployment", () => {
             replicas: 2,
             template: {
               spec: {
-                containers: [
-                  { resources: { limits: { cpu: "1500m", memory: "6Gi" } } },
-                ],
+                containers: [{ resources: { limits: { cpu: "1500m", memory: "6Gi" } } }],
               },
             },
           },

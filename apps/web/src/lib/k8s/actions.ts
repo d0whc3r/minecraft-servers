@@ -3,12 +3,7 @@
 // bash-script actions of the docker runtime).
 import { getServerDef, type ServerDef } from "@/lib/servers.js";
 import { releaseName } from "@/lib/runtime.js";
-import {
-  BACKUP_TIMEOUT_MS,
-  exec,
-  KUBECTL_TIMEOUT_MS,
-  ns,
-} from "@/lib/k8s/kubectl.js";
+import { BACKUP_TIMEOUT_MS, exec, KUBECTL_TIMEOUT_MS, ns } from "@/lib/k8s/kubectl.js";
 import { helmUpgrade } from "@/lib/k8s/helm.js";
 import { getDeployment } from "@/lib/k8s/workload.js";
 import { jobScript, runJob, safeBackupName } from "@/lib/k8s/jobs.js";
@@ -46,10 +41,7 @@ export async function runAction(
   try {
     if (action === "start") {
       const out = await helmUpgrade(def, 1);
-      return finish(
-        true,
-        `Release ${release} deployed (replicaCount=1)\n${out}`,
-      );
+      return finish(true, `Release ${release} deployed (replicaCount=1)\n${out}`);
     }
     if (action === "stop") {
       const dep = await getDeployment(server);
@@ -61,25 +53,17 @@ export async function runAction(
       const dep = await getDeployment(server);
       if (!dep || dep.replicas === 0) {
         const out = await helmUpgrade(def, 1);
-        return finish(
-          true,
-          `Release ${release} deployed (replicaCount=1)\n${out}`,
-        );
+        return finish(true, `Release ${release} deployed (replicaCount=1)\n${out}`);
       }
       // Re-render first — new chart shipped with the panel image, new env
       // from the catalog and the shared .env, new route — then force the pod
       // to roll: when helm renders an identical manifest (nothing changed),
       // only the rollout guarantees the running container actually restarts.
       const out = await helmUpgrade(def, 1);
-      await exec(
-        "kubectl",
-        ["rollout", "restart", `deployment/${release}`, "--namespace", ns()],
-        { timeout: KUBECTL_TIMEOUT_MS },
-      );
-      return finish(
-        true,
-        `Release ${release} re-rendered and rolling restart triggered\n${out}`,
-      );
+      await exec("kubectl", ["rollout", "restart", `deployment/${release}`, "--namespace", ns()], {
+        timeout: KUBECTL_TIMEOUT_MS,
+      });
+      return finish(true, `Release ${release} re-rendered and rolling restart triggered\n${out}`);
     }
     if (action === "backup") {
       const stamp = new Date()

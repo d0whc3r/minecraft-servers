@@ -2,10 +2,7 @@
 import { releaseName } from "@/lib/runtime.js";
 import { exec, KUBECTL_TIMEOUT_MS, ns } from "@/lib/k8s/kubectl.js";
 
-export async function getRecentLogs(
-  server: string,
-  tail: number,
-): Promise<string> {
+export async function getRecentLogs(server: string, tail: number): Promise<string> {
   try {
     const { stdout } = await exec(
       "kubectl",

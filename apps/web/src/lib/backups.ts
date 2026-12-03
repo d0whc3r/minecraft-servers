@@ -9,8 +9,7 @@ export function backupDirFor(server: string): string {
 
 /** Resolves backups/<server>/<name> safely; null when the name is untrustworthy. */
 export function resolveBackupFile(server: string, name: string): string | null {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes(".."))
-    return null;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes("..")) return null;
   const full = path.join(backupDirFor(server), name);
   try {
     if (!fs.statSync(full).isFile()) return null;

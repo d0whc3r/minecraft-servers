@@ -51,21 +51,13 @@ beforeEach(() => {
   );
   write(
     "config/modpacks/pixelmon.env",
-    [
-      "TYPE=AUTO_CURSEFORGE",
-      "MODRINTH_MODPACK=pixelmon",
-      "RCON_PORT=26582",
-    ].join("\n"),
+    ["TYPE=AUTO_CURSEFORGE", "MODRINTH_MODPACK=pixelmon", "RCON_PORT=26582"].join("\n"),
   );
   write(
     "docs/modpacks/vanilla.md",
-    [
-      "# Vanilla (Paper)",
-      "",
-      "## Overview",
-      "",
-      "Optimized vanilla experience for testing.",
-    ].join("\n"),
+    ["# Vanilla (Paper)", "", "## Overview", "", "Optimized vanilla experience for testing."].join(
+      "\n",
+    ),
   );
 });
 
@@ -80,11 +72,7 @@ async function loadServers() {
 describe("server registry", () => {
   it("lists every config file as a server", async () => {
     const servers = await loadServers();
-    expect(servers.listServerNames()).toEqual([
-      "pixelmon",
-      "rlcraft",
-      "vanilla",
-    ]);
+    expect(servers.listServerNames()).toEqual(["pixelmon", "rlcraft", "vanilla"]);
   });
 
   it("merges shared env with per-server overrides", async () => {
@@ -143,11 +131,7 @@ describe("server registry", () => {
       ].join("\n"),
     );
     const servers = await loadServers();
-    expect(servers.getServerDef("rlcraft")!.tags).toEqual([
-      "hardcore",
-      "survival",
-      "dragons",
-    ]);
+    expect(servers.getServerDef("rlcraft")!.tags).toEqual(["hardcore", "survival", "dragons"]);
   });
 
   it("merges doc tags with the TAGS env var, deduped", async () => {
@@ -176,11 +160,7 @@ describe("server registry", () => {
       ].join("\n"),
     );
     const servers = await loadServers();
-    expect(servers.getServerDef("vanilla")!.tags).toEqual([
-      "vanilla",
-      "performance",
-      "survival",
-    ]);
+    expect(servers.getServerDef("vanilla")!.tags).toEqual(["vanilla", "performance", "survival"]);
   });
 
   it("detects platforms (CurseForge vs Modrinth vs Paper)", async () => {
@@ -197,25 +177,17 @@ describe("server registry", () => {
         "CF_PAGE_URL=https://www.curseforge.com/minecraft/modpacks/rlcraft",
       ].join("\n"),
     );
-    write(
-      "config/modpacks/cf-slug.env",
-      ["TYPE=AUTO_CURSEFORGE", "CF_SLUG=rlcraft"].join("\n"),
-    );
+    write("config/modpacks/cf-slug.env", ["TYPE=AUTO_CURSEFORGE", "CF_SLUG=rlcraft"].join("\n"));
     write(
       "config/modpacks/modrinth-url.env",
-      [
-        "TYPE=MODRINTH",
-        "MODRINTH_MODPACK=https://modrinth.com/modpack/sky",
-      ].join("\n"),
+      ["TYPE=MODRINTH", "MODRINTH_MODPACK=https://modrinth.com/modpack/sky"].join("\n"),
     );
     const servers = await loadServers();
     // Plain server types and packs without a declared source have no page
     expect(servers.getServerDef("vanilla")!.modUrl).toBeNull();
     expect(servers.getServerDef("rlcraft")!.modUrl).toBeNull();
     // Modrinth slug builds the project URL
-    expect(servers.getServerDef("pixelmon")!.modUrl).toBe(
-      "https://modrinth.com/modpack/pixelmon",
-    );
+    expect(servers.getServerDef("pixelmon")!.modUrl).toBe("https://modrinth.com/modpack/pixelmon");
     // CurseForge page URL is used as-is, bare slugs build it
     expect(servers.getServerDef("cf-page")!.modUrl).toBe(
       "https://www.curseforge.com/minecraft/modpacks/rlcraft",
@@ -224,9 +196,7 @@ describe("server registry", () => {
       "https://www.curseforge.com/minecraft/modpacks/rlcraft",
     );
     // Full URLs pass through untouched
-    expect(servers.getServerDef("modrinth-url")!.modUrl).toBe(
-      "https://modrinth.com/modpack/sky",
-    );
+    expect(servers.getServerDef("modrinth-url")!.modUrl).toBe("https://modrinth.com/modpack/sky");
   });
 
   it("exposes the router entry point from the shared env", async () => {
@@ -247,9 +217,7 @@ describe("server registry", () => {
 
   it("provides the RCON password (shared or overridden)", async () => {
     const servers = await loadServers();
-    expect(servers.rconPassword(servers.getServerDef("vanilla")!)).toBe(
-      "shared-secret",
-    );
+    expect(servers.rconPassword(servers.getServerDef("vanilla")!)).toBe("shared-secret");
   });
 });
 

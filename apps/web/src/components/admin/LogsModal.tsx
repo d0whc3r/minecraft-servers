@@ -3,21 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { cn, inputClass, Modal, MONO } from "@/components/ui";
 import { useLogStream } from "@/hooks/useLogStream";
 
-export function LogsModal({
-  server,
-  onClose,
-}: {
-  server: string;
-  onClose: () => void;
-}) {
+export function LogsModal({ server, onClose }: { server: string; onClose: () => void }) {
   const { lines, status } = useLogStream(server);
   const [filter, setFilter] = useState("");
   const [follow, setFollow] = useState(true);
   const boxRef = useRef<HTMLPreElement>(null);
 
   useEffect(() => {
-    if (follow && boxRef.current)
-      boxRef.current.scrollTop = boxRef.current.scrollHeight;
+    if (follow && boxRef.current) boxRef.current.scrollTop = boxRef.current.scrollHeight;
   }, [lines, follow]);
 
   const visible = filter

@@ -62,15 +62,11 @@ export function memoryLimitK8s(raw: string | undefined): string | null {
   const heap = memoryToK8s(raw);
   if (!heap) return null;
   const heapMib = Number(heap.slice(0, -2)) * (heap.endsWith("Gi") ? 1024 : 1);
-  const limitMib =
-    heapMib + Math.max(LIMIT_OVERHEAD_MIB, Math.round(heapMib / 4));
+  const limitMib = heapMib + Math.max(LIMIT_OVERHEAD_MIB, Math.round(heapMib / 4));
   return limitMib % 1024 === 0 ? `${limitMib / 1024}Gi` : `${limitMib}Mi`;
 }
 
-export function buildServerValues(
-  def: ServerDef,
-  replicas: number,
-): MinecraftChartValues {
+export function buildServerValues(def: ServerDef, replicas: number): MinecraftChartValues {
   const env: Record<string, string> = {};
   const secretEnv: Record<string, string> = {};
   for (const [key, value] of Object.entries(def.env)) {

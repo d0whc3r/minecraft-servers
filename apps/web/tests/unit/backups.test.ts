@@ -16,10 +16,7 @@ beforeEach(() => {
   const dir = path.join(root, "backups", "vanilla");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "vanilla-20260101-000000.tar.gz"), "data");
-  fs.writeFileSync(
-    path.join(dir, "vanilla-20260101-000000.tar.gz.sha256"),
-    "x",
-  );
+  fs.writeFileSync(path.join(dir, "vanilla-20260101-000000.tar.gz.sha256"), "x");
 });
 
 afterEach(() => {
@@ -33,13 +30,8 @@ async function loadBackups() {
 describe("resolveBackupFile", () => {
   it("resolves an existing file inside the backup dir", async () => {
     const backups = await loadBackups();
-    const full = backups.resolveBackupFile(
-      "vanilla",
-      "vanilla-20260101-000000.tar.gz",
-    );
-    expect(full).toBe(
-      path.join(root, "backups", "vanilla", "vanilla-20260101-000000.tar.gz"),
-    );
+    const full = backups.resolveBackupFile("vanilla", "vanilla-20260101-000000.tar.gz");
+    expect(full).toBe(path.join(root, "backups", "vanilla", "vanilla-20260101-000000.tar.gz"));
   });
 
   it("rejects traversal attempts and weird names", async () => {

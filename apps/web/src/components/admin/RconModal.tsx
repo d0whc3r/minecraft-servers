@@ -2,31 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { ServerStatus } from "@/types";
 import { api } from "@/lib/client";
-import type { ToastPush } from "@/components/ui";
-import {
-  Button,
-  buttonClass,
-  cn,
-  inputClass,
-  Modal,
-  MONO,
-} from "@/components/ui";
+import { Button, buttonClass, cn, inputClass, Modal, MONO } from "@/components/ui";
 
 const HISTORY_LIMIT = 50;
 
-export function RconModal({
-  server,
-  onClose,
-  push,
-}: {
-  server: ServerStatus;
-  onClose: () => void;
-  push: ToastPush;
-}) {
+export function RconModal({ server, onClose }: { server: ServerStatus; onClose: () => void }) {
   const [cmd, setCmd] = useState("");
-  const [history, setHistory] = useState<
-    Array<{ cmd: string; out: string; ok: boolean }>
-  >([]);
+  const [history, setHistory] = useState<Array<{ cmd: string; out: string; ok: boolean }>>([]);
   const [sending, setSending] = useState(false);
   const histIdx = useRef(-1);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -39,10 +21,10 @@ export function RconModal({
     if (!command.trim() || sending) return;
     setSending(true);
     try {
-      const res = await api<{ ok: boolean; output: string }>(
-        `/api/rcon/${server.name}`,
-        { method: "POST", json: { command } },
-      );
+      const res = await api<{ ok: boolean; output: string }>(`/api/rcon/${server.name}`, {
+        method: "POST",
+        json: { command },
+      });
       setHistory((h) => [
         ...h.slice(-HISTORY_LIMIT),
         { cmd: command, out: res.output, ok: res.ok },
@@ -60,9 +42,7 @@ export function RconModal({
   };
 
   const quick =
-    server.state === "running"
-      ? ["list", "tps", "save-all", "whitelist list", "banlist"]
-      : [];
+    server.state === "running" ? ["list", "tps", "save-all", "whitelist list", "banlist"] : [];
 
   return (
     <Modal
@@ -99,31 +79,20 @@ export function RconModal({
             if (e.key === "ArrowUp" && history.length) {
               e.preventDefault();
               histIdx.current =
-                histIdx.current < 0
-                  ? history.length - 1
-                  : Math.max(0, histIdx.current - 1);
+                histIdx.current < 0 ? history.length - 1 : Math.max(0, histIdx.current - 1);
               setCmd(history[histIdx.current].cmd);
             }
             if (e.key === "ArrowDown" && histIdx.current >= 0) {
               e.preventDefault();
-              histIdx.current =
-                histIdx.current + 1 >= history.length
-                  ? -1
-                  : histIdx.current + 1;
+              histIdx.current = histIdx.current + 1 >= history.length ? -1 : histIdx.current + 1;
               setCmd(histIdx.current >= 0 ? history[histIdx.current].cmd : "");
             }
           }}
-          placeholder={
-            server.state === "running" ? "list" : "server is stopped"
-          }
+          placeholder={server.state === "running" ? "list" : "server is stopped"}
           aria-label="RCON command"
           disabled={server.state !== "running"}
         />
-        <Button
-          variant="primary"
-          type="submit"
-          disabled={sending || server.state !== "running"}
-        >
+        <Button variant="primary" type="submit" disabled={sending || server.state !== "running"}>
           Send
         </Button>
       </form>
@@ -133,11 +102,7 @@ export function RconModal({
             <button
               key={q}
               type="button"
-              className={buttonClass(
-                "default",
-                "sm",
-                "cursor-pointer rounded-full font-mono",
-              )}
+              className={buttonClass("default", "sm", "cursor-pointer rounded-full font-mono")}
               onClick={() => void send(q)}
             >
               {q}

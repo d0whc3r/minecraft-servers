@@ -98,9 +98,7 @@ describe("session tokens", () => {
     second.ensureAuthConfigured();
     expect(second.verifySessionToken(oldToken)).toBe(false);
     expect(second.createSessionToken()).toBeDefined();
-    expect(second.verifySessionToken(second.createSessionToken().token)).toBe(
-      true,
-    );
+    expect(second.verifySessionToken(second.createSessionToken().token)).toBe(true);
   });
 
   it("keeps sessions valid across a restart with the same password", async () => {

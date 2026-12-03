@@ -87,9 +87,7 @@ export function ServersTable({
         accessorFn: (s) => s.players?.online ?? -1,
         cell: ({ row }) => {
           const p = row.original.players;
-          return (
-            <span className={MONO}>{p ? `${p.online}/${p.max}` : "—"}</span>
-          );
+          return <span className={MONO}>{p ? `${p.online}/${p.max}` : "—"}</span>;
         },
       },
       {
@@ -101,9 +99,7 @@ export function ServersTable({
           const s = row.original;
           return (
             <span className={MONO}>
-              {s.state === "running" || s.state === "starting"
-                ? formatUptime(s.uptimeSec)
-                : "—"}
+              {s.state === "running" || s.state === "starting" ? formatUptime(s.uptimeSec) : "—"}
             </span>
           );
         },
@@ -173,10 +169,7 @@ function TableTags({ tags }: { tags: string[] }) {
       title={tags.map((tag) => `#${tag}`).join(", ")}
     >
       <span className="sr-only">Tags: {tags.join(", ")}</span>
-      <span
-        aria-hidden="true"
-        className="min-w-0 truncate font-mono text-[0.72rem] text-dim"
-      >
+      <span aria-hidden="true" className="min-w-0 truncate font-mono text-[0.72rem] text-dim">
         {visible.join(" · ")}
       </span>
       {tags.length > visible.length && (

@@ -21,10 +21,7 @@ async function writeValuesFile(def: ServerDef, replicas: number) {
   return file;
 }
 
-export async function helmUpgrade(
-  def: ServerDef,
-  replicas: number,
-): Promise<string> {
+export async function helmUpgrade(def: ServerDef, replicas: number): Promise<string> {
   const file = await writeValuesFile(def, replicas);
   try {
     const { stdout } = await exec(

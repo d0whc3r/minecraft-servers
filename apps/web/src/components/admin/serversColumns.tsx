@@ -39,9 +39,7 @@ export function buildServersColumns({
               custom
             </span>
           )}
-          <span className="block font-mono text-[0.78rem] text-dim">
-            {row.original.name}
-          </span>
+          <span className="block font-mono text-[0.78rem] text-dim">{row.original.name}</span>
         </div>
       ),
     },
@@ -78,11 +76,7 @@ export function buildServersColumns({
         return (
           <div className="flex flex-nowrap gap-1.5">
             {isUp ? (
-              <Button
-                size="sm"
-                disabled={disabled}
-                onClick={() => onStopRequest(s.name)}
-              >
+              <Button size="sm" disabled={disabled} onClick={() => onStopRequest(s.name)}>
                 Stop
               </Button>
             ) : (

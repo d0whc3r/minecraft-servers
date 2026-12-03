@@ -35,7 +35,7 @@ services:
     networks:
       - minecraft-network
     ports:
-      - "${PANEL_PORT:-3777}:4321"
+      - '${PANEL_PORT:-3777}:4321'
     environment:
       HOST: 0.0.0.0
       PORT: 4321

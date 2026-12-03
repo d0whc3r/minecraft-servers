@@ -60,8 +60,6 @@ jobs:
 
       - name: Setup Dependencies
         uses: ./.github/actions/setup-deps
-        with:
-          node-version: ${{ steps.config.outputs.NODE_VERSION || '22' }}
 
       - name: Setup Docker Environment
         uses: ./.github/actions/setup-docker
@@ -104,9 +102,9 @@ jobs:
 
       - name: Download test artifacts
         uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           path: test-artifacts
-          continue-on-error: true
 
       - name: Generate summary report
         env:

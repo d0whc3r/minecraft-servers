@@ -1,9 +1,9 @@
 {
   "name": "@minecraft-servers/site",
   "version": "1.0.0",
+  "private": true,
   "description": "GitHub Pages presentation site for Minecraft Multi-Server System",
   "type": "module",
-  "private": true,
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

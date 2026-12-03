@@ -159,10 +159,7 @@ describe("isServerStopped (docker + podman output)", () => {
   });
 
   it("propagates malformed responses", async () => {
-    fs.writeFileSync(
-      path.join(workDir, "ps.json"),
-      '{"Names":"mc-x","State":42,"Status":"?"}',
-    );
+    fs.writeFileSync(path.join(workDir, "ps.json"), '{"Names":"mc-x","State":42,"Status":"?"}');
     await expect(isServerStopped("x")).rejects.toThrow(
       "Unexpected Docker container state response",
     );
@@ -221,9 +218,7 @@ describe("getStats", () => {
 
 describe("getRecentLogs / getDockerVersion", () => {
   it("returns the raw logs output", async () => {
-    await expect(getRecentLogs("mc-vanilla", 50)).resolves.toBe(
-      "log line 1\nlog line 2\n",
-    );
+    await expect(getRecentLogs("mc-vanilla", 50)).resolves.toBe("log line 1\nlog line 2\n");
   });
 
   it("degrades to empty logs when docker logs fails", async () => {

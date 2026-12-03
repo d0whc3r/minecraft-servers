@@ -3,13 +3,7 @@
 import type { ServerStatus } from "@/types";
 import { formatUptime } from "@/lib/client";
 import { adminServerHref } from "@/lib/serverLinks";
-import {
-  Button,
-  buttonClass,
-  cn,
-  CopyValue,
-  StateBadge,
-} from "@/components/ui";
+import { Button, buttonClass, cn, CopyValue, StateBadge } from "@/components/ui";
 
 export function ServerCard({
   server: s,
@@ -52,9 +46,7 @@ export function ServerCard({
               {s.title}
             </button>
           </h3>
-          <span className="mt-0.5 block truncate font-mono text-[0.74rem] text-dim">
-            {s.name}
-          </span>
+          <span className="mt-0.5 block truncate font-mono text-[0.74rem] text-dim">{s.name}</span>
         </div>
         <StateBadge state={s.state} />
       </header>
@@ -111,30 +103,18 @@ export function ServerCard({
       )}
 
       <div className="rounded-xl border border-edge2 bg-base/55 px-3 py-2.5">
-        <span className="mb-1 block text-[0.7rem] font-semibold text-dim">
-          Connect address
-        </span>
+        <span className="mb-1 block text-[0.7rem] font-semibold text-dim">Connect address</span>
         <CopyValue value={s.connect} />
       </div>
 
       <div className="grid grid-cols-3 divide-x divide-edge2 border-y border-edge2 py-3">
         <Metric
           label="Players"
-          value={
-            players
-              ? `${players.online}/${players.max}`
-              : s.state === "running"
-                ? "—"
-                : "0"
-          }
+          value={players ? `${players.online}/${players.max}` : s.state === "running" ? "—" : "0"}
         />
         <Metric
           label="Uptime"
-          value={
-            s.state === "running" || s.state === "starting"
-              ? formatUptime(s.uptimeSec)
-              : "—"
-          }
+          value={s.state === "running" || s.state === "starting" ? formatUptime(s.uptimeSec) : "—"}
         />
         <Metric label="Memory" value={s.memUsed ?? s.memory} />
       </div>
@@ -146,11 +126,7 @@ export function ServerCard({
               Stop
             </Button>
           ) : (
-            <Button
-              variant="primary"
-              disabled={busy}
-              onClick={() => onAction(s.name, "start")}
-            >
+            <Button variant="primary" disabled={busy} onClick={() => onAction(s.name, "start")}>
               Start
             </Button>
           ))}

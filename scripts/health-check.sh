@@ -1,7 +1,6 @@
 #!/bin/bash
 # health-check.sh - Server health monitoring and status checking
 # Part of minecraft-servers multi-configuration system
-# Contract: contracts/management-api.md
 
 set -euo pipefail
 

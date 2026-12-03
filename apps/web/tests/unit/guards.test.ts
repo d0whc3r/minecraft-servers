@@ -35,15 +35,10 @@ async function load() {
   return { auth, api };
 }
 
-function makeContext(opts: {
-  cookie?: string;
-  headers?: Record<string, string>;
-  server?: string;
-}) {
+function makeContext(opts: { cookie?: string; headers?: Record<string, string>; server?: string }) {
   return {
     cookies: {
-      get: (name: string) =>
-        opts.cookie !== undefined ? { value: opts.cookie } : undefined,
+      get: () => (opts.cookie !== undefined ? { value: opts.cookie } : undefined),
     },
     request: { headers: new Headers(opts.headers) },
     params: { server: opts.server },
@@ -91,9 +86,7 @@ describe("guardCsrf", () => {
 describe("getServerParam", () => {
   it("accepts configured server names", async () => {
     const { api } = await load();
-    expect(api.getServerParam(makeContext({ server: "vanilla" }))).toBe(
-      "vanilla",
-    );
+    expect(api.getServerParam(makeContext({ server: "vanilla" }))).toBe("vanilla");
   });
 
   it("rejects malformed or unknown names", async () => {
@@ -111,9 +104,7 @@ describe("clientIp", () => {
 
   it("ignores X-Forwarded-For by default so it cannot rotate the rate-limit bucket", async () => {
     const { api } = await load();
-    const res = api.clientIp(
-      makeContext({ headers: { "x-forwarded-for": "9.9.9.9" } }),
-    );
+    const res = api.clientIp(makeContext({ headers: { "x-forwarded-for": "9.9.9.9" } }));
     expect(res).toBe("127.0.0.1");
   });
 

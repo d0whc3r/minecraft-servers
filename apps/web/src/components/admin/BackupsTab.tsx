@@ -40,9 +40,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
 
   useEffect(() => {
     if (!selected) return;
-    api<{ files: BackupFile[] }>(`/api/backups/${selected}`).then((res) =>
-      setFiles(res.files),
-    );
+    api<{ files: BackupFile[] }>(`/api/backups/${selected}`).then((res) => setFiles(res.files));
   }, [selected]);
 
   const createBackup = async () => {
@@ -53,18 +51,16 @@ export function BackupsTab({ push }: { push: ToastPush }) {
       `Creating a backup of ${selected}; this can take several minutes.`,
     );
     try {
-      const res = await api<{ ok: boolean; output: string }>(
-        `/api/action/${selected}/backup`,
-        { method: "POST", json: {} },
-      );
+      const res = await api<{ ok: boolean; output: string }>(`/api/action/${selected}/backup`, {
+        method: "POST",
+        json: {},
+      });
       push(
         res.ok ? "ok" : "err",
         `Backup of ${selected}: ${res.ok ? "done" : "failed"}`,
         res.output,
       );
-      const listing = await api<{ files: BackupFile[] }>(
-        `/api/backups/${selected}`,
-      );
+      const listing = await api<{ files: BackupFile[] }>(`/api/backups/${selected}`);
       setFiles(listing.files);
     } catch (err) {
       push("err", "Backup error", (err as Error).message);
@@ -75,15 +71,11 @@ export function BackupsTab({ push }: { push: ToastPush }) {
     if (!selected) return;
     setConfirming(null);
     try {
-      const res = await api<{ ok: boolean; output: string }>(
-        `/api/backups/${selected}/restore`,
-        { method: "POST", json: { file: file.file } },
-      );
-      push(
-        res.ok ? "ok" : "err",
-        `Restore: ${res.ok ? "done" : "failed"}`,
-        res.output,
-      );
+      const res = await api<{ ok: boolean; output: string }>(`/api/backups/${selected}/restore`, {
+        method: "POST",
+        json: { file: file.file },
+      });
+      push(res.ok ? "ok" : "err", `Restore: ${res.ok ? "done" : "failed"}`, res.output);
     } catch (err) {
       push("err", "Restore error", (err as Error).message);
     }
@@ -97,9 +89,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
         meta: { label: "File" },
         accessorKey: "file",
         enableHiding: false,
-        cell: ({ row }) => (
-          <span className={cn(MONO, "break-all")}>{row.original.file}</span>
-        ),
+        cell: ({ row }) => <span className={cn(MONO, "break-all")}>{row.original.file}</span>,
       },
       {
         id: "size",
@@ -107,9 +97,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
         meta: { label: "Size" },
         accessorKey: "sizeBytes",
         sortDescFirst: true,
-        cell: ({ row }) => (
-          <span className={MONO}>{formatBytes(row.original.sizeBytes)}</span>
-        ),
+        cell: ({ row }) => <span className={MONO}>{formatBytes(row.original.sizeBytes)}</span>,
       },
       {
         id: "date",
@@ -117,9 +105,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
         meta: { label: "Date" },
         accessorFn: (f) => new Date(f.modified).getTime(),
         sortDescFirst: true,
-        cell: ({ row }) => (
-          <span className={MONO}>{timeAgo(row.original.modified)}</span>
-        ),
+        cell: ({ row }) => <span className={MONO}>{timeAgo(row.original.modified)}</span>,
       },
       {
         id: "checksum",
@@ -135,11 +121,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
                 aria-hidden="true"
                 className="size-3.5 fill-none stroke-current stroke-2"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5" />
               </svg>
               <span className="sr-only">Verified</span>
             </span>
@@ -163,11 +145,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
               >
                 Download
               </a>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => setConfirming(f)}
-              >
+              <Button size="sm" variant="danger" onClick={() => setConfirming(f)}>
                 Restore
               </Button>
             </div>
@@ -180,15 +158,11 @@ export function BackupsTab({ push }: { push: ToastPush }) {
 
   const visibleFiles = useMemo(() => {
     let list = files;
-    if (backupFilter === "checksum")
-      list = list.filter((file) => file.hasChecksum);
-    if (backupFilter === "unchecked")
-      list = list.filter((file) => !file.hasChecksum);
+    if (backupFilter === "checksum") list = list.filter((file) => file.hasChecksum);
+    if (backupFilter === "unchecked") list = list.filter((file) => !file.hasChecksum);
     const normalizedQuery = query.trim().toLowerCase();
     if (normalizedQuery)
-      list = list.filter((file) =>
-        file.file.toLowerCase().includes(normalizedQuery),
-      );
+      list = list.filter((file) => file.file.toLowerCase().includes(normalizedQuery));
     return list;
   }, [backupFilter, files, query]);
 
@@ -203,9 +177,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
     <>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="m-0 text-[1.1rem] font-bold tracking-[-0.02em]">
-            Backup library
-          </h2>
+          <h2 className="m-0 text-[1.1rem] font-bold tracking-[-0.02em]">Backup library</h2>
           <p className="mt-1 mb-0 text-[0.84rem] text-dim">
             Create, download or restore a world snapshot.
           </p>
@@ -293,10 +265,10 @@ export function BackupsTab({ push }: { push: ToastPush }) {
           onCancel={() => setConfirming(null)}
         >
           <p>
-            This will restore <span className={MONO}>{confirming.file}</span>{" "}
-            into <span className={MONO}>{selected}</span>.<br />
-            <strong>The current world will be replaced</strong> by the backup
-            contents. This cannot be undone.
+            This will restore <span className={MONO}>{confirming.file}</span> into{" "}
+            <span className={MONO}>{selected}</span>.<br />
+            <strong>The current world will be replaced</strong> by the backup contents. This cannot
+            be undone.
           </p>
         </ConfirmModal>
       )}

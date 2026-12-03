@@ -7,12 +7,7 @@ export { cn } from "@/components/ui/cn.js";
 export { Button, buttonClass } from "@/components/ui/Button.js";
 export type { ButtonSize, ButtonVariant } from "@/components/ui/Button.js";
 
-export {
-  StateBadge,
-  StateBar,
-  StatusDot,
-  STATE_LABELS,
-} from "@/components/ui/Status.js";
+export { StateBadge, StateBar, StatusDot, STATE_LABELS } from "@/components/ui/Status.js";
 
 export { Chip } from "@/components/ui/Chip.js";
 

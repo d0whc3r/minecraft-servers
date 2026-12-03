@@ -1,15 +1,9 @@
 {
   "name": "@minecraft-servers/web",
   "version": "1.0.0",
+  "private": true,
   "description": "Web panel to monitor and manage the Minecraft docker servers",
   "type": "module",
-  "private": true,
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "sharp"
-    ]
-  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -40,9 +34,14 @@
     "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "^31.0.1",
-    "prettier-plugin-astro": "1.1.2",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ]
   }
 }

@@ -17,9 +17,7 @@ export function isKubernetes(): boolean {
  * MCPANEL_K8S_NAMESPACE; the downward-API NAMESPACE is the fallback.
  */
 export function k8sNamespace(): string {
-  return (
-    process.env.MCPANEL_K8S_NAMESPACE || process.env.NAMESPACE || "default"
-  );
+  return process.env.MCPANEL_K8S_NAMESPACE || process.env.NAMESPACE || "default";
 }
 
 /** Helm release / deployment / service name for a server (mc-<server>). */

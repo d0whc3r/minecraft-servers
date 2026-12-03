@@ -271,8 +271,8 @@ The project includes npm/pnpm scripts for development, testing, and deployment. 
 
 ### Code Quality Scripts
 
-- `lint` - Check code formatting with Prettier
-- `lint:fix` - Format code with Prettier
+- `lint` - Check formatting with Oxfmt and lint with Oxlint
+- `lint:fix` - Apply safe Oxlint fixes and format with Oxfmt
 - `pnpm run validate:all` - Run lint check and all tests
 
 ### Server Management Scripts
@@ -298,7 +298,7 @@ The project includes npm/pnpm scripts for development, testing, and deployment. 
 
 The project uses Husky for git hooks:
 
-- **pre-commit**: Runs `pnpm run lint:fix` to auto-format code
+- **pre-commit**: Runs `pnpm run lint` to check formatting and lint rules
 - **pre-push**: Runs `pnpm run test:quick` for lightweight testing
 
 ### Usage Examples
@@ -343,7 +343,7 @@ The package.json scripts are designed to work seamlessly with CI/CD pipelines:
   run: pnpm run lint
 
 # Individual pipeline steps
-- name: Check formatting
+- name: Check formatting and lint
   run: pnpm run lint
 
 - name: Run tests
@@ -367,12 +367,12 @@ The BATS test suite defines its environment variables directly in the workflow's
 - **Local Development**: Use `pnpm run lint` for fast feedback
 - **CI Pipeline**: Use `pnpm run lint` for automated checks
 - **Full Validation**: Use `pnpm run validate:all` when Docker is available
-- **Pre-commit**: Uses `pnpm run lint:fix` for automatic formatting
+- **Pre-commit**: Uses `pnpm run lint` for the same checks as CI
 - **Pre-push**: Uses `pnpm run test:quick` for lightweight testing
 
 ### Validation Scripts
 
-- `lint` - Code quality validation (formatting check)
+- `lint` - Oxfmt formatting and Oxlint checks
   - ✅ Fast feedback for development
   - ✅ No Docker required
   - ✅ Used in CI pipelines

@@ -22,9 +22,7 @@ export interface Backend {
   /** Fresh check for registry removal. Throws if workload state is unavailable. */
   isServerStopped(server: string): Promise<boolean>;
   /** Workload state keyed by "mc-<server>". */
-  listContainers(): Promise<
-    Map<string, import("@/lib/docker.js").ContainerInfo>
-  >;
+  listContainers(): Promise<Map<string, import("@/lib/docker.js").ContainerInfo>>;
   getStats(): Promise<Map<string, import("@/lib/docker.js").ContainerStats>>;
   /** Recent log lines for a server ("vanilla"), no "mc-" prefix. */
   getRecentLogs(server: string, tail: number): Promise<string>;
@@ -55,5 +53,4 @@ const kubernetesBackend: Backend = {
   getVersion: k8sGetVersion,
 };
 
-export const backend: Backend =
-  RUNTIME === "kubernetes" ? kubernetesBackend : dockerBackend;
+export const backend: Backend = RUNTIME === "kubernetes" ? kubernetesBackend : dockerBackend;

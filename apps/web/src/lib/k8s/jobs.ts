@@ -8,9 +8,7 @@ import { exec, JOB_IMAGE, KUBECTL_TIMEOUT_MS, ns } from "@/lib/k8s/kubectl.js";
 
 /** Valid tarball name inside /backups (blocks path traversal). */
 export function safeBackupName(name: string): string | null {
-  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && !name.includes("..")
-    ? name
-    : null;
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && !name.includes("..") ? name : null;
 }
 
 export async function runJob(
@@ -75,20 +73,16 @@ export async function runJob(
 
   // A previous run with the same name should be gone already (TTL), but a
   // leftover must not block the new one.
-  await exec(
-    "kubectl",
-    ["delete", "job", name, "--namespace", ns(), "--ignore-not-found"],
-    { timeout: KUBECTL_TIMEOUT_MS },
-  ).catch(() => undefined);
+  await exec("kubectl", ["delete", "job", name, "--namespace", ns(), "--ignore-not-found"], {
+    timeout: KUBECTL_TIMEOUT_MS,
+  }).catch(() => undefined);
 
   const manifest = path.join(os.tmpdir(), `mcpanel-job-${name}.json`);
   await fs.writeFile(manifest, JSON.stringify(job));
   try {
-    await exec(
-      "kubectl",
-      ["apply", "--namespace", ns(), "--filename", manifest],
-      { timeout: KUBECTL_TIMEOUT_MS },
-    );
+    await exec("kubectl", ["apply", "--namespace", ns(), "--filename", manifest], {
+      timeout: KUBECTL_TIMEOUT_MS,
+    });
   } catch (err) {
     throw new Error(`kubectl apply failed: ${(err as Error).message}`);
   } finally {
@@ -100,11 +94,10 @@ export async function runJob(
 
 async function jobLogs(name: string): Promise<string> {
   try {
-    const { stdout } = await exec(
-      "kubectl",
-      ["logs", `job/${name}`, "--namespace", ns()],
-      { timeout: KUBECTL_TIMEOUT_MS, maxBuffer: 2 * 1024 * 1024 },
-    );
+    const { stdout } = await exec("kubectl", ["logs", `job/${name}`, "--namespace", ns()], {
+      timeout: KUBECTL_TIMEOUT_MS,
+      maxBuffer: 2 * 1024 * 1024,
+    });
     return stdout.trim() || "(no job output)";
   } catch (err) {
     return `could not read job logs: ${(err as Error).message}`;
@@ -145,8 +138,7 @@ export async function jobScript(name: string): Promise<string> {
   // MCPANEL_ROOT inside the image, cwd in dev. Resolved here instead of
   // importing servers.ts to keep this module importable in tests.
   const dir =
-    (process.env.MCPANEL_JOBS_DIR ||
-      process.env.MCPANEL_ROOT ||
-      process.cwd()) + "/scripts/k8s-jobs";
+    (process.env.MCPANEL_JOBS_DIR || process.env.MCPANEL_ROOT || process.cwd()) +
+    "/scripts/k8s-jobs";
   return fs.readFile(path.join(dir, `${name}.sh`), "utf8");
 }

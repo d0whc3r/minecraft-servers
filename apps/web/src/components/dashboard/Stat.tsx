@@ -39,10 +39,7 @@ export function Sparkline({ data }: { data: number[] }) {
   const h = 28;
   const max = Math.max(1, ...data);
   const points = data
-    .map(
-      (v, i) =>
-        `${(i / Math.max(1, data.length - 1)) * w},${h - (v / max) * (h - 4) - 2}`,
-    )
+    .map((v, i) => `${(i / Math.max(1, data.length - 1)) * w},${h - (v / max) * (h - 4) - 2}`)
     .join(" ");
   return (
     <svg
@@ -51,12 +48,7 @@ export function Sparkline({ data }: { data: number[] }) {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <polyline
-        points={points}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
+      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
 }

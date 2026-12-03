@@ -33,14 +33,9 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "mcpanel-actions-"));
   process.env.MCPANEL_ROOT = root;
   write(".env", "RCON_PASSWORD=shared\nMC_ROUTER_DOMAIN=mc.test\n");
-  write(
-    "config/modpacks/alpha.env",
-    "TYPE=PAPER\nVERSION=1.21.1\nRCON_PORT=26565\n",
-  );
+  write("config/modpacks/alpha.env", "TYPE=PAPER\nVERSION=1.21.1\nRCON_PORT=26565\n");
   delete process.env.MCPANEL_RUNTIME;
-  mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) =>
-    cb(null, "done", ""),
-  );
+  mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) => cb(null, "done", ""));
 });
 
 afterEach(() => {
@@ -99,19 +94,12 @@ describe("runAction (docker runtime)", () => {
   it("substitutes an empty file when restore is called without one", async () => {
     const { runAction } = await loadActions();
     await runAction("restore", "alpha");
-    expect(mocks.execFile.mock.calls[0][1]).toEqual([
-      "scripts/restore.sh",
-      "alpha",
-      "",
-      "--force",
-    ]);
+    expect(mocks.execFile.mock.calls[0][1]).toEqual(["scripts/restore.sh", "alpha", "", "--force"]);
   });
 
   it("rejects unknown servers before touching the shell", async () => {
     const { runAction } = await loadActions();
-    await expect(runAction("start", "ghost")).rejects.toThrow(
-      "Unknown server: ghost",
-    );
+    await expect(runAction("start", "ghost")).rejects.toThrow("Unknown server: ghost");
     expect(mocks.execFile).not.toHaveBeenCalled();
   });
 
@@ -126,11 +114,7 @@ describe("runAction (docker runtime)", () => {
   it("surfaces the script output as the error and keeps its exit code", async () => {
     const { runAction } = await loadActions();
     mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) =>
-      cb(
-        Object.assign(new Error("bash exited"), { code: 2 }),
-        "",
-        "boom: world locked",
-      ),
+      cb(Object.assign(new Error("bash exited"), { code: 2 }), "", "boom: world locked"),
     );
     const err = await runAction("stop", "alpha").catch((e) => e);
     expect(err).toBeInstanceOf(Error);
@@ -141,22 +125,14 @@ describe("runAction (docker runtime)", () => {
   it("falls back to the exec error message when the script printed nothing", async () => {
     const { runAction } = await loadActions();
     mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) =>
-      cb(
-        Object.assign(new Error("spawn bash ENOENT"), { code: "ENOENT" }),
-        "",
-        "",
-      ),
+      cb(Object.assign(new Error("spawn bash ENOENT"), { code: "ENOENT" }), "", ""),
     );
-    await expect(runAction("stop", "alpha")).rejects.toThrow(
-      "spawn bash ENOENT",
-    );
+    await expect(runAction("stop", "alpha")).rejects.toThrow("spawn bash ENOENT");
   });
 
   it("reports (no output) for silent successes", async () => {
     const { runAction } = await loadActions();
-    mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) =>
-      cb(null, "", ""),
-    );
+    mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) => cb(null, "", ""));
     const result = await runAction("start", "alpha");
     expect(result.output).toBe("(no output)");
   });
@@ -179,9 +155,7 @@ describe("runAction (docker runtime)", () => {
     expect(isActionRunning("alpha")).toBe(false);
 
     // The lock must be gone: a follow-up action on the same server runs.
-    mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) =>
-      cb(null, "ok", ""),
-    );
+    mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) => cb(null, "ok", ""));
     await expect(runAction("start", "alpha")).resolves.toMatchObject({
       ok: true,
     });
@@ -199,13 +173,8 @@ describe("runAction (docker runtime)", () => {
   it("allows the same action on different servers at once", async () => {
     const { runAction } = await loadActions();
     write("config/modpacks/beta.env", "TYPE=PAPER\n");
-    mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) =>
-      cb(null, "ok", ""),
-    );
-    const [a, b] = await Promise.all([
-      runAction("start", "alpha"),
-      runAction("start", "beta"),
-    ]);
+    mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) => cb(null, "ok", ""));
+    const [a, b] = await Promise.all([runAction("start", "alpha"), runAction("start", "beta")]);
     expect(a.ok).toBe(true);
     expect(b.ok).toBe(true);
     expect(b.server).toBe("beta");
@@ -226,11 +195,7 @@ describe("runAction (kubernetes runtime)", () => {
 
     const result = await runAction("backup", "alpha", "manual.tar.gz");
 
-    expect(mocks.k8sRunAction).toHaveBeenCalledWith(
-      "backup",
-      "alpha",
-      "manual.tar.gz",
-    );
+    expect(mocks.k8sRunAction).toHaveBeenCalledWith("backup", "alpha", "manual.tar.gz");
     expect(result).toMatchObject({ ok: true, output: "job completed" });
     // The bash scripts are a docker-runtime implementation detail.
     expect(mocks.execFile).not.toHaveBeenCalled();
@@ -239,9 +204,7 @@ describe("runAction (kubernetes runtime)", () => {
   it("still validates server and action before delegating", async () => {
     process.env.MCPANEL_RUNTIME = "kubernetes";
     const { runAction } = await loadActions();
-    await expect(runAction("start", "ghost")).rejects.toThrow(
-      "Unknown server: ghost",
-    );
+    await expect(runAction("start", "ghost")).rejects.toThrow("Unknown server: ghost");
     expect(mocks.k8sRunAction).not.toHaveBeenCalled();
   });
 });

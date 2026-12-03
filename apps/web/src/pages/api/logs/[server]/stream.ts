@@ -2,13 +2,10 @@
 import type { APIRoute } from "astro";
 import { spawn } from "node:child_process";
 import { guardAuth, apiError, getServerParam } from "@/lib/api.js";
+import { stripAnsi } from "@/lib/ansi.js";
 import { backend } from "@/lib/backend.js";
 
 export const prerender = false;
-
-// eslint-disable-next-line no-control-regex
-const ANSI_REGEX =
-  /[\u001B\u009B][[\]()#;?]*(?:(?:(?:[a-zA-Z\d]*(?:;[-a-zA-Z\d/#&.:=?%@~_]*)*)?\u0007)|(?:(?:\d{1,4}(?:;\d{0,4})*)?[\dA-PR-TZcf-ntqry=><~]))/g;
 
 export const GET: APIRoute = async (context) => {
   const denied = guardAuth(context);
@@ -27,11 +24,7 @@ export const GET: APIRoute = async (context) => {
       const send = (event: string, data: string) => {
         if (closed) return;
         try {
-          controller.enqueue(
-            encoder.encode(
-              `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`,
-            ),
-          );
+          controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
         } catch {
           closed = true;
         }
@@ -46,7 +39,7 @@ export const GET: APIRoute = async (context) => {
       // never split into two SSE events.
       let pending = "";
       const onData = (buf: Buffer) => {
-        pending += buf.toString("utf8").replace(ANSI_REGEX, "");
+        pending += stripAnsi(buf.toString("utf8"));
         const lines = pending.split("\n");
         pending = lines.pop() ?? "";
         for (const line of lines) {
@@ -55,9 +48,7 @@ export const GET: APIRoute = async (context) => {
       };
       child.stdout?.on("data", onData);
       child.stderr?.on("data", onData);
-      child.on("error", (err) =>
-        send("error", `Failed to run docker logs: ${err.message}`),
-      );
+      child.on("error", (err) => send("error", `Failed to run docker logs: ${err.message}`));
       child.on("close", (code) => {
         if (pending) {
           send("log", pending);
@@ -65,9 +56,7 @@ export const GET: APIRoute = async (context) => {
         }
         send(
           "end",
-          code === null || code === 0
-            ? "stream ended"
-            : `log stream exited with code ${code}`,
+          code === null || code === 0 ? "stream ended" : `log stream exited with code ${code}`,
         );
         closeStream();
       });

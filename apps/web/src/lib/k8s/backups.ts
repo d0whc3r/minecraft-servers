@@ -41,13 +41,7 @@ export async function listBackups(server: string): Promise<BackupFile[]> {
   }
   for (const line of out.split("\n")) {
     const [file, size, modified, checksum] = line.trim().split(/\s+/);
-    if (
-      !file ||
-      !file.endsWith(".tar.gz") ||
-      !size ||
-      Number.isNaN(Number(size))
-    )
-      continue;
+    if (!file || !file.endsWith(".tar.gz") || !size || Number.isNaN(Number(size))) continue;
     files.push({
       file,
       sizeBytes: Number(size),

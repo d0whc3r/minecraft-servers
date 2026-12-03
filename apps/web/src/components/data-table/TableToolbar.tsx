@@ -2,11 +2,7 @@
 // filtered/total count and the column settings menu.
 import type { ColumnOrderState, RowData } from "@tanstack/react-table";
 import type { SetStateAction } from "react";
-import {
-  columnLabel,
-  type DataTableInstance,
-  type TableFilter,
-} from "@/components/data-table/features.js";
+import { type DataTableInstance, type TableFilter } from "@/components/data-table/features.js";
 import { ColumnSettings } from "@/components/data-table/ColumnSettings.js";
 import { cn, inputClass } from "@/components/ui";
 
@@ -37,9 +33,7 @@ export function TableToolbar<TData extends RowData>({
     <div
       className={cn(
         "flex flex-wrap items-center gap-2.5",
-        externalFiltering
-          ? "justify-end"
-          : "rounded-xl border border-edge2 bg-panel/75 p-2.5",
+        externalFiltering ? "justify-end" : "rounded-xl border border-edge2 bg-panel/75 p-2.5",
       )}
     >
       {!externalFiltering && (
@@ -74,9 +68,7 @@ export function TableToolbar<TData extends RowData>({
                   name={`filter-${f.columnId}`}
                   className={cn(inputClass, "w-auto")}
                   value={String(column.getFilterValue() ?? "")}
-                  onChange={(e) =>
-                    column.setFilterValue(e.target.value || undefined)
-                  }
+                  onChange={(e) => column.setFilterValue(e.target.value || undefined)}
                   aria-label={`Filter by ${f.label}`}
                 >
                   <option value="">{f.label}: all</option>
@@ -95,9 +87,7 @@ export function TableToolbar<TData extends RowData>({
                 name={`filter-${f.columnId}`}
                 autoComplete="off"
                 value={String(column.getFilterValue() ?? "")}
-                onChange={(e) =>
-                  column.setFilterValue(e.target.value || undefined)
-                }
+                onChange={(e) => column.setFilterValue(e.target.value || undefined)}
                 placeholder={`${f.label}…`}
                 aria-label={`Filter by ${f.label}`}
                 className={cn(inputClass, "w-44")}

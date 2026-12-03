@@ -22,8 +22,7 @@ vi.mock("@/lib/api.js", () => ({
   guardCsrf: () => null,
   getServerParam: () => "test-server",
   json: (body: unknown) => Response.json(body),
-  apiError: (error: string, status: number) =>
-    Response.json({ error }, { status }),
+  apiError: (error: string, status: number) => Response.json({ error }, { status }),
 }));
 
 import { DELETE } from "@/pages/api/servers/[server]";
@@ -83,9 +82,7 @@ describe("server removal", () => {
     const pending = deferred<boolean>();
     mocks.stopped.mockReturnValueOnce(pending.promise);
     const removal = DELETE(context);
-    await expect(runAction("start", "test-server")).rejects.toThrow(
-      "Another action",
-    );
+    await expect(runAction("start", "test-server")).rejects.toThrow("Another action");
     expect((await DELETE(context)).status).toBe(409);
     expect(mocks.action).not.toHaveBeenCalled();
     pending.resolve(true);
@@ -96,9 +93,7 @@ describe("server removal", () => {
 
   it("revalidates the registry before starting after a concurrent removal", async () => {
     mocks.getServerDef.mockReturnValueOnce(null);
-    await expect(runAction("start", "test-server")).rejects.toThrow(
-      "Unknown server",
-    );
+    await expect(runAction("start", "test-server")).rejects.toThrow("Unknown server");
     expect(mocks.action).not.toHaveBeenCalled();
     expect(isActionRunning("test-server")).toBe(false);
   });

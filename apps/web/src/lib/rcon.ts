@@ -79,8 +79,7 @@ export async function rconCommand(
       if (!packet) return;
       if (!authed) {
         if (packet.type === SERVERDATA_AUTH_RESPONSE) {
-          if (packet.id === -1)
-            return finish({ ok: false, output: "Wrong RCON password" });
+          if (packet.id === -1) return finish({ ok: false, output: "Wrong RCON password" });
           authed = true;
           buffer = Buffer.alloc(0);
           socket.write(buildPacket(2, SERVERDATA_EXECCOMMAND, command));
@@ -99,9 +98,7 @@ export async function rconCommand(
 
     socket.setTimeout(timeoutMs);
     socket.setNoDelay(true);
-    socket.on("connect", () =>
-      socket.write(buildPacket(1, SERVERDATA_AUTH, password)),
-    );
+    socket.on("connect", () => socket.write(buildPacket(1, SERVERDATA_AUTH, password)));
     socket.on("data", handleData);
     socket.on("timeout", () =>
       finish({
@@ -109,9 +106,7 @@ export async function rconCommand(
         output: authed ? "No response from server" : "RCON connection timeout",
       }),
     );
-    socket.on("error", (err) =>
-      finish({ ok: false, output: `RCON error: ${err.message}` }),
-    );
+    socket.on("error", (err) => finish({ ok: false, output: `RCON error: ${err.message}` }));
     socket.on("close", () => {
       if (!settled)
         finish({

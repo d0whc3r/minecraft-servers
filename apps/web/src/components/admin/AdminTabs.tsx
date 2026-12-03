@@ -13,8 +13,7 @@ const ADMIN_TABS: Tab[] = ["servers", "backups", "system"];
 
 function initialTab(): Tab {
   if (typeof location === "undefined") return "servers";
-  if (location.hash === "#backups" || location.hash === "#copias")
-    return "backups";
+  if (location.hash === "#backups" || location.hash === "#copias") return "backups";
   if (location.hash === "#system") return "system";
   return "servers";
 }
@@ -58,22 +57,12 @@ function TabIcon({ tab }: { tab: Tab }) {
   );
 }
 
-export function AdminTabs({
-  onLogout,
-  push,
-}: {
-  onLogout: () => void;
-  push: ToastPush;
-}) {
+export function AdminTabs({ onLogout, push }: { onLogout: () => void; push: ToastPush }) {
   const [tab, setTab] = useState<Tab>(initialTab);
 
   const selectTab = (next: Tab) => {
     setTab(next);
-    history.replaceState(
-      null,
-      "",
-      next === "servers" ? location.pathname : `#${next}`,
-    );
+    history.replaceState(null, "", next === "servers" ? location.pathname : `#${next}`);
   };
 
   return (
@@ -82,8 +71,7 @@ export function AdminTabs({
         <div>
           <h1 id="admin-title">Control room</h1>
           <p>
-            Manage server lifecycle, world backups and cluster or host resources
-            from one place.
+            Manage server lifecycle, world backups and cluster or host resources from one place.
           </p>
         </div>
         <Button variant="ghost" onClick={onLogout}>
@@ -106,36 +94,24 @@ export function AdminTabs({
               )}
               onClick={() => selectTab(t)}
               onKeyDown={(event) => {
-                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
-                  return;
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
                 event.preventDefault();
                 const offset = event.key === "ArrowRight" ? 1 : -1;
                 const next =
                   ADMIN_TABS[
-                    (ADMIN_TABS.indexOf(t) + offset + ADMIN_TABS.length) %
-                      ADMIN_TABS.length
+                    (ADMIN_TABS.indexOf(t) + offset + ADMIN_TABS.length) % ADMIN_TABS.length
                   ];
                 selectTab(next);
-                requestAnimationFrame(() =>
-                  document.getElementById(`admin-${next}-tab`)?.focus(),
-                );
+                requestAnimationFrame(() => document.getElementById(`admin-${next}-tab`)?.focus());
               }}
             >
               <TabIcon tab={t} />
-              {t === "servers"
-                ? "Servers"
-                : t === "backups"
-                  ? "Backups"
-                  : "System"}
+              {t === "servers" ? "Servers" : t === "backups" ? "Backups" : "System"}
             </button>
           ))}
         </div>
       </div>
-      <div
-        role="tabpanel"
-        id={`admin-${tab}-panel`}
-        aria-labelledby={`admin-${tab}-tab`}
-      >
+      <div role="tabpanel" id={`admin-${tab}-panel`} aria-labelledby={`admin-${tab}-tab`}>
         {tab === "servers" && <ServersTab push={push} />}
         {tab === "backups" && <BackupsTab push={push} />}
         {tab === "system" && <SystemTab />}

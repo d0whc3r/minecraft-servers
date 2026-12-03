@@ -53,11 +53,7 @@ export function ServerDetailActions({
         <Button
           variant="danger"
           disabled={disabled || !isDown}
-          title={
-            isDown
-              ? "Remove this server from the panel"
-              : "Stop the server first"
-          }
+          title={isDown ? "Remove this server from the panel" : "Stop the server first"}
           onClick={onDeleteRequest}
         >
           Delete

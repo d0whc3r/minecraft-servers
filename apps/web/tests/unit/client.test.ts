@@ -1,12 +1,6 @@
 // Pure helper functions used by the React islands.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  api,
-  formatBytes,
-  formatUptime,
-  startPolling,
-  timeAgo,
-} from "@/lib/client";
+import { api, formatBytes, formatUptime, startPolling, timeAgo } from "@/lib/client";
 
 describe("formatBytes", () => {
   it("returns a dash for zero/negative/invalid values", () => {
@@ -58,12 +52,8 @@ describe("timeAgo", () => {
   it("renders minutes, hours and days", () => {
     const now = Date.now();
     expect(timeAgo(new Date(now - 5 * 60_000).toISOString())).toBe("5 min ago");
-    expect(timeAgo(new Date(now - 3 * 3_600_000).toISOString())).toBe(
-      "3 h ago",
-    );
-    expect(timeAgo(new Date(now - 2 * 86_400_000).toISOString())).toBe(
-      "2 days ago",
-    );
+    expect(timeAgo(new Date(now - 3 * 3_600_000).toISOString())).toBe("3 h ago");
+    expect(timeAgo(new Date(now - 2 * 86_400_000).toISOString())).toBe("2 days ago");
   });
 });
 
@@ -113,9 +103,7 @@ describe("api", () => {
   });
 
   it("falls back to the HTTP status when an error body is not JSON", async () => {
-    fetchMock.mockResolvedValue(
-      new Response("<html>502</html>", { status: 502 }),
-    );
+    fetchMock.mockResolvedValue(new Response("<html>502</html>", { status: 502 }));
     await expect(api("/api/x")).rejects.toThrow("Error 502");
   });
 

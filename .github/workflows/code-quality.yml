@@ -39,7 +39,7 @@ jobs:
 
       - name: Validate workflow and action definitions
         run: |
-          curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- v1.7.7
+          curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash | bash -s -- 1.7.12
           ./actionlint -color
 
   validate:
@@ -49,16 +49,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Load pipeline configuration
-        id: config
-        run: ./scripts/ci/load-config.sh
-
       - name: Setup Dependencies
         uses: ./.github/actions/setup-deps
-        with:
-          node-version: ${{ steps.config.outputs.NODE_VERSION || '22' }}
 
-      - name: Run validation suite
+      - name: Check formatting and lint
         run: pnpm run lint
 
       - name: Type-check web panel

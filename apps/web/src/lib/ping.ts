@@ -157,8 +157,7 @@ export function pingServer(
           latencyMs: Date.now() - started,
           motd: flattenText(parsed.description) || null,
           versionName:
-            typeof (parsed.version as Record<string, unknown>)?.name ===
-            "string"
+            typeof (parsed.version as Record<string, unknown>)?.name === "string"
               ? ((parsed.version as Record<string, unknown>).name as string)
               : null,
           playersOnline: Number(players.online ?? 0),

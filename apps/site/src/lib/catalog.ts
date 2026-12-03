@@ -21,13 +21,8 @@ function detectPlatform(
   raw: string,
 ): ModpackEntry["platform"] {
   const type = (env.TYPE ?? "").toUpperCase();
-  if (type.includes("CURSEFORGE") || env.CF_PAGE_URL || env.CF_SLUG)
-    return "CurseForge";
-  if (
-    type.includes("MODRINTH") ||
-    env.MODRINTH_MODPACK ||
-    /modrinth\.com/i.test(raw)
-  )
+  if (type.includes("CURSEFORGE") || env.CF_PAGE_URL || env.CF_SLUG) return "CurseForge";
+  if (type.includes("MODRINTH") || env.MODRINTH_MODPACK || /modrinth\.com/i.test(raw))
     return "Modrinth";
   if (type === "PAPER" || type === "VANILLA") return "Paper";
   if (type === "FORGE" || type === "NEOFORGE") return "Forge";
@@ -37,9 +32,7 @@ function detectPlatform(
 function extractTitle(raw: string, fallback: string): string {
   const firstLine = raw
     .split("\n")
-    .find(
-      (line) => line.trim().startsWith("#") && !/^#\s*=+/.test(line.trim()),
-    );
+    .find((line) => line.trim().startsWith("#") && !/^#\s*=+/.test(line.trim()));
   if (!firstLine) return fallback;
   return firstLine
     .replace(/^#\s*/, "")
@@ -48,16 +41,11 @@ function extractTitle(raw: string, fallback: string): string {
     .trim();
 }
 
-function extractUrl(
-  env: Record<string, string | undefined>,
-  raw: string,
-): string | null {
+function extractUrl(env: Record<string, string | undefined>, raw: string): string | null {
   if (env.CF_PAGE_URL && /^https?:\/\//.test(env.CF_PAGE_URL)) {
     return env.CF_PAGE_URL;
   }
-  const match = raw.match(
-    /https?:\/\/(?:www\.)?(?:curseforge\.com|modrinth\.com)\/[^\s)]+/,
-  );
+  const match = raw.match(/https?:\/\/(?:www\.)?(?:curseforge\.com|modrinth\.com)\/[^\s)]+/);
   return match ? match[0] : null;
 }
 

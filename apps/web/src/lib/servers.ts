@@ -47,10 +47,7 @@ function findProjectRoot(): string {
   ) {
     return path.resolve(process.env.MCPANEL_ROOT);
   }
-  const candidates = [
-    process.cwd(),
-    fileURLToPath(new URL(".", import.meta.url)),
-  ];
+  const candidates = [process.cwd(), fileURLToPath(new URL(".", import.meta.url))];
   for (const start of candidates) {
     let dir = path.resolve(start);
     for (let i = 0; i < 8; i++) {
@@ -178,9 +175,7 @@ function buildRegistry() {
   const router: RouterConfig = {
     host: DEFAULT_ROUTER.host,
     domain: shared.MC_ROUTER_DOMAIN || DEFAULT_ROUTER.domain,
-    port: shared.MC_ROUTER_PORT
-      ? Number(shared.MC_ROUTER_PORT)
-      : DEFAULT_ROUTER.port,
+    port: shared.MC_ROUTER_PORT ? Number(shared.MC_ROUTER_PORT) : DEFAULT_ROUTER.port,
   };
 
   const servers = new Map<string, ServerDef>();
@@ -199,15 +194,13 @@ function buildRegistry() {
       memory: env.MEMORY ?? "?",
       type,
       connect: `${slug}.${router.domain}`,
-      rconPort: rconPortFor(
-        serverEnv.RCON_PORT ? Number(serverEnv.RCON_PORT) : null,
-      ),
+      rconPort: rconPortFor(serverEnv.RCON_PORT ? Number(serverEnv.RCON_PORT) : null),
       rconHost: rconHost(name),
       maxPlayers: env.MAX_PLAYERS ? Number(env.MAX_PLAYERS) : 20,
       description: doc.description ?? "",
       tags: [...new Set([...(doc.tags ?? []), ...parseTags(env.TAGS)])],
       modUrl: modpackUrl(env),
-      source: isManagedFile(envPath, serverEnv) ? "custom" : "catalog",
+      source: isManagedFile(envPath) ? "custom" : "catalog",
       env,
     });
   }
@@ -221,10 +214,7 @@ export function getServerDef(name: string): ServerDef | null {
 
 /** True when the env file is panel-managed: it lives in the panel dir (the
  *  only writable place on kubernetes) or carries the managed marker. */
-function isManagedFile(
-  envPath: string,
-  serverEnv: Record<string, string>,
-): boolean {
+function isManagedFile(envPath: string): boolean {
   if (envPath.startsWith(panelServersDir() + path.sep)) return true;
   // parseEnvFile drops comments, so match the marker against the raw file
   try {
@@ -266,9 +256,7 @@ export function rconPassword(def: ServerDef): string | null {
 }
 
 /** Mask values of sensitive keys before exposing config to the client. */
-export function maskSecrets(
-  env: Record<string, string>,
-): Record<string, string> {
+export function maskSecrets(env: Record<string, string>): Record<string, string> {
   const masked: Record<string, string> = {};
   for (const [k, v] of Object.entries(env)) {
     masked[k] = /PASSWORD|API_KEY|TOKEN|SECRET/i.test(k) ? "••••••••" : v;

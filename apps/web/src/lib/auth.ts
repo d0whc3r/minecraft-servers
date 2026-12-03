@@ -37,13 +37,11 @@ export function verifyCredentials(user: string, password: string): boolean {
   const givenUser = Buffer.from(user);
   const expectedUser = Buffer.from(record.user);
   const userOk =
-    givenUser.length === expectedUser.length &&
-    crypto.timingSafeEqual(givenUser, expectedUser);
+    givenUser.length === expectedUser.length && crypto.timingSafeEqual(givenUser, expectedUser);
   const givenHash = Buffer.from(scryptHash(password, record.salt), "hex");
   const expectedHash = Buffer.from(record.hash, "hex");
   const passOk =
-    givenHash.length === expectedHash.length &&
-    crypto.timingSafeEqual(givenHash, expectedHash);
+    givenHash.length === expectedHash.length && crypto.timingSafeEqual(givenHash, expectedHash);
   return userOk && passOk;
 }
 
@@ -76,9 +74,7 @@ export function ensureAuthConfigured(): {
   const user = envUser || "admin";
   // 16 random bytes = 32 hex chars (128 bits): copy-paste friendly first-boot
   // secret that the operator is told to replace or store.
-  const generatedPassword = envPass
-    ? undefined
-    : crypto.randomBytes(16).toString("hex");
+  const generatedPassword = envPass ? undefined : crypto.randomBytes(16).toString("hex");
 
   // Rewriting credentials when MCPANEL_PASSWORD is set must also revoke the
   // sessions issued for the old ones: bump tokenVersion (a re-render of the
@@ -112,7 +108,6 @@ export function ensureAuthConfigured(): {
   cachedAuth = record;
   bootstrapped = true;
   if (generatedPassword) {
-    // eslint-disable-next-line no-console
     console.log(
       `\n  ┌────────────────────────────────────────────────────────────┐\n` +
         `  │  Minecraft Servers admin panel                             │\n` +
@@ -133,10 +128,7 @@ function getSecret(): Buffer {
       mode: 0o600,
     });
   }
-  cachedSecret = Buffer.from(
-    fs.readFileSync(SECRET_FILE, "utf8").trim(),
-    "hex",
-  );
+  cachedSecret = Buffer.from(fs.readFileSync(SECRET_FILE, "utf8").trim(), "hex");
   return cachedSecret;
 }
 

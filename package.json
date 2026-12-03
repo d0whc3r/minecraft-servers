@@ -2,28 +2,35 @@
   "name": "minecraft-servers",
   "version": "1.0.0",
   "description": "Minecraft server management system with automated testing suite",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/d0whc3r/minecraft-servers.git"
-  },
+  "keywords": [
+    "automation",
+    "bash",
+    "bats",
+    "docker",
+    "docker-compose",
+    "game-server",
+    "minecraft",
+    "modpacks",
+    "server",
+    "testing"
+  ],
   "homepage": "https://github.com/d0whc3r/minecraft-servers#readme",
   "bugs": {
     "url": "https://github.com/d0whc3r/minecraft-servers/issues"
   },
-  "author": "d0whc3r",
   "license": "ISC",
-  "packageManager": "pnpm@12.16.1",
-  "engines": {
-    "node": ">=24.0.0",
-    "pnpm": ">=11.0.0"
+  "author": "d0whc3r",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/d0whc3r/minecraft-servers.git"
   },
   "scripts": {
     "test": "bats tests/bats/config-validation.bats",
     "test:quick": "bats tests/bats/config-validation.bats",
     "test:full": "bats tests/bats/",
     "test:e2e": "./scripts/ci/run-e2e.sh",
-    "lint": "prettier --check .",
-    "lint:fix": "prettier --write .",
+    "lint": "oxfmt --check . && oxlint --format default --ignore-path .gitignore --deny-warnings .",
+    "lint:fix": "oxlint --ignore-path .gitignore --fix --deny-warnings . && oxfmt .",
     "validate:all": "pnpm run lint && pnpm run test",
     "validate:full": "pnpm run lint && pnpm run test:full",
     "prepare": "husky",
@@ -45,34 +52,27 @@
     "site:build": "pnpm --filter @minecraft-servers/site build",
     "site:preview": "pnpm --filter @minecraft-servers/site preview"
   },
-  "keywords": [
-    "minecraft",
-    "server",
-    "docker",
-    "docker-compose",
-    "testing",
-    "bats",
-    "bash",
-    "automation",
-    "modpacks",
-    "game-server"
-  ],
   "devDependencies": {
+    "@astrojs/compiler-rs": "0.5.3",
     "bats": "1.13.0",
     "husky": "9.1.7",
-    "prettier": "3.10.1",
-    "prettier-plugin-astro": "1.1.2",
-    "prettier-plugin-sh": "0.20.2"
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0"
   },
-  "prettier": {
-    "semi": true,
-    "singleQuote": true,
-    "tabWidth": 2,
-    "useTabs": false,
-    "printWidth": 100,
-    "endOfLine": "lf",
-    "plugins": [
-      "prettier-plugin-sh"
-    ]
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.25.1",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26.14.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=11.0.0"
   }
 }

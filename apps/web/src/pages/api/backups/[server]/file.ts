@@ -21,8 +21,7 @@ export const GET: APIRoute = async (context) => {
 
   const name = context.url.searchParams.get("name") ?? "";
   if (isKubernetes()) {
-    if (!SAFE_NAME.test(name) || name.includes(".."))
-      return apiError("File not found", 404);
+    if (!SAFE_NAME.test(name) || name.includes("..")) return apiError("File not found", 404);
     const target = spawnBackupDownload(server, name);
     if (!target) return apiError("Invalid backup file", 400);
     const proc = spawn(target.cmd, target.args, {
@@ -44,14 +43,10 @@ export const GET: APIRoute = async (context) => {
           if (code === 0) controller.close();
           else
             controller.error(
-              new Error(
-                `kubectl exec exited with code ${code} (is the server running?)`,
-              ),
+              new Error(`kubectl exec exited with code ${code} (is the server running?)`),
             );
         });
-        context.request.signal.addEventListener("abort", () =>
-          proc.kill("SIGTERM"),
-        );
+        context.request.signal.addEventListener("abort", () => proc.kill("SIGTERM"));
       },
       cancel() {
         proc.kill("SIGTERM");

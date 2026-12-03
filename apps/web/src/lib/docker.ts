@@ -47,11 +47,7 @@ function parseUptimeSeconds(entry: DockerPsEntry): number | null {
   // seconds) does; real Docker omits the field entirely. Only meaningful for
   // live containers, which is all deriveState uses it for.
   const started = Number(entry.StartedAt);
-  if (
-    entry.StartedAt !== undefined &&
-    Number.isFinite(started) &&
-    started > 1e9
-  ) {
+  if (entry.StartedAt !== undefined && Number.isFinite(started) && started > 1e9) {
     const seconds = Math.floor(Date.now() / 1000) - started;
     if (seconds >= 0) return seconds;
   }
@@ -122,10 +118,7 @@ export async function isServerStopped(server: string): Promise<boolean> {
   for (const line of stdout.split("\n")) {
     if (!line.trim()) continue;
     const entry: DockerPsEntry = JSON.parse(line);
-    if (
-      containerName(entry.Names) !== name ||
-      typeof entry.State !== "string"
-    ) {
+    if (containerName(entry.Names) !== name || typeof entry.State !== "string") {
       throw new Error("Unexpected Docker container state response");
     }
     if (entry.State !== "exited" && entry.State !== "dead") return false;
@@ -149,12 +142,7 @@ export async function getStats(): Promise<Map<string, ContainerStats>> {
     // `docker stats` has no name filter; fetch all and filter here.
     const { stdout } = await exec(
       "docker",
-      [
-        "stats",
-        "--no-stream",
-        "--format",
-        "{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}",
-      ],
+      ["stats", "--no-stream", "--format", "{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}"],
       { timeout: DOCKER_TIMEOUT_MS, maxBuffer: 8 * 1024 * 1024 },
     );
     for (const line of stdout.split("\n")) {
@@ -174,18 +162,11 @@ export async function getStats(): Promise<Map<string, ContainerStats>> {
   return map;
 }
 
-export async function getRecentLogs(
-  container: string,
-  tail: number,
-): Promise<string> {
-  const { stdout } = await exec(
-    "docker",
-    ["logs", "--tail", String(tail), container],
-    {
-      timeout: DOCKER_TIMEOUT_MS,
-      maxBuffer: 4 * 1024 * 1024,
-    },
-  ).catch((err) => ({
+export async function getRecentLogs(container: string, tail: number): Promise<string> {
+  const { stdout } = await exec("docker", ["logs", "--tail", String(tail), container], {
+    timeout: DOCKER_TIMEOUT_MS,
+    maxBuffer: 4 * 1024 * 1024,
+  }).catch((err) => ({
     stdout: "",
     stderr: String(err.stderr ?? err.message ?? ""),
   }));
@@ -194,13 +175,9 @@ export async function getRecentLogs(
 
 export async function getDockerVersion(): Promise<string | null> {
   try {
-    const { stdout } = await exec(
-      "docker",
-      ["version", "--format", "{{.Server.Version}}"],
-      {
-        timeout: DOCKER_TIMEOUT_MS,
-      },
-    );
+    const { stdout } = await exec("docker", ["version", "--format", "{{.Server.Version}}"], {
+      timeout: DOCKER_TIMEOUT_MS,
+    });
     return stdout.trim() || null;
   } catch {
     return null;

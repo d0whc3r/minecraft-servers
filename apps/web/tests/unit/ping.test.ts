@@ -115,9 +115,7 @@ describe("pingServer", () => {
         setTimeout(() => socket.end(), 40);
       });
     });
-    await new Promise<void>((resolve) =>
-      splitter.listen(0, "127.0.0.1", resolve),
-    );
+    await new Promise<void>((resolve) => splitter.listen(0, "127.0.0.1", resolve));
     const splitPort = (splitter.address() as net.AddressInfo).port;
     try {
       const result = await pingServer("127.0.0.1", splitPort, 2500);

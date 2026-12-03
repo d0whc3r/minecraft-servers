@@ -7,9 +7,7 @@ import { adminServerAnchor, adminServerHref } from "@/lib/serverLinks";
 
 describe("adminServerHref", () => {
   it("builds plain links for simple names", () => {
-    expect(adminServerHref("vanilla")).toBe(
-      "/admin?server=vanilla#admin-server-vanilla",
-    );
+    expect(adminServerHref("vanilla")).toBe("/admin?server=vanilla#admin-server-vanilla");
   });
 
   it("encodes characters that would break the query or the hash", () => {
@@ -19,9 +17,7 @@ describe("adminServerHref", () => {
     // The query param must round-trip, not embed raw "&" (which would split
     // the parameter) or spaces.
     expect(query.get("server")).toBe("all the mods & more");
-    expect(hash).toBe(
-      `admin-server-${encodeURIComponent("all the mods & more")}`,
-    );
+    expect(hash).toBe(`admin-server-${encodeURIComponent("all the mods & more")}`);
   });
 
   it("hash decodes to the row's DOM anchor id", () => {

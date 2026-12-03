@@ -1,13 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/client";
-import {
-  Button,
-  cn,
-  Field,
-  inputClass,
-  Modal,
-  type useToasts,
-} from "@/components/ui";
+import { Button, cn, Field, inputClass, Modal, type useToasts } from "@/components/ui";
 
 interface ServerTypeOption {
   id: string;
@@ -103,10 +96,7 @@ export function CreateServerModal({
   return (
     <Modal title="New server" onClose={onClose} dismissible={!sending} wide>
       <form onSubmit={submit} aria-busy={sending}>
-        <fieldset
-          disabled={sending}
-          className="m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0"
-        >
+        <fieldset disabled={sending} className="m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0">
           {catalog.status === "loading" && (
             <p role="status" className="m-0 text-sm text-dim">
               Loading server types…
@@ -276,16 +266,11 @@ export function CreateServerModal({
             Start the server right after creating it
           </label>
           <p className="m-0 text-[0.82rem] text-dim">
-            The config is written to disk immediately (a free RCON port is
-            assigned automatically); the first start downloads the server or
-            modpack and can take several minutes.
+            The config is written to disk immediately (a free RCON port is assigned automatically);
+            the first start downloads the server or modpack and can take several minutes.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              type="submit"
-              disabled={sending || !typeSpec}
-            >
+            <Button variant="primary" type="submit" disabled={sending || !typeSpec}>
               {sending ? "Creating…" : "Create server"}
             </Button>
             <Button onClick={onClose}>Cancel</Button>
