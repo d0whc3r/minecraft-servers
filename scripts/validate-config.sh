@@ -1,7 +1,6 @@
 #!/bin/bash
 # validate-config.sh - Validate server configurations and system setup
 # Part of minecraft-servers multi-configuration system
-# Contract: contracts/management-api.md
 
 # Load common functions
 source "$(dirname "$0")/common.sh"
@@ -194,13 +193,6 @@ validate_system_requirements() {
       validation_warning "Script not found: $script"
     fi
   done
-
-  # Check contracts
-  if [[ ! -f "specs/001-docker-multi-server/contracts/management-api.md" ]]; then
-    validation_warning "Management API contract not found"
-  else
-    validation_success "Management API contract exists"
-  fi
 }
 
 # Get list of servers to validate
