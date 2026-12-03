@@ -10,9 +10,9 @@ on:
       - 'docs/STANDALONE.md'
       - 'charts/**'
       - '.github/workflows/pages.yml'
-  workflow_run:
-    workflows: [mcservers executable]
-    types: [completed]
+  release:
+    types: [published]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -27,8 +27,8 @@ concurrency:
 jobs:
   build:
     name: Build presentation site
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -75,6 +75,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build
     steps:
       - name: Deploy to GitHub Pages

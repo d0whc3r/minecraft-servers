@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Lint, Web, and BATS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Dependencies
+        uses: ./.github/actions/setup-deps
+
+      - name: Check formatting and lint
+        run: pnpm run lint
+
+      - name: Type-check web panel
+        run: pnpm --filter @minecraft-servers/web check
+
+      - name: Unit tests (web panel)
+        run: pnpm --filter @minecraft-servers/web test
+
+      # US1-TC008 renders the compose files and needs a .env
+      - name: Create test .env
+        run: cp .env.example .env
+
+      - name: Run fast BATS tests
+        run: pnpm exec bats tests/bats/config-validation.bats tests/bats/mcservers-installer.bats
+
+  go:
+    name: Go CLI and TUI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Go (CLI)
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Check CLI formatting, vet, and tests
+        run: |
+          unformatted=$(gofmt -l assets.go cmd internal config/modpacks/assets.go)
+          if [[ -n "$unformatted" ]]; then
+            printf 'Run gofmt on these files:\n%s\n' "$unformatted" >&2
+            exit 1
+          fi
+          go vet ./...
+          go test -race ./...
+
+      - name: Setup Go (TUI)
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/tui/go.mod
+          cache-dependency-path: apps/tui/go.sum
+
+      - name: Check TUI formatting, vet, and tests
+        working-directory: apps/tui
+        run: |
+          unformatted=$(gofmt -l .)
+          if [[ -n "$unformatted" ]]; then
+            echo "::error::gofmt needed on: $unformatted"
+            gofmt -d .
+            exit 1
+          fi
+          go vet ./...
+          go test -race ./...
+
+  shellcheck:
+    name: Shell scripts and workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Shellcheck all management and CI scripts
+        run: shellcheck -S warning scripts/*.sh scripts/ci/*.sh scripts/k8s-jobs/*.sh
+
+      - name: Validate workflow and action definitions
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash | bash -s -- 1.7.12
+          ./actionlint -color
+
+  helm:
+    name: Helm charts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          # fetch-depth 0 so pull_request can diff base..head for chart version bumps
+          fetch-depth: 0
+
+      - name: Install helm
+        uses: azure/setup-helm@v5
+        with:
+          version: v4.3.2
+
+      - name: Lint and render charts
+        run: make helm-template
+
+      - name: Check chart version bumps
+        if: github.event_name == 'pull_request'
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./scripts/ci/detect-changed-charts.sh > /dev/null

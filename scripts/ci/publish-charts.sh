@@ -13,7 +13,7 @@
 #              e.g. ghcr.io/owner/repo/charts (required)
 #
 # Requires an authenticated `helm registry login` beforehand.
-# Runs inside .github/workflows/charts-publish.yml.
+# Runs inside .github/workflows/publish-ghcr.yml.
 
 set -euo pipefail
 

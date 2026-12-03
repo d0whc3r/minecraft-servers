@@ -10,7 +10,7 @@ System work and how to configure them. CI uses GoReleaser to package the standal
 
 ## Standalone CLI
 
-[mcservers.yml](../.github/workflows/mcservers.yml) tests the Go command and installer. Branch builds use [GoReleaser](../.goreleaser.yaml) to produce a snapshot and test that its Vanilla world survives a restart on a Linux runner. A version tag builds and uploads the Linux, macOS, and Windows binaries, the installer, the versioned profile catalog, and `SHA256SUMS` to a draft GitHub Release. CI publishes the draft after verifying the checksums and running the same Docker smoke test against that build. Stable versions become the latest release. The [standalone guide](STANDALONE.md) documents installation and the workspace layout.
+[release.yml](../.github/workflows/release.yml) automates releases with `release-please` and [GoReleaser](../.goreleaser.yaml). Merging a `release-please` PR (or pushing a `v*` tag directly) creates a draft GitHub Release, builds and uploads the Linux, macOS, and Windows binaries, the installer, the versioned profile catalog, and `SHA256SUMS`, verifies the checksums, runs the Docker Vanilla persistence smoke test, publishes the draft release, and deploys GitHub Pages. A manual `workflow_dispatch` run can also build and smoke-test a local snapshot without publishing. The [standalone guide](STANDALONE.md) documents installation and the workspace layout.
 
 ## Pipeline Configuration
 
@@ -53,35 +53,34 @@ script).
 
 ## GitHub Actions Workflows
 
-### 1. Code Quality (`code-quality.yml`)
+### 1. CI (`ci.yml`)
 
-**Purpose:** Fast code quality validation without Docker.
-
-**Triggers:** push to `master`, pull requests to `master`, manual dispatch.
-
-**What it does:**
-
-- Runs `pnpm run lint` for Oxfmt formatting and Oxlint checks
-- Fast execution (~1 minute)
-
-### 2. BATS Tests (`bats-tests.yml`)
-
-**Purpose:** Fast validation of scripts, modpack configs and compose files.
-Runs on every push/PR so regressions are caught before merge.
+**Purpose:** Fast validation on every push and pull request without starting Minecraft servers.
 
 **Triggers:** push to `master`, pull requests to `master`, manual dispatch.
 
 **What it does:**
 
-- Runs `tests/bats/config-validation.bats` (`US1-TC001`–`TC006`, `TC008`–`TC010`):
-  script syntax, config invariants (TYPE/MEMORY/VERSION/RCON_PORT/SERVER_NAME),
-  argument validation, server detection, compose rendering and `common.sh`
-  API checks
-- No Minecraft containers are started and no images are downloaded (the only
-  Docker usage renders the compose files with the CLI)
-- Single job, ~2 minutes
+- `validate`: runs `pnpm run lint` (Oxfmt + Oxlint), web panel type-check and unit tests, and the fast BATS suites (`tests/bats/config-validation.bats` and `tests/bats/mcservers-installer.bats`)
+- `go`: checks formatting, `go vet`, and `go test -race` for both the standalone Go CLI (`cmd/mcservers`) and the Go TUI (`apps/tui`)
+- `shellcheck`: validates all shell scripts with `shellcheck` and all GitHub Actions workflows with `actionlint`
+- `helm`: lints and renders Helm charts and checks Chart.yaml version bumps on pull requests
 
-### 3. E2E BATS Tests (`e2e-tests.yml`)
+### 2. Release (`release.yml`)
+
+**Purpose:** Automated versioning with `release-please` plus GoReleaser packaging, Docker smoke testing, GitHub Release publishing, and Pages redeployment.
+
+**Triggers:** push to `master`, `v*` tags, manual dispatch (optional snapshot build).
+
+### 3. Publish GHCR (`publish-ghcr.yml`)
+
+**Purpose:** Publishes the web panel Docker image (`ghcr.io/d0whc3r/minecraft-servers/panel`) and changed Helm charts (`oci://ghcr.io/d0whc3r/minecraft-servers/charts/*`) to GHCR on `master` pushes.
+
+### 4. Deploy GitHub Pages (`pages.yml`)
+
+**Purpose:** Builds and deploys the Astro catalog site to GitHub Pages on site/catalog changes, on published releases, via `workflow_call` from `release.yml`, or manually.
+
+### 5. E2E BATS Tests (`e2e-tests.yml`)
 
 **Purpose:** Full end-to-end validation: every modpack is started for real and
 must reach `Done!` in its logs.
@@ -181,13 +180,13 @@ workflow's `env` block **and** in `scripts/ci/create-test-env.sh`.
 
 ## Local Development vs CI
 
-| Aspect           | Local Development     | CI Pipeline                      |
-| ---------------- | --------------------- | -------------------------------- |
-| **Code quality** | `pnpm run lint`       | `code-quality.yml`               |
-| **Quick Tests**  | `pnpm run test:quick` | `bats-tests.yml` + pre-push hook |
-| **Full Tests**   | `pnpm run test:full`  | `e2e-tests.yml` (manual)         |
-| **Environment**  | Local `.env` file     | Workflow `env` block             |
-| **CF_API_KEY**   | Manual `.env` setup   | GitHub secret                    |
+| Aspect           | Local Development     | CI Pipeline              |
+| ---------------- | --------------------- | ------------------------ |
+| **Code quality** | `pnpm run lint`       | `ci.yml`                 |
+| **Quick Tests**  | `pnpm run test:quick` | `ci.yml` + pre-push hook |
+| **Full Tests**   | `pnpm run test:full`  | `e2e-tests.yml` (manual) |
+| **Environment**  | Local `.env` file     | Workflow `env` block     |
+| **CF_API_KEY**   | Manual `.env` setup   | GitHub secret            |
 
 ## Troubleshooting
 
@@ -226,7 +225,7 @@ Download these from the GitHub Actions run page under "Artifacts".
 The heavy part of testing is starting real servers (modpack downloads + boot
 time). To keep CI minutes low:
 
-- The fast suite (`bats-tests.yml`) gates every push/PR in ~2 minutes
+- The fast suite (`ci.yml`) gates every push/PR in ~1–2 minutes
 - The E2E suite is manual-only and chunks modpacks 2 per runner with
   `max-parallel: 2`
 - No cross-run caching of Docker images or server data: pulls are explicit

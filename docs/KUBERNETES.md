@@ -77,7 +77,7 @@ helm upgrade --install minecraft-panel charts/web-panel -n minecraft \
 ```
 
 > The image `ghcr.io/d0whc3r/minecraft-servers/panel` is published by the
-> **Docker Publish** workflow (`.github/workflows/docker-publish.yml`) on
+> **Publish GHCR** workflow (`.github/workflows/publish-ghcr.yml`) on
 > every push to `master` that touches the panel, charts or modpack catalog;
 > it can also be run manually from the Actions tab. GHCR creates the first
 > package as **private**: flip it to public (Packages → panel → Package
@@ -90,8 +90,7 @@ helm upgrade --install minecraft-panel charts/web-panel -n minecraft \
 
 ## Quick start (no repo clone)
 
-The charts are also published to GHCR as OCI artifacts by the **Charts
-Publish** workflow (`.github/workflows/charts-publish.yml`):
+The charts are also published to GHCR as OCI artifacts by the **Publish GHCR** workflow (`.github/workflows/publish-ghcr.yml`):
 
 ```
 oci://ghcr.io/d0whc3r/minecraft-servers/charts/mc-router

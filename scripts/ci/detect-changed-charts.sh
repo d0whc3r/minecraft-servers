@@ -17,7 +17,7 @@
 #   CHARTS         - chart folder names to consider (defaults to all charts/*/Chart.yaml)
 #   GITHUB_OUTPUT  - GitHub Actions step output file (stdout when unset)
 #
-# Runs inside .github/workflows/charts-publish.yml and .github/workflows/code-quality.yml.
+# Runs inside .github/workflows/publish-ghcr.yml and .github/workflows/ci.yml.
 
 set -eu
 

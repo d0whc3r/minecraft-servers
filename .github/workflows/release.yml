@@ -1,0 +1,148 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: 'Build and smoke-test a local GoReleaser snapshot (without publishing)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GORELEASER_VERSION: v2.20.3
+
+jobs:
+  release-please:
+    name: Release Please
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Build, verify, and publish release
+    needs: release-please
+    if: always() && (needs.release-please.outputs.release_created == 'true' || (github.event_name == 'push' && github.ref_type == 'tag'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.release-please.outputs.tag_name || github.ref_name }}
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Check that the release is unpublished
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null) && [[ "$draft" != true ]]; then
+            printf 'Release %s is already published\n' "$RELEASE_TAG" >&2
+            exit 1
+          fi
+
+      - name: Upload GoReleaser assets to draft release
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Test release assets and Vanilla persistence
+        run: |
+          assets="$RUNNER_TEMP/mcservers-release"
+          scripts/ci/verify-mcservers-release.sh "$RELEASE_TAG" "$assets"
+          binary="$assets/mcservers-linux-amd64"
+          test "$("$binary" version)" = "$RELEASE_TAG"
+          scripts/ci/smoke-mcservers.sh "$binary"
+
+      - name: Publish the verified draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$RELEASE_TAG" --draft=false --latest
+          fi
+
+  deploy-pages:
+    name: Deploy GitHub Pages for new release
+    needs: publish
+    if: success()
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+
+  snapshot:
+    name: Verify GoReleaser snapshot with Docker
+    if: github.event_name == 'workflow_dispatch' && inputs.snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build a release snapshot
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --snapshot --clean
+
+      - name: Test release assets and Vanilla persistence
+        run: |
+          assets="$RUNNER_TEMP/mcservers-release"
+          scripts/ci/verify-mcservers-release.sh v0.0.0-ci "$assets"
+          binary="$assets/mcservers-linux-amd64"
+          test "$("$binary" version)" = v0.0.0-ci
+          scripts/ci/smoke-mcservers.sh "$binary"
+
+      - name: Upload snapshot artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: mcservers-release
+          path: ${{ runner.temp }}/mcservers-release
+          if-no-files-found: error
