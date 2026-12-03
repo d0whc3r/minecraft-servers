@@ -1,0 +1,43 @@
+version: 2
+project_name: mcservers
+dist: dist/mcservers
+
+before:
+  hooks:
+    - mkdir -p dist/mcservers-assets
+    - go run ./cmd/catalog-export v{{ .Version }} dist/mcservers-assets/mcservers-catalog.json
+    - >-
+      sh -c 'printf "%s\n" "$1" > dist/mcservers-assets/mcservers-version.txt' sh v{{ .Version }}
+
+builds:
+  - main: ./cmd/mcservers
+    binary: mcservers
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -X main.version=v{{ .Version }}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - formats: [binary]
+    name_template: 'mcservers-{{ .Os }}-{{ .Arch }}'
+
+snapshot:
+  version_template: 0.0.0-ci
+
+checksum:
+  name_template: SHA256SUMS
+  extra_files: &release-assets
+    - glob: scripts/install-mcservers.sh
+    - glob: dist/mcservers-assets/mcservers-catalog.json
+    - glob: dist/mcservers-assets/mcservers-version.txt
+
+release:
+  draft: true
+  prerelease: auto
+  use_existing_draft: true
+  replace_existing_artifacts: true
+  extra_files: *release-assets

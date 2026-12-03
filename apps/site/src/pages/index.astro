@@ -10,7 +10,7 @@ if (releaseTag && !/^v\d+\.\d+\.\d+$/.test(releaseTag)) {
 }
 const releaseUrl = releaseTag ? `${repoUrl}/releases/tag/${releaseTag}` : undefined;
 const installer = releaseTag
-  ? `curl -fsSLo install-mcservers.sh ${repoUrl}/releases/download/${releaseTag}/install-mcservers.sh && sh install-mcservers.sh --version ${releaseTag}`
+  ? `curl -fsSL ${repoUrl}/releases/latest/download/install-mcservers.sh | sh`
   : undefined;
 const standaloneGuide = `${repoUrl}/blob/master/docs/STANDALONE.md`;
 

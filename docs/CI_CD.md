@@ -1,7 +1,7 @@
 # CI/CD Pipeline Configuration
 
 This document explains how the CI/CD pipelines for the Minecraft Multi-Server
-System work and how to configure them. The standalone CLI runs its tests and a Docker smoke check in CI, then publishes release assets on a version tag.
+System work and how to configure them. CI uses GoReleaser to package the standalone CLI and validates the package with a Docker smoke test. Version tags produce GitHub Releases.
 
 - [Standalone CLI](#standalone-cli)
 - [Pipeline configuration](#pipeline-configuration)
@@ -10,7 +10,7 @@ System work and how to configure them. The standalone CLI runs its tests and a D
 
 ## Standalone CLI
 
-[mcservers.yml](../.github/workflows/mcservers.yml) tests the Go command and installer, and boots a Vanilla server on a Linux runner to verify its world survives a restart. A stable version tag assembles the Linux, macOS, and Windows binaries, the installer, the versioned profile catalog, and `SHA256SUMS` for GitHub Releases. The [standalone guide](STANDALONE.md) describes the user-facing install and workspace layout.
+[mcservers.yml](../.github/workflows/mcservers.yml) tests the Go command and installer. Branch builds use [GoReleaser](../.goreleaser.yaml) to produce a snapshot and test that its Vanilla world survives a restart on a Linux runner. A version tag builds and uploads the Linux, macOS, and Windows binaries, the installer, the versioned profile catalog, and `SHA256SUMS` to a draft GitHub Release. CI publishes the draft after verifying the checksums and running the same Docker smoke test against that build. Stable versions become the latest release. The [standalone guide](STANDALONE.md) documents installation and the workspace layout.
 
 ## Pipeline Configuration
 

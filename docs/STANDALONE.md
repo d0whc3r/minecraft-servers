@@ -5,6 +5,8 @@
 ## Contents
 
 - [Install](#install)
+  - [Install with curl](#install-with-curl)
+  - [Download the executable](#download-the-executable)
 - [Start a server](#start-a-server)
 - [Use custom profiles and mods](#use-custom-profiles-and-mods)
 - [Manage servers and updates](#manage-servers-and-updates)
@@ -14,14 +16,52 @@
 
 You need Docker Engine 28 or newer with Docker Compose v2 on Linux. On macOS and Windows, use Docker Desktop with Engine 28 or newer in Linux container mode. The executable starts Minecraft inside Docker. Engine 28 protects the default localhost bind from access by other hosts on the same local network. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
 
-- **Linux and macOS:** Open the [download section on the project site](https://d0whc3r.github.io/minecraft-servers/#install) for the `curl` installer command for a published release. The installer verifies the executable against the release's `SHA256SUMS`, installs it in `~/.local/bin` by default, and reports the PATH setting if needed. For a manual install, download the executable for your platform, compare its SHA-256 with `SHA256SUMS`, rename it to `mcservers`, and make it executable with `chmod +x mcservers`.
-- **Windows:** Download `mcservers-windows-amd64.exe` for x64 or `mcservers-windows-arm64.exe` for ARM64 from [GitHub Releases](https://github.com/d0whc3r/minecraft-servers/releases). Compare the output of `Get-FileHash .\mcservers-windows-amd64.exe -Algorithm SHA256` with `SHA256SUMS`, substituting your actual filename. Rename it to `mcservers.exe`, then run `.\mcservers.exe` from that directory in PowerShell or add its directory to PATH.
+Both download methods use the [latest stable GitHub Release](https://github.com/d0whc3r/minecraft-servers/releases/latest). The downloads become available when the first stable release is published.
 
-Check the installation with `mcservers version` and `mcservers doctor`.
+### Install with curl
+
+On Linux or macOS, pipe the installer from GitHub Releases into `sh`. It selects the executable for your platform, checks its SHA-256 against the release's `SHA256SUMS`, and installs it to `~/.local/bin`.
+
+```sh
+curl -fsSL https://github.com/d0whc3r/minecraft-servers/releases/latest/download/install-mcservers.sh | sh
+```
+
+Run `~/.local/bin/mcservers version` and `~/.local/bin/mcservers doctor` to check the installation. Add `~/.local/bin` to your `PATH` to use `mcservers` from any directory.
+
+### Download the executable
+
+Open the release's **Assets** and download `SHA256SUMS` and the executable for your system.
+
+| System  | x64 (Intel or AMD)            | ARM64                                    |
+| ------- | ----------------------------- | ---------------------------------------- |
+| Linux   | `mcservers-linux-amd64`       | `mcservers-linux-arm64`                  |
+| macOS   | `mcservers-darwin-amd64`      | `mcservers-darwin-arm64` (Apple Silicon) |
+| Windows | `mcservers-windows-amd64.exe` | `mcservers-windows-arm64.exe`            |
+
+From the download directory, compute the file's hash and compare the entire value against the row for that filename in `SHA256SUMS`. Use your downloaded filename in the command.
+
+- **Linux:** `sha256sum mcservers-linux-amd64`
+- **macOS:** `shasum -a 256 mcservers-darwin-arm64`
+- **Windows PowerShell:** `Get-FileHash .\mcservers-windows-amd64.exe -Algorithm SHA256`
+
+If the checksum matches, rename the file to `mcservers` on Linux/macOS or `mcservers.exe` on Windows. Run the appropriate commands from that directory.
+
+```sh
+chmod +x mcservers
+./mcservers version
+./mcservers doctor
+```
+
+```powershell
+.\mcservers.exe version
+.\mcservers.exe doctor
+```
+
+To use `mcservers` by name from any directory, move it to a directory on your `PATH` or add its directory to `PATH`.
 
 ## Start a server
 
-Read the [Minecraft EULA](https://aka.ms/MinecraftEULA) before passing `--accept-eula`. Commands below use the default workspace `~/minecraft-servers`. For a different location, put `--dir PATH` before the command each time.
+Read the [Minecraft EULA](https://aka.ms/MinecraftEULA) before passing `--accept-eula`. Commands below use the default workspace `~/minecraft-servers`. For a different location, put `--dir PATH` before the subcommand. If the executable is in your current directory and outside `PATH`, use `./mcservers` on Linux or macOS and `.\mcservers.exe` in PowerShell.
 
 ```sh
 mcservers init --accept-eula
@@ -51,4 +91,4 @@ The [repository quick start](QUICKSTART.md) covers the Bash scripts, terminal da
 
 ## Build and release
 
-From the repository root, build with `go build -o /your/path/mcservers ./cmd/mcservers` and the Go toolchain declared in `go.mod`. The root Go module embeds the same Compose templates and `config/modpacks/*.env` files used by the repository. The CLI release workflow cross-compiles the executable, exports the official catalog with its release revision, and uploads the assets and checksums to GitHub Releases. CI also runs a Vanilla server from a clean workspace and checks that its data survives a restart.
+From the repository root, build with `go build -o /your/path/mcservers ./cmd/mcservers` and the Go toolchain declared in `go.mod`. The root Go module embeds the same Compose templates and `config/modpacks/*.env` files used by the repository. The [CLI release workflow](CI_CD.md#standalone-cli) uses GoReleaser to build and upload release assets to GitHub. It publishes only after verifying the checksums and running the Vanilla persistence test. To build a local preview with GoReleaser, run `goreleaser release --snapshot --clean` from the repository root. The snapshot stays local under `dist/`.

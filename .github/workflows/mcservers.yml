@@ -6,6 +6,7 @@ on:
     paths: &mcservers-paths
       - '.github/workflows/mcservers.yml'
       - '.github/actions/setup-deps/**'
+      - '.goreleaser.yaml'
       - 'assets.go'
       - 'cmd/**'
       - 'config/modpacks/**'
@@ -13,7 +14,7 @@ on:
       - 'docker-compose.router.yml'
       - 'go.mod'
       - 'internal/**'
-      - 'scripts/ci/build-mcservers-release.sh'
+      - 'scripts/ci/verify-mcservers-release.sh'
       - 'scripts/ci/smoke-mcservers.sh'
       - 'scripts/install-mcservers.sh'
       - 'tests/bats/mcservers-installer.bats'
@@ -30,9 +31,12 @@ concurrency:
   group: mcservers-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
+env:
+  GORELEASER_VERSION: v2.20.3
+
 jobs:
-  package:
-    name: Test and package CLI
+  test:
+    name: Test CLI and installer
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -54,75 +58,81 @@ jobs:
           go test -race ./...
           pnpm exec bats tests/bats/mcservers-installer.bats
 
-      - name: Build and verify release assets
+  snapshot:
+    name: Verify the GoReleaser snapshot with Docker
+    needs: test
+    if: github.event_name != 'push' || github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build a release snapshot
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --snapshot --clean
+      - name: Test release assets and Vanilla persistence
         run: |
-          tag=v0.0.0-ci
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            tag=$GITHUB_REF_NAME
-          fi
-          scripts/ci/build-mcservers-release.sh "$tag" "$RUNNER_TEMP/mcservers-release"
-          cd "$RUNNER_TEMP/mcservers-release"
-          sha256sum --check SHA256SUMS
-          test "$(./mcservers-linux-amd64 version)" = "$tag"
-          test "$(cat mcservers-version.txt)" = "$tag"
-
+          assets="$RUNNER_TEMP/mcservers-release"
+          scripts/ci/verify-mcservers-release.sh v0.0.0-ci "$assets"
+          binary="$assets/mcservers-linux-amd64"
+          test "$("$binary" version)" = v0.0.0-ci
+          scripts/ci/smoke-mcservers.sh "$binary"
       - uses: actions/upload-artifact@v7
         with:
           name: mcservers-release
           path: ${{ runner.temp }}/mcservers-release
           if-no-files-found: error
 
-  docker-smoke:
-    name: Run a standalone Vanilla server
-    needs: package
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: mcservers-release
-          path: ${{ runner.temp }}/mcservers-release
-
-      - name: Test health, routing, and world persistence
-        run: |
-          binary="$RUNNER_TEMP/mcservers-release/mcservers-linux-amd64"
-          chmod +x "$binary"
-          scripts/ci/smoke-mcservers.sh "$binary"
-
   publish:
     name: Publish executable and catalog
-    needs: [package, docker-smoke]
+    needs: test
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 18
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@v7
         with:
-          name: mcservers-release
-          path: release
-
-      - name: Verify the downloaded assets
-        working-directory: release
-        run: sha256sum --check SHA256SUMS
-
-      - name: Upload to a draft before publishing
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Check that the release is unpublished
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+        run: |
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft) && [[ "$draft" != true ]]; then
+            printf 'Release %s is already published\n' "$GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+      - name: Upload the GoReleaser assets to a draft
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Test release assets and Vanilla persistence
+        run: |
+          assets="$RUNNER_TEMP/mcservers-release"
+          scripts/ci/verify-mcservers-release.sh "$GITHUB_REF_NAME" "$assets"
+          binary="$assets/mcservers-linux-amd64"
+          test "$("$binary" version)" = "$GITHUB_REF_NAME"
+          scripts/ci/smoke-mcservers.sh "$binary"
+      - name: Publish the verified draft
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           tag=$GITHUB_REF_NAME
-          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
-            if [[ "$draft" != true ]]; then
-              printf 'Release %s is already published\n' "$tag" >&2
-              exit 1
-            fi
-            gh release upload "$tag" --clobber release/*
-          else
-            gh release create "$tag" --verify-tag --draft --generate-notes --title "mcservers $tag" release/*
-          fi
           if [[ "$tag" == *-* ]]; then
             gh release edit "$tag" --draft=false --prerelease --latest=false
           else

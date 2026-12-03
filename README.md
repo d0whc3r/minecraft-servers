@@ -6,7 +6,7 @@ machine with Docker. One shared `docker-compose.yml` template, one small
 monitor everything. Manage it from the terminal (CLI or TUI) or from a
 browser (web panel).
 
-Start with the [standalone `mcservers` executable](docs/STANDALONE.md) on Linux, macOS, or Windows. It runs Minecraft through Docker Compose and includes the official catalog.
+Install `mcservers` with [curl on Linux or macOS](docs/STANDALONE.md#install-with-curl) or [download the executable for Linux, macOS, or Windows](docs/STANDALONE.md#download-the-executable). It runs Minecraft through Docker Compose and includes the official catalog.
 
 [Browse the Minecraft server catalog](https://d0whc3r.github.io/minecraft-servers/).
 

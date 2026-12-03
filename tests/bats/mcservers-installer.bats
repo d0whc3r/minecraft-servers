@@ -20,6 +20,7 @@ EOF
   cat > "$BATS_TEST_TMPDIR/bin/curl" <<'EOF'
 #!/bin/sh
 set -eu
+output=
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --output) output=$2; shift 2 ;;
@@ -28,7 +29,11 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 printf '%s\n' "$url" >> "$REQUESTS"
-command cp -f "$FIXTURES/${url##*/}" "$output"
+if [ -n "$output" ]; then
+  command cp -f "$FIXTURES/${url##*/}" "$output"
+else
+  cat "$FIXTURES/${url##*/}"
+fi
 EOF
   chmod 0755 "$BATS_TEST_TMPDIR/bin/uname" "$BATS_TEST_TMPDIR/bin/curl"
   printf 'v1.2.3\n' > "$FIXTURES/mcservers-version.txt"
@@ -45,15 +50,20 @@ write_asset() {
   printf '%s  %s\n' "${hash%% *}" "$asset" > "$FIXTURES/SHA256SUMS"
 }
 
-@test "latest resolves once before requesting both assets at the resolved tag" {
+@test "curl streams the installer to sh and pins the assets to the resolved tag" {
   write_asset mcservers-linux-amd64
-  run sh "$installer" --bin-dir "$bin_dir"
+  command cp -f "$installer" "$FIXTURES/install-mcservers.sh"
+  run bash -o pipefail -c '
+    curl -fsSL https://github.com/d0whc3r/minecraft-servers/releases/latest/download/install-mcservers.sh |
+      sh -s -- --bin-dir "$1"
+  ' bash "$bin_dir"
   [ "$status" -eq 0 ]
   [ -x "$bin_dir/mcservers" ]
+  grep -q '/latest/download/install-mcservers.sh$' "$REQUESTS"
   grep -q '/latest/download/mcservers-version.txt$' "$REQUESTS"
   grep -q '/download/v1.2.3/SHA256SUMS$' "$REQUESTS"
   grep -q '/download/v1.2.3/mcservers-linux-amd64$' "$REQUESTS"
-  [ "$(wc -l < "$REQUESTS")" -eq 3 ]
+  [ "$(wc -l < "$REQUESTS")" -eq 4 ]
   run "$bin_dir/mcservers"
   [ "$output" = 'test binary ready' ]
 }
