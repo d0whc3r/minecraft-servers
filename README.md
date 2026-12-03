@@ -1,19 +1,13 @@
 # Minecraft Multi-Server System
 
-Run multiple Minecraft servers — each with a different modpack — on a single
-machine with Docker. One shared `docker-compose.yml` template, one small
-`.env` file per server, and a set of scripts to start, stop, back up, and
-monitor everything. Manage it from the terminal (CLI or TUI) or from a
-browser (web panel).
-
-Install `mcservers` with [curl on Linux or macOS](docs/STANDALONE.md#install-with-curl) or [download the executable for Linux, macOS, or Windows](docs/STANDALONE.md#download-the-executable). It runs Minecraft through Docker Compose and includes the official catalog.
+Run multiple Minecraft Java servers — each with a different modpack — on a single machine with Docker. Install the standalone `mcservers` CLI with `curl` on Linux or macOS, or download the executable directly on Windows, then start any server from the built-in official catalog.
 
 [Browse the Minecraft server catalog](https://d0whc3r.github.io/minecraft-servers/).
 
-- [Features](#features)
-- [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Managing your servers](#managing-your-servers)
+- [Requirements](#requirements)
+- [Features](#features)
 - [Connecting players](#connecting-players)
 - [Modpacks](#modpacks)
 - [Where is my data?](#where-is-my-data)
@@ -23,112 +17,101 @@ Install `mcservers` with [curl on Linux or macOS](docs/STANDALONE.md#install-wit
 - [Acknowledgments](#acknowledgments)
 - [License](#license)
 
-## Features
-
-- 🚀 **Multi-server**: 49 pre-configured server profiles (add as many as you want)
-- 🧩 **One template, many servers**: a single `docker-compose.yml` instantiated per server — no compose edits to add servers
-- 🌐 **One entry point**: [mc-router](docs/ROUTER.md) fronts every server and routes by hostname — a single port for all of them, no per-server ports
-- 🖥️ **Three ways to manage**: bash scripts, a [terminal dashboard](docs/TUI.md), and a [web panel](apps/web/README.md) with live logs and RCON console
-- ☸️ **Kubernetes**: the same stack as Helm charts — the [web panel](docs/KUBERNETES.md) starts/stops servers as `mc-<server>` releases, mc-router discovers them in-cluster
-- 💾 **Backups**: atomic backups with SHA256 verification and rolling retention
-- 🏥 **Monitoring**: Docker health checks plus scripts for health reports and auto-restart
-- 🎮 **CurseForge & Modrinth**: modpacks auto-download on first start (CurseForge needs an API key)
-
-## Requirements
-
-- **Docker Engine** 20.10+ and **Docker Compose** v2+ ([install guide](https://docs.docker.com/compose/install/))
-- **Linux** (Ubuntu 20.04+, Debian 11+, or compatible) with Bash 4.0+
-- **RAM**: add up the memory of the servers you want running simultaneously ([per-modpack memory table](docs/MODPACKS.md#catalog))
-- **Disk**: 50GB+ recommended (worlds + backups)
-- **CurseForge API key**: only needed for CurseForge modpacks (free at [console.curseforge.com](https://console.curseforge.com/))
-
 ## Quick Start
 
-For a fresh install with a single executable, follow the [standalone guide](docs/STANDALONE.md). The steps below use a repository clone and include the Bash scripts and web panel.
+You need Docker Engine 28+ with Docker Compose v2 on Linux, or Docker Desktop with Engine 28+ in Linux container mode on macOS and Windows.
 
-```bash
-# 1. Clone and configure
-git clone https://github.com/d0whc3r/minecraft-servers.git
-cd minecraft-servers
-cp .env.example .env # shared settings (EULA, RCON password, CF_API_KEY...)
-nano .env            # set CF_API_KEY, RCON_PASSWORD and MC_ROUTER_DOMAIN
-# (no domain? use your IP: MC_ROUTER_DOMAIN=192.168.1.10.nip.io)
+### 1. Install `mcservers`
 
-# 2. Start a server (vanilla is light and fast — good first test; it also
-#    starts mc-router, the shared entry point)
-./scripts/start-server.sh vanilla
+On **Linux or macOS**, install from the [latest stable GitHub Release](https://github.com/d0whc3r/minecraft-servers/releases/latest) with `curl`. The installer selects the binary for your platform, verifies its SHA-256 checksum against `SHA256SUMS`, and installs it to `~/.local/bin`:
 
-# 3. Watch it start (~2 minutes; look for "Done! For help, type 'help'")
-docker logs -f mc-vanilla
-
-# 4. Connect from Minecraft Java Edition
-#    Address: vanilla.192.168.1.10.nip.io  (your MC_ROUTER_DOMAIN)
+```sh
+curl -fsSL https://github.com/d0whc3r/minecraft-servers/releases/latest/download/install-mcservers.sh | sh
 ```
 
-Accepting `EULA=TRUE` in `.env` means you accept the [Minecraft EULA](https://www.minecraft.net/en-us/eula).
+Add `~/.local/bin` to your `PATH` to run `mcservers` from any directory (or invoke `~/.local/bin/mcservers` directly), then verify the installation and Docker setup:
+
+```sh
+mcservers version
+mcservers doctor
+```
+
+On **Windows** (or for manual installation on Linux/macOS), download `mcservers-windows-amd64.exe` (or `mcservers-windows-arm64.exe`) and `SHA256SUMS` from the [latest GitHub Release](https://github.com/d0whc3r/minecraft-servers/releases/latest), verify the checksum, rename the file to `mcservers.exe`, and add its directory to your `PATH`. Full step-by-step instructions are in [Download the executable](docs/STANDALONE.md#download-the-executable).
+
+### 2. Initialize, create, and start a server
+
+Read the [Minecraft EULA](https://aka.ms/MinecraftEULA) before passing `--accept-eula`. Commands use the default workspace `~/minecraft-servers` (pass `--dir PATH` before the subcommand to use another directory):
+
+```sh
+mcservers init --accept-eula
+mcservers catalog list
+mcservers create vanilla official:vanilla
+mcservers start vanilla
+mcservers logs vanilla
+```
+
+### 3. Connect from Minecraft Java Edition
+
+Wait for `Done` in the logs (press Ctrl+C to exit the log viewer), then connect using the address printed by `mcservers start`. By default, the first server is reachable from the Docker host at `127.0.0.1:25565`.
+
+For custom profiles, CurseForge API keys, and LAN or multi-server routing, see the full [Standalone CLI guide](docs/STANDALONE.md).
 
 ## Managing Your Servers
 
-Pick whichever interface you like — they all drive the same scripts.
+Manage your workspace with `mcservers`:
 
-**CLI** (the reference; every command):
-
-```bash
-./scripts/list-servers.sh                  # status of all servers
-./scripts/start-server.sh <name>           # start one
-./scripts/stop-server.sh <name>            # stop one
-./scripts/restart-server.sh <name>         # restart one
-./scripts/backup.sh <name>                 # back up a world
-./scripts/health-check.sh --all            # health report
-./scripts/add-modpack.sh <name>            # add a new server
+```sh
+mcservers catalog list                 # list official and local profiles
+mcservers catalog sync                 # download and verify the latest official catalog
+mcservers create <name> official:<id>  # create a server from an official profile
+mcservers start <name>                 # start a server and show its connection address
+mcservers stop <name>                  # stop a server
+mcservers restart <name>               # restart a server
+mcservers status <name>                # show Compose state
+mcservers logs <name>                  # follow server logs
 ```
 
-**Web panel** (browser dashboard + admin): status of every server, start/stop,
-backups, live logs and an RCON console.
+For advanced repository-based setups — including Bash scripts, the [web panel](apps/web/README.md), and the [terminal UI](docs/TUI.md) — see [docs/QUICKSTART.md](docs/QUICKSTART.md). For Helm-based deployments, see [docs/KUBERNETES.md](docs/KUBERNETES.md).
 
-```bash
-pnpm run panel:start # builds and starts it on http://localhost:3777
-```
+## Requirements
 
-The first boot generates an admin password (printed once by
-`docker compose logs panel`); set your own in `apps/web/.env` beforehand if
-you prefer. Full guide: [apps/web/README.md](apps/web/README.md).
+- **Docker**: Docker Engine 28+ with Docker Compose v2 on Linux, or Docker Desktop with Engine 28+ in Linux container mode on macOS and Windows ([install guide](https://docs.docker.com/compose/install/))
+- **RAM**: add up the memory of the servers you want running simultaneously ([per-modpack memory table](docs/MODPACKS.md#catalog))
+- **Disk**: 50GB+ recommended (worlds + backups)
+- **CurseForge API key**: only needed for CurseForge modpacks (free at [console.curseforge.com](https://console.curseforge.com/)); add `CF_API_KEY` to `.mcservers/shared.env` in your workspace
 
-**Terminal UI** (full-screen dashboard): same actions with keyboard shortcuts.
+## Features
 
-```bash
-pnpm tui
-```
-
-Keys and details: [docs/TUI.md](docs/TUI.md).
+- 🚀 **Multi-server**: 49 pre-configured server profiles included in the `mcservers` catalog (add as many custom profiles as you want)
+- 📦 **Single executable**: install `mcservers` with one `curl | sh` command on Linux/macOS or download the binary on Windows — includes the official catalog and Docker Compose templates
+- 🌐 **One entry point**: [mc-router](docs/ROUTER.md) fronts every server and routes by hostname — a single port for all of them, no per-server ports
+- 🖥️ **Flexible management**: standalone Go CLI (`mcservers`), plus optional Bash scripts, [terminal dashboard](docs/TUI.md), and [web panel](apps/web/README.md) with live logs and RCON console
+- ☸️ **Kubernetes**: the same stack as Helm charts — the [web panel](docs/KUBERNETES.md) starts/stops servers as `mc-<server>` releases, mc-router discovers them in-cluster
+- 💾 **Backups & monitoring**: atomic backups with SHA256 verification, Docker health checks, and auto-restart scripts in the repository stack
+- 🎮 **CurseForge & Modrinth**: modpacks auto-download on first start (CurseForge needs an API key)
 
 ## Connecting Players
 
-All servers sit behind **mc-router**: players connect once to `MC_ROUTER_PORT`
-(default `25565`) and the hostname picks the server — `<server>.<MC_ROUTER_DOMAIN>`.
-There are no published game ports and no direct `IP:port` access.
+The first server started with `mcservers` is reachable from the Docker host at `127.0.0.1:25565`. Additional servers share **mc-router** on one port (default `25565`) and route by hostname (`<name>.<routeDomain>`). Configure `routeDomain`, `bindAddress`, and `port` in `.mcservers/workspace.json` (see [docs/STANDALONE.md](docs/STANDALONE.md#manage-servers-and-updates)).
 
-No domain of your own? Use **[nip.io](https://nip.io)** — set
-`MC_ROUTER_DOMAIN=192.168.1.10.nip.io` (your host's IP) in `.env` and everyone
-connects to `vanilla.192.168.1.10.nip.io` with zero DNS/hosts setup. Details:
-[docs/ROUTER.md](docs/ROUTER.md).
+No domain of your own? Use **[nip.io](https://nip.io)** (for example `192.168.1.10.nip.io`) so players can connect to `vanilla.192.168.1.10.nip.io` with zero DNS setup. Details: [docs/ROUTER.md](docs/ROUTER.md).
 
 ## Modpacks
 
-The catalog covers everything from Paper and Cobblemon to All the Mods and GregTech. Check the pack's installation notes, then run `./scripts/start-server.sh <name>`.
+The catalog covers everything from Vanilla, Paper, and Cobblemon to All the Mods and GregTech. Check the pack's notes, then create and start it with `mcservers create <name> official:<id>` and `mcservers start <name>`.
 
-The full catalog with versions and memory per server:
-[docs/MODPACKS.md](docs/MODPACKS.md). Per-modpack guides live in
-[docs/modpacks/](docs/modpacks/), and any other modpack can be added with
-`./scripts/add-modpack.sh` ([guide](docs/ADDING_MODPACKS.md)).
+The full catalog with versions and memory per server is in [docs/MODPACKS.md](docs/MODPACKS.md). Per-modpack guides live in [docs/modpacks/](docs/modpacks/), and custom profiles can be added under `profiles/` in your workspace ([standalone guide](docs/STANDALONE.md#use-custom-profiles-and-mods)) or via [docs/ADDING_MODPACKS.md](docs/ADDING_MODPACKS.md).
 
 ## Where Is My Data?
 
+By default, `mcservers` stores everything in `~/minecraft-servers` (override with `--dir PATH`):
+
 ```
-servers/<name>/data/     worlds, server.properties, logs
-servers/<name>/mods/     extra mods you add manually
-backups/<name>/          backup archives (last 3 kept)
-config/modpacks/<name>.env   server configuration
+~/minecraft-servers/
+  servers/<name>/data/    worlds, server.properties, logs
+  servers/<name>/mods/    extra mods you add manually
+  profiles/               custom local .env profiles (local:<id>)
+  .mcservers/             workspace.json and shared.env (CF_API_KEY)
 ```
 
 ## Documentation
@@ -136,7 +119,7 @@ config/modpacks/<name>.env   server configuration
 | Doc                                                    | Contents                                          |
 | ------------------------------------------------------ | ------------------------------------------------- |
 | [Standalone CLI](docs/STANDALONE.md)                   | Install the executable and manage Docker servers  |
-| [Quick Start](docs/QUICKSTART.md)                      | Detailed setup, first steps, daily operations     |
+| [Quick Start](docs/QUICKSTART.md)                      | Repository setup, Bash scripts, daily operations  |
 | [Modpack Catalog](docs/MODPACKS.md)                    | Server versions and memory                        |
 | [Web Panel](apps/web/README.md)                        | Browser dashboard + admin panel (Astro/React)     |
 | [Terminal UI](docs/TUI.md)                             | Keyboard-driven dashboard (mc-tui)                |
