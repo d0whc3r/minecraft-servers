@@ -36,7 +36,7 @@ diagnose_server() {
   echo -e "${YELLOW}=== Analyzing: $server_name ===${NC}"
 
   # Check if container exists
-  if ! docker ps -a --filter "name=${container_name}" --format "{{.Names}}" | grep -q "^${container_name}$"; then
+  if ! grep -q "^${container_name}$" < <(docker ps -a --filter "name=${container_name}" --format "{{.Names}}"); then
     echo -e "${RED}✗ Container not found${NC}"
     echo "  Try starting: ./scripts/start-server.sh $server_name"
     echo ""
@@ -74,27 +74,27 @@ diagnose_server() {
   local logs
   logs=$(docker logs "$container_name" 2>&1)
 
-  if echo "$logs" | grep -q -i "OutOfMemoryError"; then
+  if grep -q -i "OutOfMemoryError" <<< "$logs"; then
     echo -e "  ${RED}⚠️  Out of Memory Error detected${NC}"
     echo "     Solution: Increase MEMORY in config file"
   fi
 
-  if echo "$logs" | grep -q -i "ClassNotFoundException\|NoClassDefFoundError"; then
+  if grep -q -i "ClassNotFoundException\|NoClassDefFoundError" <<< "$logs"; then
     echo -e "  ${RED}⚠️  Missing class/dependency error${NC}"
     echo "     Solution: Check mod compatibility or Java version"
   fi
 
-  if echo "$logs" | grep -q -i "Mixin.*client"; then
+  if grep -q -i "Mixin.*client" <<< "$logs"; then
     echo -e "  ${RED}⚠️  Client-side mixin error${NC}"
     echo "     Solution: This may be a client-only modpack"
   fi
 
-  if echo "$logs" | grep -q -i "Failed to download\|Connection refused\|Could not resolve"; then
+  if grep -q -i "Failed to download\|Connection refused\|Could not resolve" <<< "$logs"; then
     echo -e "  ${RED}⚠️  Network/download error${NC}"
     echo "     Solution: Check internet connection or mod source availability"
   fi
 
-  if echo "$logs" | grep -q "Done (.*s)! For help"; then
+  if grep -q "Done (.*s)! For help" <<< "$logs"; then
     echo -e "  ${GREEN}✓ Server started successfully${NC}"
   fi
 

@@ -162,7 +162,8 @@ trap 'rm -f "$ENV_TMP" "$PANEL_VALUES"' EXIT
 if [ "$WILL_WRITE_SECRET" != "1" ]; then
   success "Shared Secret '${SHARED_ENV_SECRET}' already exists — keeping it (FORCE_SHARED_ENV=1 to overwrite)"
   # The summary must tell the truth: show the domain stored in the Secret.
-  EFFECTIVE_DOMAIN="$(kubectl get secret "$SHARED_ENV_SECRET" -n "$NAMESPACE" -o json | jq -r '.data.".env" // empty' 2> /dev/null | base64 -d 2> /dev/null | grep -m1 '^MC_ROUTER_DOMAIN=' | cut -d= -f2- || true)"
+  EXISTING_ENV="$(kubectl get secret "$SHARED_ENV_SECRET" -n "$NAMESPACE" -o json | jq -r '.data.".env" // empty' 2> /dev/null | base64 -d 2> /dev/null || true)"
+  EFFECTIVE_DOMAIN="$(grep -m1 '^MC_ROUTER_DOMAIN=' <<< "$EXISTING_ENV" | cut -d= -f2- || true)"
   EFFECTIVE_DOMAIN="${EFFECTIVE_DOMAIN:-$MC_ROUTER_DOMAIN}"
 else
   # --env-file first: the core keys below only apply when not already present

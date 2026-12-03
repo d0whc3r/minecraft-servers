@@ -162,12 +162,12 @@ check_server_logs() {
   logs=$(docker logs --tail 50 "$container_name" 2> /dev/null)
 
   # Check for error patterns
-  if echo "$logs" | grep -qi "error\|exception\|failed\|crash"; then
+  if grep -qi "error\|exception\|failed\|crash" <<< "$logs"; then
     return 1
   fi
 
   # Check for successful startup indicators
-  if echo "$logs" | grep -q "Done.*For help"; then
+  if grep -q "Done.*For help" <<< "$logs"; then
     return 0
   fi
 
