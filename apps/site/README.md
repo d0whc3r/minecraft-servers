@@ -12,7 +12,7 @@ From the repository root, run `pnpm run site:build` and `pnpm run site:preview`.
 
 ## Show the standalone installer
 
-The homepage links to the standalone CLI guide in every build. The Pages workflow sets `MCSERVERS_RELEASE_TAG` when GitHub has a published stable release with the installer, its checksum file, and the version marker. Builds with that tag show the release download and a `curl | sh` command for the latest stable release. Pages rebuilds after a successful tagged release workflow. The Pages workflow can also be run manually.
+The homepage shows the `curl | sh` installer, Windows direct download instructions, and `mcservers` quick-start steps in every build. The Pages workflow sets `MCSERVERS_RELEASE_TAG` when GitHub has a published stable release with the installer, its checksum file, and the version marker so the download button points directly to that version tag. `release.yml` calls the Pages workflow automatically after publishing a release, and it can also be run manually.
 
 ## Submit the sitemap after deployment
 

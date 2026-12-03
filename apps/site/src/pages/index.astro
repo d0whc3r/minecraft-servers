@@ -8,11 +8,17 @@ const releaseTag = process.env.MCSERVERS_RELEASE_TAG;
 if (releaseTag && !/^v\d+\.\d+\.\d+$/.test(releaseTag)) {
   throw new Error("MCSERVERS_RELEASE_TAG must be a stable mcservers release tag.");
 }
-const releaseUrl = releaseTag ? `${repoUrl}/releases/tag/${releaseTag}` : undefined;
-const installer = releaseTag
-  ? `curl -fsSL ${repoUrl}/releases/latest/download/install-mcservers.sh | sh`
-  : undefined;
+const releaseUrl = releaseTag
+  ? `${repoUrl}/releases/tag/${releaseTag}`
+  : `${repoUrl}/releases/latest`;
+const installer = `curl -fsSL ${repoUrl}/releases/latest/download/install-mcservers.sh | sh`;
 const standaloneGuide = `${repoUrl}/blob/master/docs/STANDALONE.md`;
+const windowsDownloadGuide = `${standaloneGuide}#download-the-executable`;
+const quickStartCommands = `mcservers init --accept-eula
+mcservers catalog list
+mcservers create vanilla official:vanilla
+mcservers start vanilla
+mcservers logs vanilla`;
 
 const modpacks = loadModpacks();
 const charts = loadChartNames();
@@ -142,12 +148,12 @@ const platformCounts = {
               aria-labelledby="hero-tab-docker"
             >
               <div class="cmd-row">
-                <pre><code><span class="prompt">$ </span>./scripts/start-server.sh <span class="arg">vanilla</span></code></pre>
+                <pre><code><span class="prompt">$ </span>mcservers start <span class="arg">vanilla</span></code></pre>
                 <button
                   type="button"
                   class="copy-btn"
-                  data-copy="./scripts/start-server.sh vanilla"
-                  aria-label="Copy start-server command"
+                  data-copy="mcservers start vanilla"
+                  aria-label="Copy mcservers start command"
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -701,9 +707,9 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
                       <button
                         type="button"
                         class="copy-btn"
-                        data-copy={`./scripts/start-server.sh ${pack.name}`}
-                        aria-label={`Copy start command for ${pack.name}`}
-                        title={`./scripts/start-server.sh ${pack.name}`}
+                        data-copy={`mcservers create ${pack.name} official:${pack.name} && mcservers start ${pack.name}`}
+                        aria-label={`Copy mcservers command for ${pack.name}`}
+                        title={`mcservers create ${pack.name} official:${pack.name} && mcservers start ${pack.name}`}
                       >
                         <svg
                           viewBox="0 0 16 16"
@@ -732,102 +738,122 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
       <section class="band" id="install" aria-labelledby="install-title">
         <div class="container closer-grid">
           <div class="section-head">
-            <h2 id="install-title">Install the standalone CLI</h2>
+            <h2 id="install-title">Install &amp; quick start</h2>
             <p>
-              Run Minecraft Java servers on Linux, macOS, or Windows with one executable. Requires
-              Docker Engine 28+ and Compose v2. Choose a built-in profile or load your own from the
-              workspace.
+              Run Minecraft Java servers on Linux, macOS, or Windows with the single{" "}
+              <code>mcservers</code> executable — no repository clone required.
             </p>
-            <div class="hero-actions">
-              {releaseUrl && (
-                <a class="btn btn--primary" href={releaseUrl}>
-                  Download {releaseTag}
-                </a>
-              )}
-              <a class="btn" href={standaloneGuide}>
-                Installation guide
-              </a>
-              <a class="btn" href="#quickstart">
-                Use a repository clone
-              </a>
-            </div>
-          </div>
-          <div class="well">
-            <div class="well__body">
-              {installer && (
-                <div>
-                  <h3>Installer for Linux and macOS</h3>
-                  <pre class="install-command"><code>{installer}</code></pre>
-                  <button
-                    type="button"
-                    class="btn"
-                    data-copy={installer}
-                    aria-label="Copy the installer command"
-                  >
-                    Copy command
-                  </button>
-                </div>
-              )}
-              <h3>Start your first server</h3>
-              <pre class="install-command"><code>mcservers doctor
-mcservers init --accept-eula
-mcservers create vanilla official:vanilla
-mcservers start vanilla</code></pre>
-              <p>
-                Read the <a href="https://aka.ms/MinecraftEULA">Minecraft EULA</a> before accepting
-                it.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="band" id="quickstart" aria-labelledby="quickstart-title">
-        <div class="container closer-grid">
-          <div>
-            <h2 id="quickstart-title">Quick start from a repository clone</h2>
-            <p
-              class="muted"
-              style="margin-top: var(--space-sm); margin-bottom: var(--space-lg); font-size: var(--text-sm);"
+            <ul
+              class="req-list"
+              style="margin-top: var(--space-lg); margin-bottom: var(--space-lg);"
             >
-              Runs on any Linux host with Docker, or inside a Kubernetes cluster with Helm 3.
-            </p>
-            <ul class="req-list">
               <li>
                 <strong>Docker</strong>
-                <span>Engine 20.10+ and Compose v2+</span>
+                <span>
+                  Engine 28+ with Compose v2 on Linux, or Docker Desktop (Engine 28+, Linux
+                  container mode) on macOS &amp; Windows
+                </span>
+              </li>
+              <li>
+                <strong>Windows</strong>
+                <span>
+                  Download <code>mcservers-windows-amd64.exe</code> (or <code>arm64</code>) +{" "}
+                  <code>SHA256SUMS</code>, rename to <code>mcservers.exe</code>, and add to{" "}
+                  <code>PATH</code> (<a href={windowsDownloadGuide}>step-by-step guide</a>)
+                </span>
+              </li>
+              <li>
+                <strong>CurseForge</strong>
+                <span>
+                  Free API key only for CurseForge packs (set <code>CF_API_KEY</code> in{" "}
+                  <code>.mcservers/shared.env</code>); Modrinth and Paper need none
+                </span>
+              </li>
+              <li>
+                <strong>DNS routing</strong>
+                <span>
+                  First server connects on <code>127.0.0.1:25565</code>; add a domain or zero-config{" "}
+                  <code>nip.io</code> for multiple servers
+                </span>
               </li>
               <li>
                 <strong>Kubernetes</strong>
                 <span>Helm 3+ with charts/{charts.join(", ")}</span>
               </li>
-              <li>
-                <strong>Host OS</strong>
-                <span>Linux (Ubuntu 20.04+, Debian 11+) with Bash 4.0+</span>
-              </li>
-              <li>
-                <strong>DNS routing</strong>
-                <span>Wildcard domain or zero-config nip.io</span>
-              </li>
-              <li>
-                <strong>CurseForge</strong>
-                <span>Free API key only for CurseForge packs; Modrinth and Paper need none</span>
-              </li>
             </ul>
+            <div class="hero-actions">
+              <a
+                class="btn btn--primary"
+                href={releaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {releaseTag ? `Download ${releaseTag}` : "Latest GitHub Release"}
+              </a>
+              <a class="btn" href={standaloneGuide} target="_blank" rel="noopener noreferrer">
+                Standalone guide
+              </a>
+              <a
+                class="btn"
+                href={`${repoUrl}/blob/master/docs/KUBERNETES.md`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Kubernetes guide
+              </a>
+            </div>
           </div>
 
           <div class="well">
             <div class="well__body">
+              <h3>1. Install on Linux or macOS</h3>
+              <p class="muted" style="font-size: var(--text-sm); margin-bottom: var(--space-sm);">
+                Downloads the binary for your platform, checks SHA-256 against{" "}
+                <code>SHA256SUMS</code>, and installs to <code>~/.local/bin</code>. Add{" "}
+                <code>~/.local/bin</code> to your <code>PATH</code>, then verify with{" "}
+                <code>mcservers version</code> and <code>mcservers doctor</code>.
+              </p>
               <div class="cmd-row">
-                <pre><code><span class="prompt">$ </span>git clone <span class="arg">{repoUrl}.git</span>
-<span class="prompt">$ </span>cd minecraft-servers
-<span class="prompt">$ </span>cp .env.example .env
-<span class="prompt">$ </span>./scripts/start-server.sh <span class="arg">vanilla</span>
-<span class="prompt">$ </span>pnpm run <span class="arg">panel:start</span></code></pre>
+                <pre class="install-command"><code><span class="prompt">$ </span>{installer}</code></pre>
                 <button
                   type="button"
                   class="copy-btn"
-                  data-copy={`git clone ${repoUrl}.git\ncd minecraft-servers\ncp .env.example .env\n./scripts/start-server.sh vanilla\npnpm run panel:start`}
+                  data-copy={installer}
+                  aria-label="Copy the curl installer command"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <rect x="5.5" y="5.5" width="7" height="7" />
+                    <path d="M10.5 5.5V3h-7v7h2.5" />
+                  </svg>
+                </button>
+              </div>
+
+              <h3 style="margin-top: var(--space-lg);">2. Initialize, create &amp; start</h3>
+              <p class="muted" style="font-size: var(--text-sm); margin-bottom: var(--space-sm);">
+                Read the{" "}
+                <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">
+                  Minecraft EULA
+                </a>{" "}
+                before passing <code>--accept-eula</code>. Data lives in{" "}
+                <code>~/minecraft-servers</code> (override with <code>--dir PATH</code>).
+              </p>
+              <div class="cmd-row">
+                <pre class="install-command"><code><span class="prompt">$ </span>mcservers init <span class="arg">--accept-eula</span>
+<span class="prompt">$ </span>mcservers catalog list
+<span class="prompt">$ </span>mcservers create <span class="arg">vanilla official:vanilla</span>
+<span class="prompt">$ </span>mcservers start <span class="arg">vanilla</span>
+<span class="prompt">$ </span>mcservers logs <span class="arg">vanilla</span></code></pre>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  data-copy={quickStartCommands}
                   aria-label="Copy quick start commands"
                 >
                   <svg
@@ -843,24 +869,13 @@ mcservers start vanilla</code></pre>
                   </svg>
                 </button>
               </div>
-              <div class="hero-actions">
-                <a
-                  class="btn btn--primary"
-                  href={`${repoUrl}#quick-start`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Read full docs
-                </a>
-                <a
-                  class="btn"
-                  href={`${repoUrl}/blob/master/docs/KUBERNETES.md`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Kubernetes guide
-                </a>
-              </div>
+
+              <h3 style="margin-top: var(--space-lg);">3. Connect from Minecraft Java Edition</h3>
+              <p class="muted" style="font-size: var(--text-sm);">
+                Wait for <code>Done</code> in the logs (Ctrl+C exits the log viewer) and connect to{" "}
+                <code>127.0.0.1:25565</code> (or the address printed by <code>mcservers start</code>
+                ).
+              </p>
             </div>
           </div>
         </div>

@@ -45,14 +45,16 @@ const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} w
         </div>
       </dl>
       <section aria-labelledby="setup-title">
-        <h2 id="setup-title">Run the server with Docker Compose</h2>
+        <h2 id="setup-title">Run the server with mcservers</h2>
         <p>
-          <a href={`${homePath}#quickstart`}>Set up the project</a> and check the{" "}
-          <a href={guideUrl}>profile guide on GitHub</a> for required downloads, settings, and the
-          matching client version. Then run this command from the project directory or{" "}
-          <a href={`${homePath}#install`}>use the standalone CLI</a>.
+          <a href={`${homePath}#install`}>
+            Install <code>mcservers</code>
+          </a>{" "}
+          and check the <a href={guideUrl}>profile guide on GitHub</a> for required downloads,
+          settings, and the matching client version. Then create and start the server:
         </p>
-        <pre><code>./scripts/start-server.sh {pack.name}</code></pre>
+        <pre><code>mcservers create {pack.name} official:{pack.name}
+mcservers start {pack.name}</code></pre>
         {pack.url && <a href={pack.url}>Upstream project on {pack.platform}</a>}
       </section>
     </main>
