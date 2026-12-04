@@ -320,3 +320,37 @@ func dockerLine(ch chan dockerLogLine, text string) logLineMsg {
 func dockerLineErr(ch chan dockerLogLine, err error) logLineMsg {
 	return logLineMsg{ch: ch, line: dockerLogLine{Err: err}}
 }
+
+// TestOutputViewShowsFullError checks that the output popup shows every line
+// of a multi-line error, which the one-line toast cuts.
+func TestOutputViewShowsFullError(t *testing.T) {
+	m := resized(sampleModelWith(newFakeService(sampleServers(), nil)), 160, 40)
+	next, _ := m.Update(actionDoneMsg{action: domain.ActionStart, server: "vanilla",
+		err:    errors.New("docker compose up: exit status 1\nport is already allocated\nhint: run mcservers doctor"),
+		output: "pulling image"})
+	m = next.(Model)
+	m.mode = viewOutput
+	out := m.render()
+	for _, want := range []string{"docker compose up: exit status 1", "port is already allocated", "hint: run mcservers doctor", "pulling image"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output popup misses %q", want)
+		}
+	}
+}
+
+// TestOpenOutputOnErrorWithoutOutput checks that o opens the popup for a
+// failure that produced no output, such as a failed requirement check.
+func TestOpenOutputOnErrorWithoutOutput(t *testing.T) {
+	m := resized(sampleModelWith(newFakeService(sampleServers(), nil)), 160, 40)
+	next, _ := m.Update(actionDoneMsg{action: domain.ActionStart, server: "vanilla",
+		err: errors.New("unmet server requirement: the Minecraft EULA must be accepted")})
+	m = next.(Model)
+	next, _ = m.Update(tea.KeyPressMsg{Code: 'o', Text: "o"})
+	m = next.(Model)
+	if m.mode != viewOutput {
+		t.Fatal("o should open the output popup when the last action failed without output")
+	}
+	if !strings.Contains(m.render(), "EULA must be accepted") {
+		t.Error("output popup must show the error")
+	}
+}

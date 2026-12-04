@@ -229,7 +229,7 @@ func (m Model) handleTableKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "R":
 		return m, refreshCmd(m.svc)
 	case "o":
-		if m.lastOut != "" {
+		if m.lastOut != "" || m.lastErr != nil {
 			m.mode = viewOutput
 		}
 	case "?":
@@ -479,7 +479,7 @@ func (m Model) handleToolsKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "o":
-		if m.lastOut != "" {
+		if m.lastOut != "" || m.lastErr != nil {
 			m.mode = viewOutput
 		}
 		return m, nil

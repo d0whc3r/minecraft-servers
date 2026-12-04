@@ -106,7 +106,7 @@ type Model struct {
 	events    []event // newest last, capped
 	lastOut   string
 	lastLabel string
-	lastIsErr bool
+	lastErr   error // full error of the last action, shown in the output modal
 
 	confirm *confirmAction
 
@@ -329,7 +329,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.wsBusy = ""
 		m.lastLabel = "create " + msg.name
 		m.lastOut = msg.output
-		m.lastIsErr = msg.err != nil
+		m.lastErr = msg.err
 		if msg.err != nil {
 			m.catErr = msg.err
 			m.setToast("✗ create "+msg.name+" · "+errShort(msg.err), true)
@@ -351,7 +351,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.wsBusy = ""
 		m.lastLabel = "delete " + msg.name
 		m.lastOut = msg.output
-		m.lastIsErr = msg.err != nil
+		m.lastErr = msg.err
 		if msg.err != nil {
 			m.setToast("✗ delete "+msg.name+" · "+errShort(msg.err), true)
 			return m, nil
@@ -388,7 +388,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.wsBusy = ""
 		m.lastLabel = msg.label
 		m.lastOut = msg.output
-		m.lastIsErr = msg.err != nil
+		m.lastErr = msg.err
 		if msg.err != nil {
 			if m.mode == viewEditServer {
 				m.editErr = errShort(msg.err)
@@ -514,7 +514,7 @@ func (m Model) handleActionDone(msg actionDoneMsg) (tea.Model, tea.Cmd) {
 	verb := msg.action.Verb(msg.server)
 	m.lastLabel = verb
 	m.lastOut = msg.output
-	m.lastIsErr = msg.err != nil
+	m.lastErr = msg.err
 
 	if msg.err != nil {
 		m.setToast("✗ "+verb+" · "+errShort(msg.err), true)

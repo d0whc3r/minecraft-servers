@@ -85,7 +85,7 @@ func (m Model) helpView() string {
 	wsRows := []string{
 		key("S", "start ALL stopped (~RAM shown)"),
 		key("X", "stop ALL running"),
-		key("o", "last script output"),
+		key("o", "last output and error"),
 		key("R", "refresh now"),
 	}
 	if m.ws != nil {
@@ -365,11 +365,17 @@ func (m Model) outputView() string {
 	}
 
 	status := styleToastOk.Render("✓")
-	if m.lastIsErr {
+	errBlock := ""
+	if m.lastErr != nil {
 		status = styleToastErr.Render("✗")
+		errLines := strings.Split(strings.TrimSpace(m.lastErr.Error()), "\n")
+		for i, line := range errLines {
+			errLines[i] = styleToastErr.Render(line)
+		}
+		errBlock = strings.Join(errLines, "\n") + "\n\n"
 	}
 
-	body := styleModalTitle.Render("output · "+m.lastLabel) + "  " + status + "\n\n" + head +
+	body := styleModalTitle.Render("output · "+m.lastLabel) + "  " + status + "\n\n" + errBlock + head +
 		strings.Join(lines, "\n") + "\n\n" + styleHeaderDim.Render("press any key to close")
 
 	box := styleModalBox.MaxWidth(m.width - 4).Render(body)
