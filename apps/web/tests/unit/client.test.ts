@@ -1,6 +1,7 @@
 // Pure helper functions used by the React islands.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  addressSpaceFor,
   api,
   ApiError,
   errorDetail,
@@ -307,5 +308,50 @@ describe("API errors", () => {
     expect(err.message).toBe("router address in use");
     expect(err.status).toBe(409);
     expect(errorDetail(err)).toBe("router address in use\n\nContainer Starting");
+  });
+});
+
+describe("addressSpaceFor", () => {
+  it("names the private address space of an http nip.io API", () => {
+    expect(addressSpaceFor("http://192.168.1.10.nip.io:8080")).toBe("local");
+    expect(addressSpaceFor("http://panel.10-0-0-5.nip.io")).toBe("local");
+    expect(addressSpaceFor("http://172.20.1.1.nip.io")).toBe("local");
+    expect(addressSpaceFor("http://127.0.0.1.nip.io:8080")).toBe("loopback");
+  });
+
+  it("leaves HTTPS, IP literals, public nip.io and other hosts alone", () => {
+    expect(addressSpaceFor("https://192.168.1.10.nip.io")).toBeUndefined();
+    expect(addressSpaceFor("http://192.168.1.10:8080")).toBeUndefined();
+    expect(addressSpaceFor("http://8.8.8.8.nip.io")).toBeUndefined();
+    expect(addressSpaceFor("http://172.32.0.1.nip.io")).toBeUndefined();
+    expect(addressSpaceFor("https://mc.example.com")).toBeUndefined();
+    expect(addressSpaceFor("")).toBeUndefined();
+  });
+});
+
+describe("remote API requests", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", { localStorage: createMemoryStorage() });
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("send targetAddressSpace to an http nip.io API on the local network", async () => {
+    setApiBase("http://192.168.1.10.nip.io:8080");
+    fetchMock.mockResolvedValue(new Response("{}"));
+    await api("/api/status");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://192.168.1.10.nip.io:8080/api/status");
+    expect(init.targetAddressSpace).toBe("local");
+  });
+
+  it("name the local network permission and the HTTPS tunnel when the API is unreachable", async () => {
+    setApiBase("http://192.168.1.10:8080");
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(api("/api/status")).rejects.toThrow(/local network.*HTTPS tunnel/s);
   });
 });

@@ -101,6 +101,42 @@ export function resolveApiUrl(path: string): string {
   return base ? `${base}${path}` : path;
 }
 
+/** Chrome Local Network Access address spaces; lib.dom has no type for them yet. */
+type AddressSpace = "local" | "loopback";
+
+const NIP_IO_IPV4 = /(?:^|\.)(\d{1,3})[.-](\d{1,3})[.-](\d{1,3})[.-](\d{1,3})\.nip\.io$/i;
+
+/**
+ * Chrome lifts mixed-content blocking for an https page calling an http API
+ * on the local network only for IP literals and .local names. A nip.io name
+ * resolves through public DNS, so the request must declare the private
+ * address space it expects (fetch `targetAddressSpace`). Chrome aborts the
+ * request when the name resolves elsewhere, so only nip.io names that embed a
+ * private or loopback IPv4 address get one.
+ * https://developer.chrome.com/blog/local-network-access
+ */
+export function addressSpaceFor(base: string): AddressSpace | undefined {
+  let url: URL;
+  try {
+    url = new URL(base);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== "http:") return undefined;
+  const ip = NIP_IO_IPV4.exec(url.hostname)?.slice(1).map(Number);
+  if (!ip || ip.some((part) => part > 255)) return undefined;
+  const [a, b] = ip;
+  if (a === 127) return "loopback";
+  if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) return "local";
+  return undefined;
+}
+
+/** fetch options shared by every request to a remote (cross-origin) API. */
+export function remoteFetchInit(): RequestInit & { targetAddressSpace?: AddressSpace } {
+  const targetAddressSpace = addressSpaceFor(getApiBase());
+  return targetAddressSpace ? { credentials: "omit", targetAddressSpace } : { credentials: "omit" };
+}
+
 export function authHeaders(): Record<string, string> {
   const token = getApiToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -153,13 +189,15 @@ async function apiFetch(path: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(resolveApiUrl(path), {
       ...init,
-      credentials: base ? "omit" : "same-origin",
+      ...(base ? remoteFetchInit() : { credentials: "same-origin" }),
     });
   } catch {
+    if (!base) throw new Error("Cannot reach the panel server. Check that it is running.");
+    const lanHint = base.startsWith("http:")
+      ? " For an http:// address on your local network, allow local network access for this site in the browser, or use the HTTPS tunnel URL from `mcservers serve --tunnel cloudflare`."
+      : "";
     throw new Error(
-      base
-        ? `Cannot reach the API at ${base}. The tunnel or \`mcservers serve\` may be down, or its URL changed: run \`mcservers serve status\` and update the API URL.`
-        : "Cannot reach the panel server. Check that it is running.",
+      `Cannot reach the API at ${base}. The tunnel or \`mcservers serve\` may be down, or its URL changed: run \`mcservers serve status\` and update the API URL.${lanHint}`,
     );
   }
 }

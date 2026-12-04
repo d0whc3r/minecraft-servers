@@ -2,7 +2,7 @@
 // history. The history is prepended (not assigned) so live lines that arrived
 // while the request was in flight keep their chronological position.
 import { useEffect, useState } from "react";
-import { authHeaders, getApiBase, getApiToken, resolveApiUrl } from "@/lib/client";
+import { authHeaders, getApiBase, getApiToken, remoteFetchInit, resolveApiUrl } from "@/lib/client";
 
 const MAX_LINES = 800;
 
@@ -28,8 +28,8 @@ export function useLogStream(server: string): {
       void (async () => {
         try {
           const res = await fetch(streamUrl, {
+            ...remoteFetchInit(),
             headers: authHeaders(),
-            credentials: "omit",
             signal: controller.signal,
           });
           if (!res.ok || !res.body) {
@@ -93,10 +93,7 @@ export function useLogStream(server: string): {
 
     const tailFetch =
       base || token
-        ? fetch(tailUrl, {
-            headers: authHeaders(),
-            credentials: "omit",
-          })
+        ? fetch(tailUrl, { ...remoteFetchInit(), headers: authHeaders() })
         : fetch(tailUrl);
     tailFetch
       .then((r) => {
