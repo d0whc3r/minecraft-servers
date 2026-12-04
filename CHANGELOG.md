@@ -5,6 +5,14 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.3.0...v1.4.0) (2026-12-04)
+
+
+### Features
+
+* **mcservers:** support configurable bind interfaces, Cloudflare Tunnel, SSE keep-alive, and login rate limiting ([f916133](https://github.com/d0whc3r/minecraft-servers/commit/f916133900dd4ec19cce1231233e7362945e1731))
+* **web:** add shared API URL configuration across overview and admin and polish panel UI ([e1b206f](https://github.com/d0whc3r/minecraft-servers/commit/e1b206fde4742936efc9f7abef90bd82b8cd3775))
+
 ## [1.3.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.2.1...v1.3.0) (2026-12-04)
 
 
