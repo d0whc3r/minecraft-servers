@@ -174,7 +174,87 @@ func (w Workspace) Delete(ctx context.Context, name string) error {
 			_, _ = dockerOutput(ctx, "rm", "-f", w.project(name))
 		}
 	}
+	return removeDirForce(ctx, dest)
+}
+
+// removeDirForce deletes a server directory even when container-created files
+// inside data/ have read-only permissions or non-host UIDs (Docker root / Podman subuid).
+func removeDirForce(ctx context.Context, dest string) error {
+	err := os.RemoveAll(dest)
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, os.ErrPermission) {
+		return err
+	}
+
+	// First handle read-only files/directories owned by the current user.
+	_ = filepath.WalkDir(dest, func(p string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			_ = os.Chmod(p, 0o700)
+			return nil
+		}
+		if d.IsDir() {
+			_ = os.Chmod(p, 0o700)
+		} else {
+			_ = os.Chmod(p, 0o600)
+		}
+		return nil
+	})
+	if retryErr := os.RemoveAll(dest); retryErr == nil {
+		return nil
+	}
+
+	// Container-owned files (e.g. UID 0/1000 or Podman subuid) require runtime-assisted cleanup.
+	rt, bin, rtErr := ResolveRuntime()
+	if rtErr != nil {
+		return fmt.Errorf("remove %s: %w", dest, err)
+	}
+	if rt == RuntimePodman {
+		if _, unshareErr := runtimeOutput(ctx, bin, "unshare", "rm", "-rf", dest); unshareErr == nil {
+			if _, statErr := os.Stat(dest); errors.Is(statErr, os.ErrNotExist) {
+				return nil
+			}
+		}
+	}
+
+	helperImage := pickCleanupImage(ctx, bin)
+	_, runErr := runtimeOutput(
+		ctx, bin, "run", "--rm",
+		"-v", dest+":/target",
+		"--entrypoint", "sh",
+		helperImage,
+		"-c", "rm -rf /target/* /target/.[!.]* /target/..?* 2>/dev/null || true",
+	)
+	if runErr != nil {
+		return fmt.Errorf("remove %s (permission denied; container cleanup failed: %v): %w", dest, runErr, err)
+	}
 	return os.RemoveAll(dest)
+}
+
+func pickCleanupImage(ctx context.Context, bin string) string {
+	out, err := runtimeOutput(ctx, bin, "image", "ls", "--format", "{{.Repository}}:{{.Tag}}")
+	if err == nil {
+		var fallback string
+		for line := range strings.SplitSeq(out, "\n") {
+			img := strings.TrimSpace(line)
+			if img == "" || strings.Contains(img, "<none>") {
+				continue
+			}
+			if strings.HasPrefix(img, "itzg/minecraft-server:") ||
+				strings.HasPrefix(img, "alpine:") ||
+				strings.HasPrefix(img, "busybox:") {
+				return img
+			}
+			if fallback == "" {
+				fallback = img
+			}
+		}
+		if fallback != "" {
+			return fallback
+		}
+	}
+	return "alpine:latest"
 }
 
 // ContainerStates returns live Docker container state keyed by instance name.

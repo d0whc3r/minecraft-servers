@@ -171,3 +171,32 @@ func TestValidateEngine(t *testing.T) {
 		})
 	}
 }
+
+func TestDeleteReadOnlyFiles(t *testing.T) {
+	ws := testWorkspace(t)
+	profile := catalog.Profile{ID: "vanilla", Source: "official", Env: []byte("TYPE=PAPER\nVERSION=1.21.4\nMEMORY=2G\n")}
+	if err := ws.Create("vanilla", profile); err != nil {
+		t.Fatal(err)
+	}
+	nested := filepath.Join(ws.dir, "servers", "vanilla", "data", "locked")
+	if err := os.MkdirAll(nested, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	lockedFile := filepath.Join(nested, "world.dat")
+	if err := os.WriteFile(lockedFile, []byte("world"), 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(nested, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chmod(nested, 0o700)
+	})
+
+	if err := ws.Delete(t.Context(), "vanilla"); err != nil {
+		t.Fatalf("Delete failed on read-only data dir: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(ws.dir, "servers", "vanilla")); !os.IsNotExist(err) {
+		t.Fatalf("expected server directory to be removed, stat err = %v", err)
+	}
+}

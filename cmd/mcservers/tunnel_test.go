@@ -9,10 +9,14 @@ import (
 
 func TestResolveTunnelConfig(t *testing.T) {
 	foundBin := func(name string) (string, error) {
-		if name == "cloudflared" {
+		switch name {
+		case "cloudflared":
 			return "/usr/local/bin/cloudflared", nil
+		case "tailscale":
+			return "/usr/local/bin/tailscale", nil
+		default:
+			return "", errors.New("not found")
 		}
-		return "", errors.New("not found")
 	}
 	missingBin := func(string) (string, error) {
 		return "", errors.New("executable file not found in $PATH")
@@ -96,6 +100,34 @@ func TestResolveTunnelConfig(t *testing.T) {
 			lookPath:   missingBin,
 			wantErr:    "cloudflared not found in PATH",
 		},
+		{
+			name:       "tailscale serve targets local url",
+			provider:   "tailscale",
+			listenAddr: "0.0.0.0:8080",
+			lookPath:   foundBin,
+			want: tunnelConfig{
+				Enabled:  true,
+				Provider: "tailscale",
+				Binary:   "/usr/local/bin/tailscale",
+				Args:     []string{"serve", "http://127.0.0.1:8080"},
+				IsNamed:  false,
+			},
+		},
+		{
+			name:       "rejects tailscale combined with token",
+			provider:   "tailscale",
+			token:      "tok",
+			listenAddr: "127.0.0.1:8080",
+			lookPath:   foundBin,
+			wantErr:    "cannot be combined",
+		},
+		{
+			name:       "reports missing tailscale binary",
+			provider:   "tailscale",
+			listenAddr: "127.0.0.1:8080",
+			lookPath:   missingBin,
+			wantErr:    "tailscale not found in PATH",
+		},
 	}
 
 	for _, tc := range tests {
@@ -126,6 +158,16 @@ func TestExtractQuickTunnelURL(t *testing.T) {
 		t.Fatalf("got %q, want quick tunnel URL", got)
 	}
 	if got := extractQuickTunnelURL("no tunnel url here"); got != "" {
+		t.Fatalf("expected empty string, got %q", got)
+	}
+}
+
+func TestExtractTailscaleURL(t *testing.T) {
+	line := "Available within your tailnet: https://mc-host.tail1234.ts.net"
+	if got := extractTailscaleURL(line); got != "https://mc-host.tail1234.ts.net" {
+		t.Fatalf("got %q, want tailscale URL", got)
+	}
+	if got := extractTailscaleURL("no url"); got != "" {
 		t.Fatalf("expected empty string, got %q", got)
 	}
 }

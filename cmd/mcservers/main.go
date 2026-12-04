@@ -271,11 +271,14 @@ func initialize(dir string, args []string, out, stderr io.Writer) error {
 }
 
 func runCatalog(ctx context.Context, dir string, args []string, out io.Writer) error {
-	if len(args) != 1 {
-		return errors.New("usage: mcservers catalog list|sync")
+	if len(args) < 1 {
+		return errors.New("usage: mcservers catalog list|sync|diff [NAME]|apply NAME")
 	}
 	switch args[0] {
 	case "list":
+		if len(args) != 1 {
+			return errors.New("usage: mcservers catalog list")
+		}
 		profiles, err := catalog.Open(dir, version)
 		if err != nil {
 			return err
@@ -285,7 +288,11 @@ func runCatalog(ctx context.Context, dir string, args []string, out io.Writer) e
 		}
 		return nil
 	case "sync":
-		if _, err := standalone.Open(dir); err != nil {
+		if len(args) != 1 {
+			return errors.New("usage: mcservers catalog sync")
+		}
+		ws, err := standalone.Open(dir)
+		if err != nil {
 			return err
 		}
 		revision, err := catalog.Sync(ctx, dir)
@@ -293,9 +300,90 @@ func runCatalog(ctx context.Context, dir string, args []string, out io.Writer) e
 			return err
 		}
 		fmt.Fprintf(out, "Official catalog updated to %s.\n", revision)
+		if cat, err := catalog.Open(dir, version); err == nil {
+			if updates, err := ws.CheckOfficialUpdates(cat); err == nil && len(updates) > 0 {
+				names := make([]string, 0, len(updates))
+				for _, u := range updates {
+					names = append(names, u.ServerName)
+				}
+				fmt.Fprintf(out, "%d official server(s) have profile updates available: %s\n", len(updates), strings.Join(names, ", "))
+				fmt.Fprintln(out, "Run 'mcservers catalog diff' to inspect changes, 'mcservers catalog apply NAME' to update with backup, or press 'u' in 'mcservers tui'.")
+			}
+		}
 		return nil
+	case "diff":
+		if len(args) > 2 {
+			return errors.New("usage: mcservers catalog diff [NAME]")
+		}
+		ws, err := standalone.Open(dir)
+		if err != nil {
+			return err
+		}
+		cat, err := catalog.Open(dir, version)
+		if err != nil {
+			return err
+		}
+		updates, err := ws.CheckOfficialUpdates(cat)
+		if err != nil {
+			return err
+		}
+		filter := ""
+		if len(args) == 2 {
+			filter = args[1]
+		}
+		matched := 0
+		for _, u := range updates {
+			if filter != "" && u.ServerName != filter {
+				continue
+			}
+			matched++
+			fmt.Fprintf(out, "%s (official:%s %s -> %s):\n", u.ServerName, u.ProfileID, u.CurrentRevision, u.LatestRevision)
+			for _, ch := range u.Changes {
+				switch ch.Kind {
+				case "added":
+					fmt.Fprintf(out, "  + %s=%s\n", ch.Key, ch.OfficialVal)
+				case "removed":
+					fmt.Fprintf(out, "  - %s=%s\n", ch.Key, ch.CurrentVal)
+				default:
+					fmt.Fprintf(out, "  ~ %s: %s -> %s\n", ch.Key, ch.CurrentVal, ch.OfficialVal)
+				}
+			}
+		}
+		if matched == 0 {
+			if filter != "" {
+				fmt.Fprintf(out, "Server %s is already up to date with its official profile.\n", filter)
+			} else {
+				fmt.Fprintln(out, "All official servers are up to date.")
+			}
+		}
+		return nil
+	case "apply":
+		if len(args) != 2 {
+			return errors.New("usage: mcservers catalog apply NAME")
+		}
+		ws, err := standalone.Open(dir)
+		if err != nil {
+			return err
+		}
+		inst, err := ws.Instance(args[1])
+		if err != nil {
+			return err
+		}
+		if inst.ProfileSource != "official" || inst.ProfileID == "" {
+			return fmt.Errorf("server %s is not based on an official profile", args[1])
+		}
+		cat, err := catalog.Open(dir, version)
+		if err != nil {
+			return err
+		}
+		official, err := cat.Resolve("official:" + inst.ProfileID)
+		if err != nil {
+			return err
+		}
+		_, err = ws.ApplyOfficialUpdate(ctx, args[1], official, out)
+		return err
 	default:
-		return errors.New("usage: mcservers catalog list|sync")
+		return errors.New("usage: mcservers catalog list|sync|diff [NAME]|apply NAME")
 	}
 }
 
@@ -543,6 +631,12 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 			}
 			fmt.Fprintf(out, "Management API running (PID %d)\n", state.PID)
 			fmt.Fprintf(out, "URL:          %s\n", state.URL)
+			if state.TunnelProvider != "" {
+				fmt.Fprintf(out, "Tunnel:       %s\n", state.TunnelProvider)
+			}
+			if state.TunnelURL != "" {
+				fmt.Fprintf(out, "Tunnel URL:   %s\n", state.TunnelURL)
+			}
 			fmt.Fprintf(out, "Bearer token: %s\n", state.Token)
 			fmt.Fprintf(out, "Log file:     %s\n", state.LogFile)
 			if !state.StartedAt.IsZero() {
@@ -570,7 +664,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	global := flags.Bool("global", false, "listen on all network interfaces (0.0.0.0)")
 	token := flags.String("token", "", "Bearer API token (default: MCSERVERS_API_TOKEN or random)")
 	cors := flags.String("cors-origin", panelapi.DefaultCORSOrigin, "comma-separated allowed CORS origins")
-	tunnel := flags.String("tunnel", "none", "optional HTTPS tunnel provider: none or cloudflare")
+	tunnel := flags.String("tunnel", "none", "optional HTTPS tunnel provider: none, cloudflare, or tailscale")
 	tunnelToken := flags.String("tunnel-token", "", "Cloudflare Named Tunnel token (default: CLOUDFLARE_TUNNEL_TOKEN; implies --tunnel cloudflare)")
 	daemon := flags.Bool("daemon", false, "run the management API in the background")
 	if err := flags.Parse(args); err != nil {
@@ -580,7 +674,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		return err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("usage: mcservers serve [--daemon] [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare] [--tunnel-token TOKEN] | status | stop")
+		return errors.New("usage: mcservers serve [--daemon] [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare|tailscale] [--tunnel-token TOKEN] | status | stop")
 	}
 	addrOpts := serveAddrOptions{
 		Listen: *listen,
@@ -642,16 +736,26 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 			"--cors-origin", *cors,
 		}
 		if tunnelCfg.Enabled {
-			serveArgs = append(serveArgs, "--tunnel", "cloudflare")
+			serveArgs = append(serveArgs, "--tunnel", tunnelCfg.Provider)
 			if resolvedTunnelToken != "" {
 				serveArgs = append(serveArgs, "--tunnel-token", resolvedTunnelToken)
 			}
 		}
-		state, err := workspace.StartServeDaemon("", serveArgs, listenAddr, apiToken)
+		providerLabel := tunnelCfg.Provider
+		if tunnelCfg.IsNamed {
+			providerLabel = "cloudflare-named"
+		}
+		state, err := workspace.StartServeDaemonWithTunnel("", serveArgs, listenAddr, apiToken, providerLabel)
 		if err != nil {
 			return err
 		}
 		fmt.Fprintf(out, "Management API started in background (PID %d) on %s\n", state.PID, state.URL)
+		if state.TunnelProvider != "" {
+			fmt.Fprintf(out, "Tunnel:       %s\n", state.TunnelProvider)
+		}
+		if state.TunnelURL != "" {
+			fmt.Fprintf(out, "Tunnel URL:   %s\n", state.TunnelURL)
+		}
 		fmt.Fprintf(out, "Bearer token: %s\n", state.Token)
 		fmt.Fprintf(out, "Log file:     %s\n", state.LogFile)
 		fmt.Fprintf(out, "Web panel:    %s/minecraft-servers/panel/\n", panelapi.DefaultCORSOrigin)
@@ -699,7 +803,9 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	stopTunnel := func() {}
 	if tunnelCfg.Enabled {
 		var startErr error
-		tunnelErrCh, stopTunnel, startErr = startCloudflareTunnel(ctx, tunnelCfg, out, stderr)
+		tunnelErrCh, stopTunnel, startErr = startTunnel(ctx, tunnelCfg, out, stderr, func(url string) {
+			_ = workspace.UpdateServeTunnelURL(os.Getpid(), url)
+		})
 		if startErr != nil {
 			shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()

@@ -1,0 +1,163 @@
+package standalone
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/d0whc3r/minecraft-servers/internal/catalog"
+)
+
+func TestUpdateNetworkAndNipIO(t *testing.T) {
+	ws := testWorkspace(t)
+
+	domain, err := NipIODomain("192.168.1.42")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if domain != "192.168.1.42.nip.io" {
+		t.Fatalf("got %q, want 192.168.1.42.nip.io", domain)
+	}
+	if _, err := NipIODomain("not-an-ip"); err == nil {
+		t.Fatal("expected error for invalid IPv4")
+	}
+
+	if err := ws.UpdateNetwork(NetworkConfig{
+		BindAddress: "0.0.0.0",
+		Port:        25566,
+		RouteDomain: domain,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	reopened, err := Open(ws.Dir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	netCfg := reopened.Network()
+	if netCfg.BindAddress != "0.0.0.0" || netCfg.Port != 25566 || netCfg.RouteDomain != "192.168.1.42.nip.io" {
+		t.Fatalf("unexpected persisted network config: %+v", netCfg)
+	}
+
+	if err := ws.UpdateNetwork(NetworkConfig{BindAddress: "bad", Port: 25565, RouteDomain: "localhost"}); err == nil {
+		t.Fatal("expected validation error for bad bindAddress")
+	}
+}
+
+func TestUpdateServerConfigPreservesModpackVars(t *testing.T) {
+	ws := testWorkspace(t)
+	profile := catalog.Profile{
+		ID:     "atm10",
+		Source: "official",
+		Env: []byte(
+			"TYPE=AUTO_CURSEFORGE\nVERSION=1.21.1\nMEMORY=8G\nCF_SLUG=all-the-mods-10\nDIFFICULTY=normal\n",
+		),
+	}
+	if err := ws.Create("atm10", profile); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := ws.UpdateServerConfig("atm10", ServerConfigEdit{
+		Memory:     "12G",
+		MaxPlayers: "30",
+		Difficulty: "hard",
+		MOTD:       "Friends ATM10 Server",
+		OnlineMode: "false",
+		ExtraEnv:   "VIEW_DISTANCE=12\n",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	inst, err := ws.Instance("atm10")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inst.Memory != "12G" || inst.MaxPlayers != 30 || inst.Difficulty != "hard" {
+		t.Fatalf("unexpected updated instance: %+v", inst)
+	}
+	if inst.MOTD != "Friends ATM10 Server" {
+		t.Fatalf("unexpected MOTD: %q", inst.MOTD)
+	}
+	if inst.Env["CF_SLUG"] != "all-the-mods-10" {
+		t.Fatalf("expected CF_SLUG to be preserved, got %q", inst.Env["CF_SLUG"])
+	}
+	if inst.Env["VIEW_DISTANCE"] != "12" || inst.Env["ONLINE_MODE"] != "false" {
+		t.Fatalf("expected extra and online_mode vars to be persisted, got %+v", inst.Env)
+	}
+}
+
+func TestSyncCloudflareDNS(t *testing.T) {
+	var created []cfDNSRecord
+	var updated []cfDNSRecord
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer cf-test-token" {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/zones":
+			name := r.URL.Query().Get("name")
+			if name == "example.com" {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"success": true,
+					"result":  []cfZone{{ID: "zone-123", Name: "example.com"}},
+				})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []cfZone{}})
+		case r.Method == http.MethodGet && r.URL.Path == "/zones/zone-123/dns_records":
+			if r.URL.Query().Get("name") == "mc.example.com" && r.URL.Query().Get("type") == "A" {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"success": true,
+					"result":  []cfDNSRecord{{ID: "rec-existing", Type: "A", Name: "mc.example.com"}},
+				})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []cfDNSRecord{}})
+		case r.Method == http.MethodPost && r.URL.Path == "/zones/zone-123/dns_records":
+			var rec cfDNSRecord
+			_ = json.NewDecoder(r.Body).Decode(&rec)
+			created = append(created, rec)
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true})
+		case r.Method == http.MethodPut && r.URL.Path == "/zones/zone-123/dns_records/rec-existing":
+			var rec cfDNSRecord
+			_ = json.NewDecoder(r.Body).Decode(&rec)
+			updated = append(updated, rec)
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": true})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	res, err := SyncCloudflareDNS(t.Context(), CloudflareDNSRequest{
+		APIToken:    "cf-test-token",
+		RouteDomain: "mc.example.com",
+		IP:          "203.0.113.10",
+		Port:        25570,
+		BaseURL:     srv.URL,
+		HTTPClient:  srv.Client(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ZoneName != "example.com" || res.IP != "203.0.113.10" {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+	if len(updated) != 1 || updated[0].Name != "mc.example.com" || updated[0].Proxied {
+		t.Fatalf("expected updated DNS-only A record, got %+v", updated)
+	}
+	if len(created) != 2 {
+		t.Fatalf("expected wildcard A + SRV created, got %+v", created)
+	}
+	if created[0].Name != "*.mc.example.com" || created[0].Proxied {
+		t.Fatalf("expected DNS-only wildcard A record, got %+v", created[0])
+	}
+	if created[1].Type != "SRV" || !strings.HasPrefix(created[1].Name, "_minecraft._tcp.") {
+		t.Fatalf("expected SRV record, got %+v", created[1])
+	}
+}

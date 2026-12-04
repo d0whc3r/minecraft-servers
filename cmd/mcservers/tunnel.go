@@ -10,9 +10,13 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"sync"
 )
 
-var quickTunnelURLPattern = regexp.MustCompile(`https://[a-z0-9-]+\.trycloudflare\.com`)
+var (
+	quickTunnelURLPattern = regexp.MustCompile(`https://[a-z0-9-]+\.trycloudflare\.com`)
+	tailscaleURLPattern   = regexp.MustCompile(`https://[a-zA-Z0-9.-]+\.ts\.net(?::[0-9]+)?`)
+)
 
 type tunnelConfig struct {
 	Enabled  bool
@@ -52,86 +56,156 @@ func resolveTunnelConfig(
 	if p == "" {
 		p = "cloudflare"
 	}
-	if p != "cloudflare" {
-		return tunnelConfig{}, fmt.Errorf("unsupported --tunnel %q: supported values are none, cloudflare", provider)
-	}
-	bin, err := lookPath("cloudflared")
-	if err != nil {
-		return tunnelConfig{}, errors.New(
-			"cloudflared not found in PATH (install from https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)",
-		)
-	}
-	if t != "" {
+	switch p {
+	case "cloudflare":
+		bin, err := lookPath("cloudflared")
+		if err != nil {
+			return tunnelConfig{}, errors.New(
+				"cloudflared not found in PATH (install from https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)",
+			)
+		}
+		if t != "" {
+			return tunnelConfig{
+				Enabled:  true,
+				Provider: "cloudflare",
+				Binary:   bin,
+				Args:     []string{"tunnel", "--no-autoupdate", "run", "--token", t},
+				IsNamed:  true,
+			}, nil
+		}
 		return tunnelConfig{
 			Enabled:  true,
 			Provider: "cloudflare",
 			Binary:   bin,
-			Args:     []string{"tunnel", "--no-autoupdate", "run", "--token", t},
-			IsNamed:  true,
+			Args:     []string{"tunnel", "--no-autoupdate", "--url", tunnelTargetURL(listenAddr)},
+			IsNamed:  false,
 		}, nil
+	case "tailscale":
+		if t != "" {
+			return tunnelConfig{}, errors.New("--tunnel tailscale cannot be combined with --tunnel-token")
+		}
+		bin, err := lookPath("tailscale")
+		if err != nil {
+			return tunnelConfig{}, errors.New(
+				"tailscale not found in PATH (install from https://tailscale.com/download)",
+			)
+		}
+		return tunnelConfig{
+			Enabled:  true,
+			Provider: "tailscale",
+			Binary:   bin,
+			Args:     []string{"serve", tunnelTargetURL(listenAddr)},
+			IsNamed:  false,
+		}, nil
+	default:
+		return tunnelConfig{}, fmt.Errorf("unsupported --tunnel %q: supported values are none, cloudflare, tailscale", provider)
 	}
-	return tunnelConfig{
-		Enabled:  true,
-		Provider: "cloudflare",
-		Binary:   bin,
-		Args:     []string{"tunnel", "--no-autoupdate", "--url", tunnelTargetURL(listenAddr)},
-		IsNamed:  false,
-	}, nil
 }
 
 func extractQuickTunnelURL(line string) string {
 	return quickTunnelURLPattern.FindString(line)
 }
 
-func startCloudflareTunnel(
+func extractTailscaleURL(line string) string {
+	return tailscaleURLPattern.FindString(line)
+}
+
+func extractTunnelURL(provider, line string) string {
+	switch provider {
+	case "cloudflare":
+		return extractQuickTunnelURL(line)
+	case "tailscale":
+		return extractTailscaleURL(line)
+	default:
+		return ""
+	}
+}
+
+func startTunnel(
 	ctx context.Context,
 	cfg tunnelConfig,
 	out, stderr io.Writer,
+	onURL func(string),
 ) (<-chan error, func(), error) {
 	tunnelCtx, cancel := context.WithCancel(ctx)
 	cmd := exec.CommandContext(tunnelCtx, cfg.Binary, cfg.Args...)
+	stdoutPipe, err := cmd.StdoutPipe()
+	if err != nil {
+		cancel()
+		return nil, nil, fmt.Errorf("attach %s stdout: %w", cfg.Provider, err)
+	}
 	stderrPipe, err := cmd.StderrPipe()
 	if err != nil {
 		cancel()
-		return nil, nil, fmt.Errorf("attach cloudflared stderr: %w", err)
+		return nil, nil, fmt.Errorf("attach %s stderr: %w", cfg.Provider, err)
 	}
 	if err := cmd.Start(); err != nil {
 		cancel()
-		return nil, nil, fmt.Errorf("start cloudflared: %w", err)
+		return nil, nil, fmt.Errorf("start %s tunnel: %w", cfg.Provider, err)
 	}
-	if cfg.IsNamed {
-		fmt.Fprintln(out, "Cloudflare Named Tunnel started (cloudflared).")
-	} else {
-		fmt.Fprintln(out, "Starting Cloudflare Quick Tunnel (cloudflared)…")
+
+	switch cfg.Provider {
+	case "cloudflare":
+		if cfg.IsNamed {
+			fmt.Fprintln(out, "Cloudflare Named Tunnel started (cloudflared).")
+		} else {
+			fmt.Fprintln(out, "Starting Cloudflare Quick Tunnel (cloudflared)…")
+		}
+	case "tailscale":
+		fmt.Fprintln(out, "Starting Tailscale Serve (tailscale)…")
 	}
 
 	errCh := make(chan error, 1)
 	go func() {
-		scanner := bufio.NewScanner(stderrPipe)
-		announced := false
-		for scanner.Scan() {
-			line := scanner.Text()
-			if !cfg.IsNamed && !announced {
-				if url := extractQuickTunnelURL(line); url != "" {
-					announced = true
-					fmt.Fprintf(out, "Cloudflare Quick Tunnel URL: %s\n", url)
-					fmt.Fprintln(
-						out,
-						"Note: Quick Tunnels are ephemeral and buffer live SSE log streams; use --tunnel-token with a Named Tunnel for a persistent URL and real-time logs.",
-					)
+		var once sync.Once
+		scanPipe := func(r io.Reader, isStderr bool) {
+			scanner := bufio.NewScanner(r)
+			for scanner.Scan() {
+				line := scanner.Text()
+				if !cfg.IsNamed {
+					if url := extractTunnelURL(cfg.Provider, line); url != "" {
+						once.Do(func() {
+							if onURL != nil {
+								onURL(url)
+							}
+							switch cfg.Provider {
+							case "cloudflare":
+								fmt.Fprintf(out, "Cloudflare Quick Tunnel URL: %s\n", url)
+								fmt.Fprintln(
+									out,
+									"Note: Quick Tunnels are ephemeral and buffer live SSE log streams; use --tunnel-token with a Named Tunnel for a persistent URL and real-time logs.",
+								)
+							case "tailscale":
+								fmt.Fprintf(out, "Tailscale Serve URL: %s\n", url)
+							}
+						})
+					}
+				}
+				if isStderr && strings.Contains(strings.ToLower(line), " err ") {
+					fmt.Fprintf(stderr, "%s: %s\n", cfg.Provider, line)
 				}
 			}
-			if strings.Contains(strings.ToLower(line), " err ") {
-				fmt.Fprintln(stderr, "cloudflared:", line)
-			}
 		}
+
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			scanPipe(stdoutPipe, false)
+		}()
+		go func() {
+			defer wg.Done()
+			scanPipe(stderrPipe, true)
+		}()
+		wg.Wait()
+
 		waitErr := cmd.Wait()
 		if tunnelCtx.Err() != nil {
 			errCh <- nil
 			return
 		}
 		if waitErr != nil {
-			errCh <- fmt.Errorf("cloudflared exited: %w", waitErr)
+			errCh <- fmt.Errorf("%s tunnel exited: %w", cfg.Provider, waitErr)
 			return
 		}
 		errCh <- nil

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -17,14 +18,21 @@ const (
 	serveLogFile   = "serve.log"
 )
 
+var (
+	cloudflareQuickURLRe = regexp.MustCompile(`https://[a-z0-9-]+\.trycloudflare\.com`)
+	tailscaleServeURLRe  = regexp.MustCompile(`https://[a-zA-Z0-9.-]+\.ts\.net(?::[0-9]+)?`)
+)
+
 // ServeState records a background `mcservers serve` daemon bound to a workspace.
 type ServeState struct {
-	PID       int       `json:"pid"`
-	Listen    string    `json:"listen"`
-	URL       string    `json:"url"`
-	Token     string    `json:"token"`
-	LogFile   string    `json:"logFile"`
-	StartedAt time.Time `json:"startedAt"`
+	PID            int       `json:"pid"`
+	Listen         string    `json:"listen"`
+	URL            string    `json:"url"`
+	TunnelProvider string    `json:"tunnelProvider,omitempty"`
+	TunnelURL      string    `json:"tunnelUrl,omitempty"`
+	Token          string    `json:"token"`
+	LogFile        string    `json:"logFile"`
+	StartedAt      time.Time `json:"startedAt"`
 }
 
 // ServeStatePath returns the path to the persisted background serve metadata.
@@ -56,7 +64,29 @@ func (w Workspace) ServeStatus() (ServeState, bool, error) {
 		_ = os.Remove(w.ServeStatePath())
 		return ServeState{}, false, nil
 	}
+	if state.TunnelProvider != "" && state.TunnelURL == "" && state.LogFile != "" {
+		if url := discoverTunnelURLFromLog(state.TunnelProvider, state.LogFile); url != "" {
+			state.TunnelURL = url
+			_ = w.SaveServeState(state)
+		}
+	}
 	return state, true, nil
+}
+
+// UpdateServeTunnelURL records the discovered public URL for an active serve daemon.
+func (w Workspace) UpdateServeTunnelURL(pid int, tunnelURL string) error {
+	if strings.TrimSpace(tunnelURL) == "" {
+		return nil
+	}
+	state, running, err := w.ServeStatus()
+	if err != nil || !running {
+		return err
+	}
+	if pid > 0 && state.PID != pid {
+		return nil
+	}
+	state.TunnelURL = strings.TrimSpace(tunnelURL)
+	return w.SaveServeState(state)
 }
 
 // SaveServeState writes serve daemon metadata with owner-only permissions.
@@ -119,6 +149,12 @@ func (w Workspace) StopServe() (ServeState, bool, error) {
 // StartServeDaemon launches `mcservers serve` as a detached background process
 // and waits briefly to confirm it bound its listener without exiting early.
 func (w Workspace) StartServeDaemon(exePath string, serveArgs []string, listenAddr, token string) (ServeState, error) {
+	return w.StartServeDaemonWithTunnel(exePath, serveArgs, listenAddr, token, "")
+}
+
+// StartServeDaemonWithTunnel launches `mcservers serve` as a detached background
+// process and records optional tunnel provider metadata and discovered public URL.
+func (w Workspace) StartServeDaemonWithTunnel(exePath string, serveArgs []string, listenAddr, token, tunnelProvider string) (ServeState, error) {
 	if state, running, err := w.ServeStatus(); err != nil {
 		return ServeState{}, err
 	} else if running {
@@ -192,18 +228,49 @@ func (w Workspace) StartServeDaemon(exePath string, serveArgs []string, listenAd
 		}
 	}
 
+	tunnelURL := ""
+	if tunnelProvider == "cloudflare" || tunnelProvider == "tailscale" {
+		// Give quick tunnels a short window to publish their public URL into serve.log.
+		urlDeadline := time.Now().Add(4 * time.Second)
+		for time.Now().Before(urlDeadline) {
+			if url := discoverTunnelURLFromLog(tunnelProvider, logPath); url != "" {
+				tunnelURL = url
+				break
+			}
+			time.Sleep(150 * time.Millisecond)
+		}
+	}
+
 	state := ServeState{
-		PID:       pid,
-		Listen:    listenAddr,
-		URL:       "http://" + serveDisplayAddr(listenAddr),
-		Token:     token,
-		LogFile:   logPath,
-		StartedAt: time.Now().UTC(),
+		PID:            pid,
+		Listen:         listenAddr,
+		URL:            "http://" + serveDisplayAddr(listenAddr),
+		TunnelProvider: tunnelProvider,
+		TunnelURL:      tunnelURL,
+		Token:          token,
+		LogFile:        logPath,
+		StartedAt:      time.Now().UTC(),
 	}
 	if err := w.SaveServeState(state); err != nil {
 		return state, err
 	}
 	return state, nil
+}
+
+func discoverTunnelURLFromLog(provider, logPath string) string {
+	raw, err := os.ReadFile(logPath)
+	if err != nil {
+		return ""
+	}
+	text := string(raw)
+	switch provider {
+	case "cloudflare":
+		return cloudflareQuickURLRe.FindString(text)
+	case "tailscale":
+		return tailscaleServeURLRe.FindString(text)
+	default:
+		return ""
+	}
 }
 
 func serveProbeAddr(listenAddr string) string {
