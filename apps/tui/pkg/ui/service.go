@@ -21,6 +21,66 @@ type Service interface {
 	LatestBackup(server string) (backups.Backup, bool)
 }
 
+// CatalogProfile describes one official or local profile available to create a server.
+type CatalogProfile struct {
+	ID       string
+	Source   string // "official" or "local"
+	Revision string
+	Type     string
+	Version  string
+	Memory   string
+}
+
+// Selector returns the qualified catalog selector, e.g. "official:vanilla".
+func (p CatalogProfile) Selector() string {
+	if p.Source == "" {
+		return p.ID
+	}
+	return p.Source + ":" + p.ID
+}
+
+// ServeInfo reports the live status of the background management HTTP API.
+type ServeInfo struct {
+	Running bool
+	PID     int
+	URL     string
+	Token   string
+	LogFile string
+}
+
+// PanelInfo reports the live status of the self-hosted Docker web panel.
+type PanelInfo struct {
+	Running bool
+	Status  string
+}
+
+// WorkspaceService is an optional capability interface implemented by
+// standalone workspace adapters (and test fakes) to unlock interactive
+// catalog creation, server deletion, background serve management, panel
+// control, catalog sync, doctor checks, local profile creation, and EULA
+// onboarding directly inside the TUI.
+type WorkspaceService interface {
+	Initialized() bool
+	InitWorkspace() error
+	WorkspaceDir() string
+
+	ListCatalog() ([]CatalogProfile, error)
+	CreateServer(name, profileSelector string) (string, error)
+	DeleteServer(name string) (string, error)
+	SyncCatalog() (string, error)
+	Doctor() (string, error)
+
+	ServeStatus() (ServeInfo, error)
+	StartServe() (ServeInfo, error)
+	StopServe() (string, error)
+
+	PanelStatus() (PanelInfo, error)
+	StartPanel() (string, error)
+	StopPanel() (string, error)
+
+	CreateLocalProfile(name, serverType, mcVersion, memory string) (string, error)
+}
+
 // The concrete application services must keep satisfying the interface:
 // the docker/scripts one and the kubernetes one (MCPANEL_RUNTIME).
 var _ Service = app.Service{}

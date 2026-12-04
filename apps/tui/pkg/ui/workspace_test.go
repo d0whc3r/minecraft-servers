@@ -1,0 +1,373 @@
+package ui
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+type fakeWorkspaceService struct {
+	*fakeService
+
+	initialized bool
+	dir         string
+	initErr     error
+
+	catalog    []CatalogProfile
+	catalogErr error
+
+	createdName     string
+	createdSelector string
+	createErr       error
+
+	deletedName string
+	deleteErr   error
+
+	syncErr   error
+	doctorOut string
+	doctorErr error
+
+	serve      ServeInfo
+	startServe ServeInfo
+	serveErr   error
+
+	panel    PanelInfo
+	panelErr error
+
+	createdProfile string
+	profileErr     error
+}
+
+func newFakeWorkspaceService(initialized bool) *fakeWorkspaceService {
+	return &fakeWorkspaceService{
+		fakeService: newFakeService(sampleServers(), nil),
+		initialized: initialized,
+		dir:         "/tmp/mc-workspace",
+		catalog: []CatalogProfile{
+			{ID: "vanilla", Source: "official", Revision: "v1.0.0", Type: "VANILLA", Version: "1.21.4", Memory: "4G"},
+			{ID: "all-the-mods-10", Source: "official", Revision: "v1.0.0", Type: "AUTO_CURSEFORGE", Version: "1.21.1", Memory: "8G"},
+			{ID: "custom-paper", Source: "local", Revision: "sha256:abc", Type: "PAPER", Version: "1.21.4", Memory: "4G"},
+		},
+		doctorOut: "Container runtime (docker) and Compose are ready.",
+		startServe: ServeInfo{
+			Running: true,
+			PID:     4242,
+			URL:     "http://127.0.0.1:8080",
+			Token:   "tok-xyz-123",
+			LogFile: "/tmp/mc-workspace/.mcservers/serve.log",
+		},
+	}
+}
+
+func (f *fakeWorkspaceService) Initialized() bool     { return f.initialized }
+func (f *fakeWorkspaceService) WorkspaceDir() string  { return f.dir }
+func (f *fakeWorkspaceService) InitWorkspace() error {
+	if f.initErr != nil {
+		return f.initErr
+	}
+	f.initialized = true
+	return nil
+}
+func (f *fakeWorkspaceService) ListCatalog() ([]CatalogProfile, error) {
+	return f.catalog, f.catalogErr
+}
+func (f *fakeWorkspaceService) CreateServer(name, selector string) (string, error) {
+	f.createdName = name
+	f.createdSelector = selector
+	if f.createErr != nil {
+		return "", f.createErr
+	}
+	return "Created " + name + " from " + selector, nil
+}
+func (f *fakeWorkspaceService) DeleteServer(name string) (string, error) {
+	f.deletedName = name
+	if f.deleteErr != nil {
+		return "", f.deleteErr
+	}
+	return "Deleted " + name, nil
+}
+func (f *fakeWorkspaceService) SyncCatalog() (string, error) {
+	if f.syncErr != nil {
+		return "", f.syncErr
+	}
+	return "Official catalog updated to v1.1.0.", nil
+}
+func (f *fakeWorkspaceService) Doctor() (string, error) {
+	return f.doctorOut, f.doctorErr
+}
+func (f *fakeWorkspaceService) ServeStatus() (ServeInfo, error) { return f.serve, nil }
+func (f *fakeWorkspaceService) StartServe() (ServeInfo, error) {
+	if f.serveErr != nil {
+		return ServeInfo{}, f.serveErr
+	}
+	f.serve = f.startServe
+	return f.serve, nil
+}
+func (f *fakeWorkspaceService) StopServe() (string, error) {
+	if f.serveErr != nil {
+		return "", f.serveErr
+	}
+	f.serve = ServeInfo{}
+	return "Stopped management API.", nil
+}
+func (f *fakeWorkspaceService) PanelStatus() (PanelInfo, error) { return f.panel, nil }
+func (f *fakeWorkspaceService) StartPanel() (string, error) {
+	if f.panelErr != nil {
+		return "", f.panelErr
+	}
+	f.panel = PanelInfo{Running: true, Status: "Up 2s"}
+	return "Web panel running at http://127.0.0.1:3777", nil
+}
+func (f *fakeWorkspaceService) StopPanel() (string, error) {
+	if f.panelErr != nil {
+		return "", f.panelErr
+	}
+	f.panel = PanelInfo{}
+	return "Web panel stopped.", nil
+}
+func (f *fakeWorkspaceService) CreateLocalProfile(name, serverType, mcVersion, memory string) (string, error) {
+	if f.profileErr != nil {
+		return "", f.profileErr
+	}
+	f.createdProfile = name + ":" + serverType + ":" + mcVersion + ":" + memory
+	return "Created local profile local:" + name, nil
+}
+
+func TestOnboardingFlow(t *testing.T) {
+	ws := newFakeWorkspaceService(false)
+	m := resized(New(ws), 100, 28)
+
+	if m.mode != viewOnboarding {
+		t.Fatalf("mode = %v, want viewOnboarding", m.mode)
+	}
+	out := plain(m.render())
+	if !strings.Contains(out, "MinecraftEULA") || !strings.Contains(out, "/tmp/mc-workspace") {
+		t.Fatalf("onboarding view missing EULA or workspace dir:\n%s", out)
+	}
+
+	// Error path keeps user on onboarding with inline error.
+	ws.initErr = errors.New("permission denied")
+	next, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected initWorkspaceCmd on enter")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if m.mode != viewOnboarding || m.onboardErr == nil {
+		t.Fatalf("expected to stay on onboarding with error, mode=%v err=%v", m.mode, m.onboardErr)
+	}
+	if !strings.Contains(plain(m.render()), "permission denied") {
+		t.Fatal("expected error text rendered in onboarding view")
+	}
+
+	// Success path transitions to dashboard.
+	ws.initErr = nil
+	next, cmd = m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
+	m = next.(Model)
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if m.mode != viewTable {
+		t.Fatalf("mode = %v, want viewTable after init", m.mode)
+	}
+	if !ws.initialized {
+		t.Fatal("expected workspace to be marked initialized")
+	}
+}
+
+func TestCatalogCreateAndStartFlow(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+	m := resized(sampleModelWith(ws), 120, 30)
+
+	// Open catalog with 'n'.
+	next, _ := m.Update(tea.KeyPressMsg{Code: 'n', Text: "n"})
+	m = next.(Model)
+	if m.mode != viewCatalog {
+		t.Fatalf("mode = %v, want viewCatalog", m.mode)
+	}
+	// Deliver catalogLoadedMsg.
+	next, _ = m.Update(catalogLoadedMsg{profiles: ws.catalog})
+	m = next.(Model)
+	if got := len(m.visibleCatalog()); got != 3 {
+		t.Fatalf("visibleCatalog = %d, want 3", got)
+	}
+
+	// Filter for "vanilla" and press enter to go to Step 1.
+	m.catFilter.SetValue("vanilla")
+	m.clampCatalogCursor()
+	next, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if m.catStep != 1 || m.catName.Value() != "vanilla" {
+		t.Fatalf("expected step 1 with pre-filled name 'vanilla', step=%d name=%q", m.catStep, m.catName.Value())
+	}
+
+	// Error path: empty name is rejected inline.
+	m.catName.SetValue("   ")
+	next, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if m.catErr == nil {
+		t.Fatal("expected inline error for empty server name")
+	}
+
+	// Success path: Create & Start with enter.
+	m.catName.SetValue("my-vanilla")
+	next, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected createServerCmd")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if m.mode != viewTable {
+		t.Fatalf("expected return to viewTable after create, got %v", m.mode)
+	}
+	if ws.createdName != "my-vanilla" || ws.createdSelector != "official:vanilla" {
+		t.Fatalf("created (%q, %q), want (my-vanilla, official:vanilla)", ws.createdName, ws.createdSelector)
+	}
+	if _, busy := m.busy["my-vanilla"]; !busy {
+		t.Fatal("expected enter (Create & Start) to chain ActionStart immediately")
+	}
+}
+
+func TestDeleteServerFlow(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+	m := resized(sampleModelWith(ws), 120, 30)
+
+	// Cursor 0 is rlcraft (running): deleting a running server must be blocked.
+	next, _ := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
+	m = next.(Model)
+	if m.confirm != nil {
+		t.Fatal("must not open delete confirm for a running server")
+	}
+	if !m.toastErr || !strings.Contains(m.toast, "stop rlcraft before deleting") {
+		t.Fatalf("expected stop-first error toast, got %q", m.toast)
+	}
+
+	// Cursor 1 is vanilla (exited): d opens confirmation, y executes DeleteServer.
+	m.cursor = 1
+	next, _ = m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
+	m = next.(Model)
+	if m.confirm == nil || m.confirm.deleteServer != "vanilla" {
+		t.Fatalf("expected delete confirmation for vanilla, got %+v", m.confirm)
+	}
+	next, cmd := m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected deleteServerCmd after confirming")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if ws.deletedName != "vanilla" {
+		t.Fatalf("deletedName = %q, want vanilla", ws.deletedName)
+	}
+	if !strings.Contains(m.toast, "deleted vanilla") {
+		t.Fatalf("expected deleted toast, got %q", m.toast)
+	}
+}
+
+func TestWorkspaceToolsFlow(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+	m := resized(sampleModelWith(ws), 120, 30)
+
+	// Open Workspace Tools with 'w'.
+	next, _ := m.Update(tea.KeyPressMsg{Code: 'w', Text: "w"})
+	m = next.(Model)
+	if m.mode != viewTools {
+		t.Fatalf("mode = %v, want viewTools", m.mode)
+	}
+
+	// Press '1' to start background serve.
+	next, cmd := m.Update(tea.KeyPressMsg{Code: '1', Text: "1"})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected startServeCmd")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if !m.serveInfo.Running || m.serveInfo.Token != "tok-xyz-123" {
+		t.Fatalf("expected serveInfo running with token, got %+v", m.serveInfo)
+	}
+	if !strings.Contains(plain(m.render()), "tok-xyz-123") {
+		t.Fatal("tools view should display active Bearer token")
+	}
+
+	// Closing tools returns to table where header displays API badge.
+	next, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	m = next.(Model)
+	if !strings.Contains(plain(m.headerView()), "API ●") {
+		t.Fatalf("header should display API badge while serve runs: %q", plain(m.headerView()))
+	}
+
+	// Re-open tools and run local profile form ('5').
+	next, _ = m.Update(tea.KeyPressMsg{Code: 'w', Text: "w"})
+	m = next.(Model)
+	next, _ = m.Update(tea.KeyPressMsg{Code: '5', Text: "5"})
+	m = next.(Model)
+	if !m.profFormOpen {
+		t.Fatal("expected local profile form open")
+	}
+	// Empty name validation error.
+	next, _ = m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	m = next.(Model)
+	if m.profErr == "" {
+		t.Fatal("expected validation error for empty profile name")
+	}
+	// Valid submission.
+	m.profInputs[0].SetValue("my-paper")
+	next, cmd = m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected profile creation command")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if ws.createdProfile != "my-paper:PAPER:1.21.4:4G" {
+		t.Fatalf("createdProfile = %q, want my-paper:PAPER:1.21.4:4G", ws.createdProfile)
+	}
+}
+
+func TestResponsiveLayouts(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+
+	// Too-small terminal renders truthful resize notice.
+	small := resized(sampleModelWith(ws), 40, 10)
+	if out := plain(small.render()); !strings.Contains(out, "Terminal too small") {
+		t.Fatalf("expected too-small notice at 40x10, got:\n%s", out)
+	}
+
+	for _, sz := range [][2]int{{60, 20}, {80, 24}, {120, 30}} {
+		w, h := sz[0], sz[1]
+		m := resized(sampleModelWith(ws), w, h)
+		m.serveInfo = ws.startServe
+
+		// Main table
+		if out := plain(m.render()); !strings.Contains(out, "MC Servers") {
+			t.Fatalf("table render at %dx%d missing title", w, h)
+		}
+		// Empty state with workspace
+		empty := resized(sampleModelWith(ws), w, h)
+		empty.servers = nil
+		if out := plain(empty.render()); !strings.Contains(out, "No servers yet") {
+			t.Fatalf("empty state at %dx%d missing actionable prompt", w, h)
+		}
+		// Catalog modal
+		m.mode = viewCatalog
+		m.catLoaded = true
+		m.catProfiles = ws.catalog
+		if out := plain(m.render()); !strings.Contains(out, "Catalog") {
+			t.Fatalf("catalog render at %dx%d missing title", w, h)
+		}
+		// Tools modal
+		m.mode = viewTools
+		if out := plain(m.render()); !strings.Contains(out, "Workspace & Tools") {
+			t.Fatalf("tools render at %dx%d missing title", w, h)
+		}
+		// Help modal
+		m.mode = viewHelp
+		if out := plain(m.render()); !strings.Contains(out, "keyboard reference") {
+			t.Fatalf("help render at %dx%d missing title", w, h)
+		}
+	}
+}

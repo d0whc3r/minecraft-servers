@@ -15,8 +15,18 @@ func (m Model) render() string {
 	if m.width == 0 {
 		return "loading…"
 	}
+	if m.width < 52 || m.height < 12 {
+		msg := fmt.Sprintf("Terminal too small (%dx%d)\nResize to at least 52×12", m.width, m.height)
+		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, styleHeaderDim.Render(msg))
+	}
 	var body string
 	switch m.mode {
+	case viewOnboarding:
+		body = m.onboardingView()
+	case viewCatalog:
+		body = m.catalogView()
+	case viewTools:
+		body = m.toolsView()
 	case viewLogs:
 		body = m.logsView()
 	case viewConsole:
@@ -118,6 +128,8 @@ func (m Model) headerView() string {
 		right = "loading…"
 	case m.loadErr != nil:
 		right = "✗ docker: " + errShort(m.loadErr)
+	case m.width < 72:
+		right = fmt.Sprintf("%d/%d up · ~%dG", m.countRunning(), len(m.servers), m.memoryInUse())
 	default:
 		right = fmt.Sprintf("%d/%d up · ~%dG ram · refreshed %ds ago",
 			m.countRunning(), len(m.servers), m.memoryInUse(),
@@ -126,11 +138,14 @@ func (m Model) headerView() string {
 	right = styleHeaderDim.Render(right)
 
 	left := styleAppTitle.Render("⛏ MC Servers")
+	if m.serveInfo.Running {
+		left += " " + styleBadgeOk.Render("API ●")
+	}
 	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right)
 	if gap < 1 {
 		gap = 1
 	}
-	return left + strings.Repeat(" ", gap) + right
+	return fitCell(left+strings.Repeat(" ", gap)+right, m.width, lipgloss.NewStyle(), false)
 }
 
 func (m Model) ruleView() string {
@@ -317,6 +332,11 @@ func (m Model) emptyView() string {
 		return styleHeaderDim.Render("  no servers match '" + needle + "' — esc to clear the filter")
 	}
 	if len(m.servers) == 0 {
+		if m.ws != nil {
+			return "  " + styleSectionTitle.Render("No servers yet") + styleHeaderDim.Render(" — press ") +
+				styleChip.Render("n") + styleHeaderDim.Render(" to start an official profile, or ") +
+				styleChip.Render("w") + styleHeaderDim.Render(" for workspace tools")
+		}
 		return styleHeaderDim.Render("  no servers configured — create one with mcservers create <name> official:<id>")
 	}
 	return ""
@@ -508,6 +528,9 @@ func orDash(s string) string {
 func (m Model) statusView() string {
 	var left []string
 
+	if m.wsBusy != "" {
+		left = append(left, m.sp.View()+" "+m.wsBusy)
+	}
 	if m.globalAct != nil {
 		left = append(left, m.sp.View()+" "+string(m.globalAct.action)+" "+
 			formatDuration(time.Since(m.globalAct.started)))
@@ -578,10 +601,25 @@ func (m Model) footerView() string {
 		}, m.width)
 	}
 
-	return renderHints([]hint{
-		{"↑↓", "select"}, {"enter", "start/logs"}, {"s", "start"},
-		{"x", "stop"}, {"r", "restart"}, {"b", "backup"},
-		{"l", "logs"}, {"c", "rcon"}, {"S/X", "all"}, {"/", "filter"},
-		{"f", "state"}, {"o", "output"}, {"?", "help"}, {"q", "quit"},
-	}, m.width)
+	if len(m.servers) == 0 && m.ws != nil {
+		return renderHints([]hint{
+			{"n", "new server"}, {"w", "tools"}, {"?", "help"}, {"q", "quit"},
+		}, m.width)
+	}
+
+	srv, ok := m.selected()
+	var hints []hint
+	if ok && srv.Running() {
+		hints = append(hints, hint{"enter", "logs"}, hint{"x", "stop"}, hint{"r", "restart"}, hint{"c", "rcon"})
+	} else if ok {
+		hints = append(hints, hint{"enter", "start"}, hint{"b", "backup"})
+		if m.ws != nil {
+			hints = append(hints, hint{"d", "delete"})
+		}
+	}
+	if m.ws != nil {
+		hints = append(hints, hint{"n", "new"}, hint{"w", "tools"})
+	}
+	hints = append(hints, hint{"/", "filter"}, hint{"?", "help"}, hint{"q", "quit"})
+	return renderHints(hints, m.width)
 }

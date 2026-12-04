@@ -71,3 +71,55 @@ func TestSnapshotAndBackup(t *testing.T) {
 		t.Fatalf("expected created backup, got ok=%v backup=%+v", ok, b)
 	}
 }
+
+func TestOpenOrPendingAndWorkspaceOperations(t *testing.T) {
+	dir := t.TempDir()
+
+	svc, err := OpenOrPending(dir, "v1.0.0")
+	if err != nil {
+		t.Fatalf("OpenOrPending: %v", err)
+	}
+	if svc.Initialized() {
+		t.Fatal("expected uninitialized workspace before InitWorkspace")
+	}
+	if err := svc.InitWorkspace(); err != nil {
+		t.Fatalf("InitWorkspace: %v", err)
+	}
+	if !svc.Initialized() {
+		t.Fatal("expected initialized workspace after InitWorkspace")
+	}
+
+	profiles, err := svc.ListCatalog()
+	if err != nil {
+		t.Fatalf("ListCatalog: %v", err)
+	}
+	if len(profiles) == 0 {
+		t.Fatal("expected embedded official catalog profiles")
+	}
+
+	if _, err := svc.CreateLocalProfile("my-paper", "PAPER", "1.21.4", "4G"); err != nil {
+		t.Fatalf("CreateLocalProfile: %v", err)
+	}
+	if _, err := svc.CreateServer("test-paper", "local:my-paper"); err != nil {
+		t.Fatalf("CreateServer: %v", err)
+	}
+
+	svc.statesFn = func(context.Context) (map[string]standalone.ContainerInfo, error) {
+		return map[string]standalone.ContainerInfo{}, nil
+	}
+	servers, err := svc.Snapshot()
+	if err != nil {
+		t.Fatalf("Snapshot: %v", err)
+	}
+	if len(servers) != 1 || servers[0].Name != "test-paper" {
+		t.Fatalf("unexpected servers after create: %+v", servers)
+	}
+
+	info, err := svc.ServeStatus()
+	if err != nil {
+		t.Fatalf("ServeStatus: %v", err)
+	}
+	if info.Running {
+		t.Fatal("expected serve not running initially")
+	}
+}

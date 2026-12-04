@@ -26,16 +26,21 @@ const (
 	viewConsole
 	viewHelp
 	viewOutput
+	viewOnboarding
+	viewCatalog
+	viewTools
 )
 
 // confirmAction is a pending destructive action awaiting user confirmation.
-// quit marks the special "actions still running" exit guard.
+// quit marks the special "actions still running" exit guard; deleteServer
+// marks a permanent workspace server deletion.
 type confirmAction struct {
-	action   domain.Action
-	server   string // "" for global actions
-	question string
-	impact   string // optional second line: who/what is affected
-	quit     bool
+	action       domain.Action
+	server       string // "" for global actions
+	deleteServer string // non-empty for workspace server deletion
+	question     string
+	impact       string // optional second line: who/what is affected
+	quit         bool
 }
 
 // busyAction tracks a running script action and when it started, so the UI
@@ -74,6 +79,7 @@ const (
 // Model implements tea.Model for the server dashboard.
 type Model struct {
 	svc Service
+	ws  WorkspaceService // nil in repo/kubernetes modes
 
 	width  int
 	height int
@@ -92,6 +98,7 @@ type Model struct {
 	sp        spinner.Model
 	busy      map[string]busyAction // server name -> running action
 	globalAct *busyAction           // nil, or start-all / stop-all
+	wsBusy    string                // non-empty while a workspace tool/create/delete runs
 	toast     string
 	toastErr  bool
 	events    []event // newest last, capped
@@ -100,6 +107,29 @@ type Model struct {
 	lastIsErr bool
 
 	confirm *confirmAction
+
+	// onboarding view (uninitialized workspace)
+	onboardErr error
+
+	// catalog / create modal
+	catProfiles []CatalogProfile
+	catLoaded   bool
+	catErr      error
+	catFilter   textinput.Model
+	catCursor   int
+	catOffset   int
+	catStep     int // 0: pick profile, 1: edit server name & create/start
+	catSelected CatalogProfile
+	catName     textinput.Model
+
+	// workspace tools modal
+	serveInfo    ServeInfo
+	panelInfo    PanelInfo
+	toolCursor   int
+	profFormOpen bool
+	profFocus    int
+	profInputs   [4]textinput.Model // name, type, version, memory
+	profErr      string
 
 	// logs view
 	logVP        viewport.Model
@@ -143,14 +173,46 @@ func New(svc Service) Model {
 	conInput.Prompt = "❯ "
 	conInput.CharLimit = 200
 
+	catFilter := textinput.New()
+	catFilter.Placeholder = "search official or local profiles…"
+	catFilter.Prompt = "/ "
+	catFilter.CharLimit = 80
+
+	catName := textinput.New()
+	catName.Placeholder = "lowercase hostname (e.g. survival)"
+	catName.Prompt = "Name: "
+	catName.CharLimit = 63
+
+	profPlaceholders := [4]string{"my-paper", "PAPER", "1.21.4", "4G"}
+	profPrompts := [4]string{"Name:    ", "Type:    ", "Version: ", "Memory:  "}
+	var profInputs [4]textinput.Model
+	for i := range profInputs {
+		ti := textinput.New()
+		ti.Placeholder = profPlaceholders[i]
+		ti.Prompt = profPrompts[i]
+		ti.CharLimit = 64
+		profInputs[i] = ti
+	}
+
 	sp := spinner.New(spinner.WithSpinner(spinner.MiniDot))
+
+	ws, _ := svc.(WorkspaceService)
+	mode := viewTable
+	if ws != nil && !ws.Initialized() {
+		mode = viewOnboarding
+	}
 
 	return Model{
 		svc:           svc,
+		ws:            ws,
+		mode:          mode,
 		sp:            sp,
 		busy:          make(map[string]busyAction),
 		filter:        filter,
 		conInput:      conInput,
+		catFilter:     catFilter,
+		catName:       catName,
+		profInputs:    profInputs,
 		players:       make(map[string]string),
 		playersAt:     make(map[string]time.Time),
 		latestBackups: make(map[string]backups.Backup),
@@ -159,7 +221,14 @@ func New(svc Service) Model {
 
 // Init implements tea.Model.
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.sp.Tick, refreshCmd(m.svc), tickCmd())
+	if m.mode == viewOnboarding {
+		return m.sp.Tick
+	}
+	cmds := []tea.Cmd{m.sp.Tick, refreshCmd(m.svc), tickCmd()}
+	if m.ws != nil {
+		cmds = append(cmds, workspaceStatusCmd(m.ws))
+	}
+	return tea.Batch(cmds...)
 }
 
 // Update implements tea.Model.
@@ -171,6 +240,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// room for its grammar hint while leaving the census chips visible.
 		m.filter.SetWidth(max(20, min(filterMaxWidth, msg.Width-70)))
 		m.conInput.SetWidth(max(20, msg.Width-4))
+		modalInputW := max(20, min(52, msg.Width-16))
+		m.catFilter.SetWidth(modalInputW)
+		m.catName.SetWidth(modalInputW)
+		for i := range m.profInputs {
+			m.profInputs[i].SetWidth(max(16, modalInputW-10))
+		}
 		m.logVP.SetWidth(msg.Width - 2)
 		m.logVP.SetHeight(msg.Height - 4)
 		return m, nil
@@ -181,10 +256,98 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 
 	case tickMsg:
+		if m.mode == viewOnboarding {
+			return m, tickCmd()
+		}
 		m.ticks++
 		cmds := []tea.Cmd{refreshCmd(m.svc), tickCmd()}
+		if m.ws != nil && m.ticks%2 == 0 {
+			cmds = append(cmds, workspaceStatusCmd(m.ws))
+		}
 		if cmd := m.maybeFetchPlayers(); cmd != nil {
 			cmds = append(cmds, cmd)
+		}
+		return m, tea.Batch(cmds...)
+
+	case initWorkspaceDoneMsg:
+		m.wsBusy = ""
+		if msg.err != nil {
+			m.onboardErr = msg.err
+			return m, nil
+		}
+		m.onboardErr = nil
+		m.mode = viewTable
+		m.setToast("✓ workspace initialized — press n to start an official server", false)
+		return m, tea.Batch(refreshCmd(m.svc), tickCmd(), workspaceStatusCmd(m.ws))
+
+	case catalogLoadedMsg:
+		m.catLoaded = true
+		m.catErr = msg.err
+		if msg.err == nil {
+			m.catProfiles = msg.profiles
+		}
+		m.clampCatalogCursor()
+		return m, nil
+
+	case createServerDoneMsg:
+		m.wsBusy = ""
+		m.lastLabel = "create " + msg.name
+		m.lastOut = msg.output
+		m.lastIsErr = msg.err != nil
+		if msg.err != nil {
+			m.catErr = msg.err
+			m.setToast("✗ create "+msg.name+" · "+errShort(msg.err), true)
+			return m, nil
+		}
+		m.catErr = nil
+		m.mode = viewTable
+		m.catStep = 0
+		m.catName.Blur()
+		m.catFilter.Blur()
+		if msg.startAfter {
+			m.setToast("✓ created "+msg.name+" — starting…", false)
+			return m, tea.Batch(refreshCmd(m.svc), m.startAction(domain.ActionStart, msg.name))
+		}
+		m.setToast("✓ created "+msg.name, false)
+		return m, refreshCmd(m.svc)
+
+	case deleteServerDoneMsg:
+		m.wsBusy = ""
+		m.lastLabel = "delete " + msg.name
+		m.lastOut = msg.output
+		m.lastIsErr = msg.err != nil
+		if msg.err != nil {
+			m.setToast("✗ delete "+msg.name+" · "+errShort(msg.err), true)
+			return m, nil
+		}
+		m.setToast("✓ deleted "+msg.name, false)
+		return m, refreshCmd(m.svc)
+
+	case workspaceStatusMsg:
+		if msg.serveErr == nil {
+			m.serveInfo = msg.serve
+		}
+		if msg.panelErr == nil {
+			m.panelInfo = msg.panel
+		}
+		return m, nil
+
+	case toolActionDoneMsg:
+		m.wsBusy = ""
+		m.lastLabel = msg.label
+		m.lastOut = msg.output
+		m.lastIsErr = msg.err != nil
+		if msg.err != nil {
+			m.setToast("✗ "+msg.label+" · "+errShort(msg.err), true)
+			return m, nil
+		}
+		if msg.serve != nil {
+			m.serveInfo = *msg.serve
+		}
+		m.setToast("✓ "+msg.label, false)
+		cmds := []tea.Cmd{workspaceStatusCmd(m.ws)}
+		if msg.label == "sync catalog" || strings.HasPrefix(msg.label, "create profile") {
+			m.catLoaded = false
 		}
 		return m, tea.Batch(cmds...)
 
@@ -585,7 +748,141 @@ func (m *Model) busyCount() int {
 	if m.globalAct != nil {
 		n++
 	}
+	if m.wsBusy != "" {
+		n++
+	}
 	return n
+}
+
+// Catalog & workspace helpers -------------------------------------------------
+
+func (m *Model) openCatalog() tea.Cmd {
+	if m.ws == nil {
+		m.setToast("catalog is available in standalone workspace mode", true)
+		return nil
+	}
+	m.mode = viewCatalog
+	m.catStep = 0
+	m.catErr = nil
+	m.catFilter.SetValue("")
+	m.catFilter.Focus()
+	m.catName.Blur()
+	m.catCursor = 0
+	m.catOffset = 0
+	if !m.catLoaded {
+		return tea.Batch(textinput.Blink, loadCatalogCmd(m.ws))
+	}
+	return textinput.Blink
+}
+
+func (m Model) visibleCatalog() []CatalogProfile {
+	q := strings.ToLower(strings.TrimSpace(m.catFilter.Value()))
+	if q == "" {
+		return m.catProfiles
+	}
+	tokens := strings.Fields(q)
+	out := make([]CatalogProfile, 0, len(m.catProfiles))
+	for _, p := range m.catProfiles {
+		hay := strings.ToLower(p.Source + ":" + p.ID + " " + p.Type + " " + p.Version + " " + p.Memory)
+		matched := true
+		for _, tok := range tokens {
+			if !strings.Contains(hay, tok) {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (m *Model) clampCatalogCursor() {
+	vis := m.visibleCatalog()
+	if m.catCursor >= len(vis) {
+		m.catCursor = len(vis) - 1
+	}
+	if m.catCursor < 0 {
+		m.catCursor = 0
+	}
+	rows := m.catalogRows()
+	if m.catCursor < m.catOffset {
+		m.catOffset = m.catCursor
+	}
+	if m.catCursor >= m.catOffset+rows {
+		m.catOffset = m.catCursor - rows + 1
+	}
+	if m.catOffset < 0 {
+		m.catOffset = 0
+	}
+}
+
+func (m Model) catalogRows() int {
+	r := m.height - 14
+	if r < 4 {
+		r = 4
+	}
+	if r > 12 {
+		r = 12
+	}
+	return r
+}
+
+func (m *Model) openTools() tea.Cmd {
+	if m.ws == nil {
+		m.setToast("workspace tools are available in standalone workspace mode", true)
+		return nil
+	}
+	m.mode = viewTools
+	m.profFormOpen = false
+	m.profErr = ""
+	if m.toolCursor < 0 || m.toolCursor >= len(m.toolItems()) {
+		m.toolCursor = 0
+	}
+	return workspaceStatusCmd(m.ws)
+}
+
+func (m *Model) openProfileForm() tea.Cmd {
+	m.profFormOpen = true
+	m.profErr = ""
+	m.profFocus = 0
+	defaults := [4]string{"", "PAPER", "1.21.4", "4G"}
+	for i := range m.profInputs {
+		m.profInputs[i].SetValue(defaults[i])
+		m.profInputs[i].Blur()
+	}
+	m.profInputs[0].Focus()
+	return textinput.Blink
+}
+
+type toolItem struct {
+	id    string
+	label string
+	desc  string
+}
+
+func (m Model) toolItems() []toolItem {
+	serveLabel := "Start background API (serve)"
+	serveDesc := "Run HTTP API in background for the web panel"
+	if m.serveInfo.Running {
+		serveLabel = "Stop background API (serve)"
+		serveDesc = fmt.Sprintf("PID %d · %s", m.serveInfo.PID, m.serveInfo.URL)
+	}
+	panelLabel := "Start Web Panel (Docker)"
+	panelDesc := "Deploy self-hosted panel container on port 3777"
+	if m.panelInfo.Running {
+		panelLabel = "Stop Web Panel (Docker)"
+		panelDesc = m.panelInfo.Status
+	}
+	return []toolItem{
+		{id: "serve", label: serveLabel, desc: serveDesc},
+		{id: "panel", label: panelLabel, desc: panelDesc},
+		{id: "catalog", label: "New server from catalog", desc: "Browse official & local profiles (shortcut: n)"},
+		{id: "sync", label: "Sync official catalog", desc: "Download and verify latest official profiles"},
+		{id: "profile", label: "New local profile (.env)", desc: "Create a custom profile in profiles/<name>.env"},
+		{id: "doctor", label: "Check runtime (doctor)", desc: "Verify Docker or Podman + Compose availability"},
+	}
 }
 
 // Logs ------------------------------------------------------------------------

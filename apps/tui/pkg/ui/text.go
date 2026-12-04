@@ -11,10 +11,18 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
+// truncate clips s to at most w terminal cells, appending an ellipsis when clipped.
+func truncate(s string, w int) string {
+	if w <= 0 {
+		return ""
+	}
+	return ansi.Truncate(s, w, "…")
+}
+
 // fitCell truncates s to width w and pads it, left- or right-aligned. Styles
 // apply before padding so backgrounds fill the whole cell.
 func fitCell(s string, w int, style lipgloss.Style, right bool) string {
-	s = ansi.Truncate(s, w, "…")
+	s = truncate(s, w)
 	styled := style.Render(s)
 	if gap := w - lipgloss.Width(styled); gap > 0 {
 		if right {

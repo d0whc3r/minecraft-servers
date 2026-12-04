@@ -50,6 +50,43 @@ type logLineMsg struct {
 type logStartedMsg struct{ server string }
 type logClosedMsg struct{ ch chan dockerLogLine }
 
+type initWorkspaceDoneMsg struct {
+	err error
+}
+
+type catalogLoadedMsg struct {
+	profiles []CatalogProfile
+	err      error
+}
+
+type createServerDoneMsg struct {
+	name       string
+	selector   string
+	startAfter bool
+	output     string
+	err        error
+}
+
+type deleteServerDoneMsg struct {
+	name   string
+	output string
+	err    error
+}
+
+type workspaceStatusMsg struct {
+	serve    ServeInfo
+	serveErr error
+	panel    PanelInfo
+	panelErr error
+}
+
+type toolActionDoneMsg struct {
+	label  string
+	output string
+	err    error
+	serve  *ServeInfo
+}
+
 // Commands --------------------------------------------------------------------
 
 func refreshCmd(svc Service) tea.Cmd {
@@ -96,5 +133,69 @@ func waitLogLineCmd(ch chan dockerLogLine) tea.Cmd {
 			return logClosedMsg{ch: ch}
 		}
 		return logLineMsg{ch: ch, line: line}
+	}
+}
+
+func initWorkspaceCmd(ws WorkspaceService) tea.Cmd {
+	return func() tea.Msg {
+		return initWorkspaceDoneMsg{err: ws.InitWorkspace()}
+	}
+}
+
+func loadCatalogCmd(ws WorkspaceService) tea.Cmd {
+	return func() tea.Msg {
+		profiles, err := ws.ListCatalog()
+		return catalogLoadedMsg{profiles: profiles, err: err}
+	}
+}
+
+func createServerCmd(ws WorkspaceService, name, selector string, startAfter bool) tea.Cmd {
+	return func() tea.Msg {
+		out, err := ws.CreateServer(name, selector)
+		return createServerDoneMsg{
+			name:       name,
+			selector:   selector,
+			startAfter: startAfter,
+			output:     out,
+			err:        err,
+		}
+	}
+}
+
+func deleteServerCmd(ws WorkspaceService, name string) tea.Cmd {
+	return func() tea.Msg {
+		out, err := ws.DeleteServer(name)
+		return deleteServerDoneMsg{name: name, output: out, err: err}
+	}
+}
+
+func workspaceStatusCmd(ws WorkspaceService) tea.Cmd {
+	return func() tea.Msg {
+		serve, serveErr := ws.ServeStatus()
+		panel, panelErr := ws.PanelStatus()
+		return workspaceStatusMsg{
+			serve:    serve,
+			serveErr: serveErr,
+			panel:    panel,
+			panelErr: panelErr,
+		}
+	}
+}
+
+func startServeCmd(ws WorkspaceService) tea.Cmd {
+	return func() tea.Msg {
+		info, err := ws.StartServe()
+		out := ""
+		if err == nil {
+			out = "API running at " + info.URL + "\nBearer token: " + info.Token + "\nLog: " + info.LogFile
+		}
+		return toolActionDoneMsg{label: "start serve", output: out, err: err, serve: &info}
+	}
+}
+
+func toolActionCmd(label string, fn func() (string, error)) tea.Cmd {
+	return func() tea.Msg {
+		out, err := fn()
+		return toolActionDoneMsg{label: label, output: out, err: err}
 	}
 }

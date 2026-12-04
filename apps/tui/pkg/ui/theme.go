@@ -60,6 +60,23 @@ var (
 			Foreground(colorAccent)
 
 	styleImpact = lipgloss.NewStyle().Foreground(colorWarn)
+
+	styleBadgeOk = lipgloss.NewStyle().
+			Bold(true).
+			Foreground(colorChipFg).
+			Background(colorOk).
+			Padding(0, 1)
+
+	styleBadgeAccent = lipgloss.NewStyle().
+				Foreground(colorAccent).
+				Bold(true)
+
+	styleBadgeMuted = lipgloss.NewStyle().
+			Foreground(colorIdle)
+
+	styleSectionTitle = lipgloss.NewStyle().
+				Bold(true).
+				Foreground(colorText)
 )
 
 // StateVisual is the (glyph, color) pair for a container state; the dots form

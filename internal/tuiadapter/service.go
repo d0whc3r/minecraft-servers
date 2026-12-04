@@ -1,36 +1,126 @@
-// Package tuiadapter adapts a standalone Workspace to the TUI's ui.Service interface.
+// Package tuiadapter adapts a standalone Workspace to the TUI's ui.Service
+// and ui.WorkspaceService interfaces.
 package tuiadapter
 
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/backups"
 	tuidocker "github.com/d0whc3r/minecraft-servers/apps/tui/pkg/docker"
 	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/domain"
 	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/ui"
+	"github.com/d0whc3r/minecraft-servers/internal/catalog"
+	"github.com/d0whc3r/minecraft-servers/internal/panelapi"
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
 )
 
-// Service implements ui.Service backed by a standalone Workspace (no repo scripts required).
+// Service implements ui.Service and ui.WorkspaceService backed by a standalone
+// Workspace (no repo scripts required).
 type Service struct {
-	Workspace standalone.Workspace
+	mu          sync.RWMutex
+	Workspace   standalone.Workspace
+	dir         string
+	version     string
+	initialized bool
 	// statesFn overrides Docker state inspection in tests.
 	statesFn func(context.Context) (map[string]standalone.ContainerInfo, error)
 }
 
-var _ ui.Service = Service{}
+var (
+	_ ui.Service          = (*Service)(nil)
+	_ ui.WorkspaceService = (*Service)(nil)
+)
 
-// New returns a TUI service wired to a standalone Workspace.
-func New(ws standalone.Workspace) Service {
-	return Service{Workspace: ws}
+// New returns a TUI service wired to an already-initialized standalone Workspace.
+func New(ws standalone.Workspace) *Service {
+	return &Service{
+		Workspace:   ws,
+		dir:         ws.Dir(),
+		version:     "dev",
+		initialized: true,
+	}
+}
+
+// OpenOrPending opens an initialized workspace, or returns a pending Service
+// that lets the TUI run interactive EULA onboarding when the workspace does
+// not exist yet.
+func OpenOrPending(dir, version string) (*Service, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workspace path: %w", err)
+	}
+	ws, err := standalone.Open(abs)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return &Service{
+				dir:         abs,
+				version:     version,
+				initialized: false,
+			}, nil
+		}
+		return nil, err
+	}
+	return &Service{
+		Workspace:   ws,
+		dir:         ws.Dir(),
+		version:     version,
+		initialized: true,
+	}, nil
+}
+
+func (s *Service) workspace() standalone.Workspace {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.Workspace
+}
+
+// Initialized reports whether the workspace has been initialized.
+func (s *Service) Initialized() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.initialized || s.Workspace.Dir() != ""
+}
+
+// WorkspaceDir returns the absolute workspace directory path.
+func (s *Service) WorkspaceDir() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.dir != "" {
+		return s.dir
+	}
+	return s.Workspace.Dir()
+}
+
+// InitWorkspace initializes the workspace with EULA acceptance and opens it.
+func (s *Service) InitWorkspace() error {
+	dir := s.WorkspaceDir()
+	if err := standalone.Init(dir); err != nil {
+		return err
+	}
+	ws, err := standalone.Open(dir)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.Workspace = ws
+	s.dir = ws.Dir()
+	s.initialized = true
+	s.mu.Unlock()
+	return nil
 }
 
 // Snapshot lists every server in the workspace merged with live Docker state.
-func (s Service) Snapshot() ([]domain.Server, error) {
-	instances, err := s.Workspace.ListInstances()
+func (s *Service) Snapshot() ([]domain.Server, error) {
+	ws := s.workspace()
+	instances, err := ws.ListInstances()
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +140,7 @@ func (s Service) Snapshot() ([]domain.Server, error) {
 	if s.statesFn != nil {
 		rawStates, err = s.statesFn(context.Background())
 	} else {
-		rawStates, err = s.Workspace.ContainerStates(context.Background())
+		rawStates, err = ws.ContainerStates(context.Background())
 	}
 	if err != nil {
 		// Still render configured instances if Docker is unreachable; callers see absent state.
@@ -65,46 +155,47 @@ func (s Service) Snapshot() ([]domain.Server, error) {
 			Route:  info.Route,
 		}
 	}
-	return domain.Merge(configs, states, s.Workspace.RouteDomain()), nil
+	return domain.Merge(configs, states, ws.RouteDomain()), nil
 }
 
 // RunAction runs a lifecycle or backup operation on one or all workspace servers.
-func (s Service) RunAction(action domain.Action, server string) (string, error) {
+func (s *Service) RunAction(action domain.Action, server string) (string, error) {
+	ws := s.workspace()
 	ctx, cancel := context.WithTimeout(context.Background(), action.Timeout())
 	defer cancel()
 
 	var buf bytes.Buffer
 	switch action {
 	case domain.ActionStart:
-		err := s.Workspace.Start(ctx, server, &buf)
+		err := ws.Start(ctx, server, &buf)
 		return strings.TrimSpace(buf.String()), err
 	case domain.ActionStop:
-		err := s.Workspace.Stop(ctx, server, &buf)
+		err := ws.Stop(ctx, server, &buf)
 		return strings.TrimSpace(buf.String()), err
 	case domain.ActionRestart:
-		err := s.Workspace.Restart(ctx, server, &buf)
+		err := ws.Restart(ctx, server, &buf)
 		return strings.TrimSpace(buf.String()), err
 	case domain.ActionBackup:
-		_, err := s.Workspace.Backup(ctx, server, &buf)
+		_, err := ws.Backup(ctx, server, &buf)
 		return strings.TrimSpace(buf.String()), err
 	case domain.ActionStartAll:
-		instances, err := s.Workspace.ListInstances()
+		instances, err := ws.ListInstances()
 		if err != nil {
 			return "", err
 		}
 		for _, inst := range instances {
-			if err := s.Workspace.Start(ctx, inst.Name, &buf); err != nil {
+			if err := ws.Start(ctx, inst.Name, &buf); err != nil {
 				return strings.TrimSpace(buf.String()), fmt.Errorf("start %s: %w", inst.Name, err)
 			}
 		}
 		return strings.TrimSpace(buf.String()), nil
 	case domain.ActionStopAll:
-		instances, err := s.Workspace.ListInstances()
+		instances, err := ws.ListInstances()
 		if err != nil {
 			return "", err
 		}
 		for _, inst := range instances {
-			if err := s.Workspace.Stop(ctx, inst.Name, &buf); err != nil {
+			if err := ws.Stop(ctx, inst.Name, &buf); err != nil {
 				return strings.TrimSpace(buf.String()), fmt.Errorf("stop %s: %w", inst.Name, err)
 			}
 		}
@@ -115,9 +206,10 @@ func (s Service) RunAction(action domain.Action, server string) (string, error) 
 }
 
 // FollowLogs streams container logs into ch until ctx is cancelled.
-func (s Service) FollowLogs(ctx context.Context, server string, ch chan<- tuidocker.LogLine) {
+func (s *Service) FollowLogs(ctx context.Context, server string, ch chan<- tuidocker.LogLine) {
 	defer close(ch)
-	err := s.Workspace.FollowContainerLogs(ctx, server, 400, func(line string) {
+	ws := s.workspace()
+	err := ws.FollowContainerLogs(ctx, server, 400, func(line string) {
 		select {
 		case ch <- tuidocker.LogLine{Text: line}:
 		case <-ctx.Done():
@@ -129,18 +221,18 @@ func (s Service) FollowLogs(ctx context.Context, server string, ch chan<- tuidoc
 }
 
 // Rcon sends one command to the server's RCON console.
-func (s Service) Rcon(ctx context.Context, server, command string) (string, error) {
-	return s.Workspace.Rcon(ctx, server, command)
+func (s *Service) Rcon(ctx context.Context, server, command string) (string, error) {
+	return s.workspace().Rcon(ctx, server, command)
 }
 
 // Players returns the raw `rcon-cli list` output.
-func (s Service) Players(ctx context.Context, server string) (string, error) {
-	return s.Workspace.Rcon(ctx, server, "list")
+func (s *Service) Players(ctx context.Context, server string) (string, error) {
+	return s.workspace().Rcon(ctx, server, "list")
 }
 
 // LatestBackup returns the most recent backup archive for server.
-func (s Service) LatestBackup(server string) (backups.Backup, bool) {
-	list, err := s.Workspace.ListBackups(server)
+func (s *Service) LatestBackup(server string) (backups.Backup, bool) {
+	list, err := s.workspace().ListBackups(server)
 	if err != nil || len(list) == 0 {
 		return backups.Backup{}, false
 	}
@@ -149,4 +241,189 @@ func (s Service) LatestBackup(server string) (backups.Backup, bool) {
 		Name:    latest.File,
 		ModTime: latest.Modified,
 	}, true
+}
+
+// ListCatalog returns every official and local profile with parsed metadata.
+func (s *Service) ListCatalog() ([]ui.CatalogProfile, error) {
+	ver := s.version
+	if ver == "" {
+		ver = "dev"
+	}
+	cat, err := catalog.Open(s.WorkspaceDir(), ver)
+	if err != nil {
+		return nil, err
+	}
+	raw := cat.List()
+	out := make([]ui.CatalogProfile, 0, len(raw))
+	for _, p := range raw {
+		env, _ := catalog.ParseEnv(p.Env)
+		out = append(out, ui.CatalogProfile{
+			ID:       p.ID,
+			Source:   p.Source,
+			Revision: p.Revision,
+			Type:     env["TYPE"],
+			Version:  env["VERSION"],
+			Memory:   env["MEMORY"],
+		})
+	}
+	return out, nil
+}
+
+// CreateServer creates a new server instance from a catalog profile selector.
+func (s *Service) CreateServer(name, profileSelector string) (string, error) {
+	ver := s.version
+	if ver == "" {
+		ver = "dev"
+	}
+	cat, err := catalog.Open(s.WorkspaceDir(), ver)
+	if err != nil {
+		return "", err
+	}
+	prof, err := cat.Resolve(profileSelector)
+	if err != nil {
+		return "", err
+	}
+	if err := s.workspace().Create(name, prof); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Created %s from %s:%s (%s).", name, prof.Source, prof.ID, prof.Revision), nil
+}
+
+// DeleteServer removes a stopped server instance from the workspace.
+func (s *Service) DeleteServer(name string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	if err := s.workspace().Delete(ctx, name); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Deleted server %s.", name), nil
+}
+
+// SyncCatalog downloads and verifies the latest official catalog bundle.
+func (s *Service) SyncCatalog() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	rev, err := catalog.Sync(ctx, s.WorkspaceDir())
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Official catalog updated to %s.", rev), nil
+}
+
+// Doctor verifies container runtime and Compose availability.
+func (s *Service) Doctor() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := standalone.Doctor(ctx); err != nil {
+		return "", err
+	}
+	rt, _, _ := standalone.ResolveRuntime()
+	return fmt.Sprintf("Container runtime (%s) and Compose are ready.", rt), nil
+}
+
+// ServeStatus reports whether the background management API is running.
+func (s *Service) ServeStatus() (ui.ServeInfo, error) {
+	state, running, err := s.workspace().ServeStatus()
+	if err != nil || !running {
+		return ui.ServeInfo{}, err
+	}
+	return ui.ServeInfo{
+		Running: true,
+		PID:     state.PID,
+		URL:     state.URL,
+		Token:   state.Token,
+		LogFile: state.LogFile,
+	}, nil
+}
+
+// StartServe launches `mcservers serve` as a detached background process.
+func (s *Service) StartServe() (ui.ServeInfo, error) {
+	token, err := panelapi.GenerateToken()
+	if err != nil {
+		return ui.ServeInfo{}, err
+	}
+	const listenAddr = "127.0.0.1:8080"
+	serveArgs := []string{
+		"--listen", listenAddr,
+		"--token", token,
+		"--cors-origin", panelapi.DefaultCORSOrigin,
+	}
+	state, err := s.workspace().StartServeDaemon("", serveArgs, listenAddr, token)
+	if err != nil {
+		return ui.ServeInfo{}, err
+	}
+	return ui.ServeInfo{
+		Running: true,
+		PID:     state.PID,
+		URL:     state.URL,
+		Token:   state.Token,
+		LogFile: state.LogFile,
+	}, nil
+}
+
+// StopServe stops the background management API if running.
+func (s *Service) StopServe() (string, error) {
+	state, stopped, err := s.workspace().StopServe()
+	if err != nil {
+		return "", err
+	}
+	if !stopped {
+		return "Management API is not running.", nil
+	}
+	return fmt.Sprintf("Stopped management API (PID %d).", state.PID), nil
+}
+
+// PanelStatus inspects whether the self-hosted web panel container is running.
+func (s *Service) PanelStatus() (ui.PanelInfo, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	var buf bytes.Buffer
+	if err := s.workspace().PanelStatus(ctx, &buf); err != nil {
+		return ui.PanelInfo{}, err
+	}
+	out := strings.TrimSpace(buf.String())
+	lower := strings.ToLower(out)
+	running := strings.Contains(lower, "up ") || strings.Contains(lower, "running")
+	return ui.PanelInfo{Running: running, Status: out}, nil
+}
+
+// StartPanel deploys the self-hosted web panel container with default options.
+func (s *Service) StartPanel() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	var buf bytes.Buffer
+	err := s.workspace().PanelStart(ctx, standalone.PanelOptions{
+		Port:       standalone.DefaultPanelPort,
+		Image:      standalone.DefaultPanelImage,
+		User:       "admin",
+		PublicView: true,
+	}, &buf)
+	return strings.TrimSpace(buf.String()), err
+}
+
+// StopPanel stops the self-hosted web panel container.
+func (s *Service) StopPanel() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	var buf bytes.Buffer
+	err := s.workspace().PanelStop(ctx, &buf)
+	return strings.TrimSpace(buf.String()), err
+}
+
+// CreateLocalProfile renders and writes a new custom profile in profiles/<name>.env.
+func (s *Service) CreateLocalProfile(name, serverType, mcVersion, memory string) (string, error) {
+	rendered, err := catalog.RenderProfile(catalog.ProfileSpec{
+		Name:    name,
+		Type:    serverType,
+		Version: mcVersion,
+		Memory:  memory,
+	})
+	if err != nil {
+		return "", err
+	}
+	path, err := catalog.WriteLocalProfile(s.WorkspaceDir(), name, rendered, false)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Created local profile local:%s (%s).", name, path), nil
 }

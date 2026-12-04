@@ -23,6 +23,12 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 
 	switch m.mode {
+	case viewOnboarding:
+		return m.handleOnboardingKey(msg)
+	case viewCatalog:
+		return m.handleCatalogKey(msg)
+	case viewTools:
+		return m.handleToolsKey(msg)
 	case viewLogs:
 		return m.handleLogsKey(msg)
 	case viewConsole:
@@ -61,6 +67,13 @@ func (m Model) handleConfirmKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if c.quit {
 			m.detachLogs()
 			return m, tea.Quit
+		}
+		if c.deleteServer != "" {
+			if m.ws == nil {
+				return m, nil
+			}
+			m.wsBusy = "delete " + c.deleteServer
+			return m, deleteServerCmd(m.ws, c.deleteServer)
 		}
 		return m, m.startAction(c.action, c.server)
 	default: // n, esc, anything else cancels
@@ -158,6 +171,27 @@ func (m Model) handleTableKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		m.playersAt[srv.Name] = time.Now()
 		return m, playersCmd(m.svc, srv.Name)
+	case "n":
+		return m, m.openCatalog()
+	case "w":
+		return m, m.openTools()
+	case "d":
+		if m.ws == nil {
+			m.setToast("delete is available in standalone workspace mode", true)
+			break
+		}
+		if !ok || m.isBusy(srv.Name) || m.wsBusy != "" {
+			break
+		}
+		if srv.Running() {
+			m.setToast("stop "+srv.Name+" before deleting", true)
+			break
+		}
+		m.confirm = &confirmAction{
+			deleteServer: srv.Name,
+			question:     "Delete " + srv.Name + "?",
+			impact:       "Removes config, world data, and backups permanently.",
+		}
 	case "S":
 		m.confirm = &confirmAction{action: domain.ActionStartAll,
 			question: m.startAllQuestion()}
@@ -311,4 +345,213 @@ func (m Model) handleMouse(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 	m.cursor = row
 	m.ensureVisible()
 	return m, nil
+}
+
+func (m Model) handleOnboardingKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.wsBusy != "" {
+		return m, nil
+	}
+	switch msg.String() {
+	case "y", "Y", "enter":
+		if m.ws == nil {
+			return m, tea.Quit
+		}
+		m.wsBusy = "initializing workspace"
+		m.onboardErr = nil
+		return m, initWorkspaceCmd(m.ws)
+	case "q", "esc", "n", "N":
+		return m, tea.Quit
+	}
+	return m, nil
+}
+
+func (m Model) handleCatalogKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.wsBusy != "" {
+		return m, nil
+	}
+	if m.catStep == 1 {
+		switch msg.String() {
+		case "esc":
+			m.catStep = 0
+			m.catErr = nil
+			m.catName.Blur()
+			m.catFilter.Focus()
+			return m, textinput.Blink
+		case "enter", "ctrl+s":
+			name := strings.TrimSpace(m.catName.Value())
+			if name == "" {
+				m.catErr = fmt.Errorf("server name cannot be empty")
+				return m, nil
+			}
+			startAfter := msg.String() == "enter"
+			m.catErr = nil
+			m.wsBusy = "create " + name
+			return m, createServerCmd(m.ws, name, m.catSelected.Selector(), startAfter)
+		default:
+			var cmd tea.Cmd
+			m.catName, cmd = m.catName.Update(msg)
+			return m, cmd
+		}
+	}
+
+	switch msg.String() {
+	case "esc":
+		m.mode = viewTable
+		m.catFilter.Blur()
+		return m, nil
+	case "up", "ctrl+p":
+		if m.catCursor > 0 {
+			m.catCursor--
+		}
+		m.clampCatalogCursor()
+		return m, nil
+	case "down", "ctrl+n":
+		m.catCursor++
+		m.clampCatalogCursor()
+		return m, nil
+	case "enter":
+		vis := m.visibleCatalog()
+		if len(vis) == 0 || m.catCursor >= len(vis) {
+			return m, nil
+		}
+		m.catSelected = vis[m.catCursor]
+		m.catStep = 1
+		m.catErr = nil
+		m.catFilter.Blur()
+		m.catName.SetValue(m.catSelected.ID)
+		m.catName.Focus()
+		return m, textinput.Blink
+	default:
+		var cmd tea.Cmd
+		m.catFilter, cmd = m.catFilter.Update(msg)
+		m.catCursor = 0
+		m.catOffset = 0
+		m.clampCatalogCursor()
+		return m, cmd
+	}
+}
+
+func (m Model) handleToolsKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.wsBusy != "" {
+		return m, nil
+	}
+	if m.profFormOpen {
+		return m.handleProfileFormKey(msg)
+	}
+
+	items := m.toolItems()
+	switch msg.String() {
+	case "esc", "q":
+		m.mode = viewTable
+		return m, nil
+	case "up", "k":
+		if m.toolCursor > 0 {
+			m.toolCursor--
+		}
+		return m, nil
+	case "down", "j":
+		if m.toolCursor < len(items)-1 {
+			m.toolCursor++
+		}
+		return m, nil
+	case "o":
+		if m.lastOut != "" {
+			m.mode = viewOutput
+		}
+		return m, nil
+	case "enter":
+		if m.toolCursor >= 0 && m.toolCursor < len(items) {
+			return m.runToolItem(items[m.toolCursor].id)
+		}
+	case "1", "2", "3", "4", "5", "6":
+		idx := int(msg.String()[0] - '1')
+		if idx >= 0 && idx < len(items) {
+			m.toolCursor = idx
+			return m.runToolItem(items[idx].id)
+		}
+	}
+	return m, nil
+}
+
+func (m Model) runToolItem(id string) (tea.Model, tea.Cmd) {
+	if m.ws == nil {
+		return m, nil
+	}
+	switch id {
+	case "serve":
+		if m.serveInfo.Running {
+			m.wsBusy = "stop serve"
+			return m, toolActionCmd("stop serve", m.ws.StopServe)
+		}
+		m.wsBusy = "start serve"
+		return m, startServeCmd(m.ws)
+	case "panel":
+		if m.panelInfo.Running {
+			m.wsBusy = "stop panel"
+			return m, toolActionCmd("stop panel", m.ws.StopPanel)
+		}
+		m.wsBusy = "start panel"
+		return m, toolActionCmd("start panel", m.ws.StartPanel)
+	case "catalog":
+		return m, m.openCatalog()
+	case "sync":
+		m.wsBusy = "sync catalog"
+		return m, toolActionCmd("sync catalog", m.ws.SyncCatalog)
+	case "profile":
+		return m, m.openProfileForm()
+	case "doctor":
+		m.wsBusy = "doctor"
+		return m, toolActionCmd("doctor", m.ws.Doctor)
+	}
+	return m, nil
+}
+
+func (m Model) handleProfileFormKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "esc":
+		m.profFormOpen = false
+		m.profErr = ""
+		for i := range m.profInputs {
+			m.profInputs[i].Blur()
+		}
+		return m, nil
+	case "tab", "down":
+		m.profInputs[m.profFocus].Blur()
+		m.profFocus = (m.profFocus + 1) % len(m.profInputs)
+		m.profInputs[m.profFocus].Focus()
+		return m, textinput.Blink
+	case "shift+tab", "up":
+		m.profInputs[m.profFocus].Blur()
+		m.profFocus = (m.profFocus + len(m.profInputs) - 1) % len(m.profInputs)
+		m.profInputs[m.profFocus].Focus()
+		return m, textinput.Blink
+	case "enter", "ctrl+s":
+		if msg.String() == "enter" && m.profFocus < len(m.profInputs)-1 {
+			m.profInputs[m.profFocus].Blur()
+			m.profFocus++
+			m.profInputs[m.profFocus].Focus()
+			return m, textinput.Blink
+		}
+		name := strings.TrimSpace(m.profInputs[0].Value())
+		sType := strings.TrimSpace(m.profInputs[1].Value())
+		mcVer := strings.TrimSpace(m.profInputs[2].Value())
+		mem := strings.TrimSpace(m.profInputs[3].Value())
+		if name == "" || sType == "" || mcVer == "" || mem == "" {
+			m.profErr = "all fields (name, type, version, memory) are required"
+			return m, nil
+		}
+		m.profFormOpen = false
+		m.profErr = ""
+		for i := range m.profInputs {
+			m.profInputs[i].Blur()
+		}
+		m.wsBusy = "create profile " + name
+		return m, toolActionCmd("create profile "+name, func() (string, error) {
+			return m.ws.CreateLocalProfile(name, sType, mcVer, mem)
+		})
+	default:
+		var cmd tea.Cmd
+		m.profInputs[m.profFocus], cmd = m.profInputs[m.profFocus].Update(msg)
+		return m, cmd
+	}
 }
