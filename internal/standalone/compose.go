@@ -21,15 +21,26 @@ import (
 // Docker Engine 28 fixed local-network access to ports published on the loopback address.
 const minEngineMajor = 28
 
-// Doctor checks for Docker Compose and a compatible daemon running Linux containers.
+// Doctor checks for Docker (Engine/Desktop, OrbStack, Colima, Rancher Desktop) or Podman with Compose.
 func Doctor(ctx context.Context) error {
-	if _, err := exec.LookPath("docker"); err != nil {
-		return errors.New("install Docker Engine 28 or newer with Compose, or Docker Desktop, and make docker available on PATH")
+	rt, bin, err := ResolveRuntime()
+	if err != nil {
+		return err
 	}
-	if _, err := dockerOutput(ctx, "compose", "version"); err != nil {
+	if _, err := runtimeOutput(ctx, bin, "compose", "version"); err != nil {
+		if rt == RuntimePodman {
+			return fmt.Errorf("install podman-compose (or docker-compose for podman compose): %w", err)
+		}
 		return fmt.Errorf("install Docker Compose: %w", err)
 	}
-	info, err := dockerOutput(ctx, "info", "--format", "{{.OSType}} {{.ServerVersion}}")
+	if rt == RuntimePodman {
+		info, err := runtimeOutput(ctx, bin, "info", "--format", "{{.Host.Os}} {{.Host.RemoteSocket.Exists}}")
+		if err != nil {
+			return fmt.Errorf("start your Podman service/machine and check access: %w", err)
+		}
+		return validatePodmanInfo(info)
+	}
+	info, err := runtimeOutput(ctx, bin, "info", "--format", "{{.OSType}} {{.ServerVersion}}")
 	if err != nil {
 		return fmt.Errorf("start your Docker daemon and check access: %w", err)
 	}
@@ -143,10 +154,11 @@ func (w Workspace) startRouter(ctx context.Context, out io.Writer) error {
 	if err := w.checkOtherStacks(ctx); err != nil {
 		return err
 	}
-	socket := os.Getenv("DOCKER_SOCKET")
-	if socket == "" {
-		socket = "/var/run/docker.sock"
+	rt, bin, err := ResolveRuntime()
+	if err != nil {
+		return err
 	}
+	socket := ResolveSocket(ctx, rt, bin)
 	group, err := socketGroup(socket)
 	if err != nil {
 		return err
@@ -357,11 +369,15 @@ func (w Workspace) compose(
 	out io.Writer,
 	args ...string,
 ) error {
+	_, bin, err := ResolveRuntime()
+	if err != nil {
+		return err
+	}
 	base := []string{
 		"compose", "--project-directory", w.dir, "--project-name", project,
 		"--env-file", filepath.Join(w.dir, workspaceDir, sharedEnv), "-f", "-",
 	}
-	cmd := exec.CommandContext(ctx, "docker", append(base, args...)...)
+	cmd := exec.CommandContext(ctx, bin, append(base, args...)...)
 	cmd.Dir = w.dir
 	cmd.Env = cmd.Environ()
 	for key, value := range env {
@@ -373,14 +389,22 @@ func (w Workspace) compose(
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fmt.Errorf("docker compose %s: %w", args[0], err)
+		return fmt.Errorf("%s compose %s: %w", filepath.Base(bin), args[0], err)
 	}
 	return nil
 }
 
 func dockerOutput(ctx context.Context, args ...string) (string, error) {
+	_, bin, err := ResolveRuntime()
+	if err != nil {
+		return "", err
+	}
+	return runtimeOutput(ctx, bin, args...)
+}
+
+func runtimeOutput(ctx context.Context, bin string, args ...string) (string, error) {
 	var stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, "docker", args...)
+	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Stderr = &stderr
 	raw, err := cmd.Output()
 	out := strings.TrimSpace(string(raw))
@@ -393,9 +417,9 @@ func dockerOutput(ctx context.Context, args ...string) (string, error) {
 			detail = out
 		}
 		if detail != "" {
-			return "", fmt.Errorf("docker %s: %w: %s", args[0], err, detail)
+			return "", fmt.Errorf("%s %s: %w: %s", filepath.Base(bin), args[0], err, detail)
 		}
-		return "", fmt.Errorf("docker %s: %w", args[0], err)
+		return "", fmt.Errorf("%s %s: %w", filepath.Base(bin), args[0], err)
 	}
 	return out, nil
 }

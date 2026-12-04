@@ -277,7 +277,11 @@ func (w Workspace) LogsTail(ctx context.Context, name string, tail int) (string,
 	if tail > 5000 {
 		tail = 5000
 	}
-	cmd := exec.CommandContext(ctx, "docker", "logs", "--tail", strconv.Itoa(tail), w.project(name))
+	_, bin, err := ResolveRuntime()
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.CommandContext(ctx, bin, "logs", "--tail", strconv.Itoa(tail), w.project(name))
 	raw, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("docker logs %s: %w: %s", name, err, strings.TrimSpace(string(raw)))
@@ -293,7 +297,11 @@ func (w Workspace) FollowContainerLogs(ctx context.Context, name string, tail in
 	if tail < 0 {
 		tail = 0
 	}
-	cmd := exec.CommandContext(ctx, "docker", "logs", "--tail", strconv.Itoa(tail), "--follow", w.project(name))
+	_, bin, err := ResolveRuntime()
+	if err != nil {
+		return err
+	}
+	cmd := exec.CommandContext(ctx, bin, "logs", "--tail", strconv.Itoa(tail), "--follow", w.project(name))
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
@@ -342,7 +350,11 @@ func (w Workspace) Rcon(ctx context.Context, name, command string) (string, erro
 	if command == "" {
 		return "", errors.New("rcon command cannot be empty")
 	}
-	cmd := exec.CommandContext(ctx, "docker", "exec", w.project(name), "rcon-cli", command)
+	_, bin, err := ResolveRuntime()
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.CommandContext(ctx, bin, "exec", w.project(name), "rcon-cli", command)
 	raw, err := cmd.CombinedOutput()
 	out := strings.TrimSpace(StripANSI(string(raw)))
 	if err != nil {

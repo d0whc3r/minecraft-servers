@@ -364,11 +364,19 @@ func mapServerState(ci standalone.ContainerInfo, exists bool) string {
 
 func (s *Server) handleSystem(w http.ResponseWriter, r *http.Request) {
 	hostname, _ := os.Hostname()
+	runtimeName := "docker"
 	var dockerVer *string
-	if out, err := exec.CommandContext(r.Context(), "docker", "version", "--format", "{{.Server.Version}}").Output(); err == nil {
-		v := strings.TrimSpace(string(out))
-		if v != "" {
-			dockerVer = &v
+	if rt, bin, err := standalone.ResolveRuntime(); err == nil {
+		runtimeName = string(rt)
+		verFmt := "{{.Server.Version}}"
+		if rt == standalone.RuntimePodman {
+			verFmt = "{{.Version.Version}}"
+		}
+		if out, err := exec.CommandContext(r.Context(), bin, "version", "--format", verFmt).Output(); err == nil {
+			v := strings.TrimSpace(string(out))
+			if v != "" {
+				dockerVer = &v
+			}
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -385,7 +393,7 @@ func (s *Server) handleSystem(w http.ResponseWriter, r *http.Request) {
 		"diskFreeBytes":  0,
 		"dockerVersion":  dockerVer,
 		"nodeVersion":    "go/" + runtime.Version(),
-		"runtime":        "docker",
+		"runtime":        runtimeName,
 	})
 }
 

@@ -15,7 +15,7 @@
 
 ## Install
 
-You need Docker Engine 28 or newer with Docker Compose v2 on Linux. On macOS and Windows, use Docker Desktop with Engine 28 or newer in Linux container mode. The executable starts Minecraft inside Docker. Engine 28 protects the default localhost bind from access by other hosts on the same local network. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
+You need Docker Engine 28 or newer with Docker Compose v2 on Linux, Docker Desktop / OrbStack / Colima / Rancher Desktop (Moby mode) on macOS or Windows, or Podman (rootless or rootful) with `podman compose` and `podman.socket` active. Pass `--runtime podman` (or set `MCSERVERS_RUNTIME=podman`) to force Podman when both CLIs are installed. Engine 28 protects the default localhost bind from access by other hosts on the same local network. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
 
 Both download methods use the [latest stable GitHub Release](https://github.com/d0whc3r/minecraft-servers/releases/latest). The downloads become available when the first stable release is published.
 
@@ -120,7 +120,7 @@ Add a `.env` profile with `TYPE`, `VERSION`, and `MEMORY` under the workspace's 
 
 ## Manage servers and updates
 
-Use `mcservers stop NAME` to stop a server and `mcservers restart NAME` to restart it. Worlds live under `servers/NAME/data/`. Back up that data and your workspace configuration before making manual instance changes. Each instance records the source revision of its copied profile. Profiles without a fixed upstream release still use the provider’s configured defaults when downloading mods. `mcservers catalog sync` downloads and verifies the latest official catalog for future instances. Update the executable by installing a newer release.
+Use `mcservers stop NAME` to stop a server and `mcservers restart NAME` to restart it. Worlds live under `servers/NAME/data/`. Back up that data and your workspace configuration before making manual instance changes. Each instance records the source revision of its copied profile. Profiles without a fixed upstream release still use the provider’s configured defaults when downloading mods. `mcservers catalog sync` downloads and verifies the latest official catalog for future instances. Upgrade the executable in place with `mcservers upgrade` (downloads the latest GitHub Release and verifies `SHA256SUMS`; pass `--version vX.Y.Z` or `--force` if needed).
 
 Additional servers share the router and are addressed as `NAME.<routeDomain>`. Set `routeDomain`, `bindAddress`, and `port` in `.mcservers/workspace.json` for the network you intend to use. Configure DNS or a hosts entry for each name. Use one auto-discovering mc-router stack per Docker daemon, including any stack started from a repository checkout. For LAN access, use a profile with `ONLINE_MODE=true` before changing the bind address. An explicit workspace path keeps instances and credentials separate from a repository checkout.
 

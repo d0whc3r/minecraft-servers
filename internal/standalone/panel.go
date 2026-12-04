@@ -132,7 +132,11 @@ func (w Workspace) panelEnv(opts PanelOptions) (map[string]string, PanelOptions,
 	}
 	socket := os.Getenv("DOCKER_SOCKET")
 	if socket == "" {
-		socket = "/var/run/docker.sock"
+		if rt, bin, err := ResolveRuntime(); err == nil {
+			socket = ResolveSocket(context.Background(), rt, bin)
+		} else {
+			socket = "/var/run/docker.sock"
+		}
 	}
 	tz := os.Getenv("TZ")
 	if tz == "" {
