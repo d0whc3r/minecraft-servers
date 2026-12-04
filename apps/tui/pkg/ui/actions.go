@@ -202,17 +202,23 @@ func startServeCmd(ws WorkspaceService, opts ServeOptions) tea.Cmd {
 		info, err := ws.StartServe(opts)
 		out := ""
 		if err == nil {
-			out = "API running at " + info.URL
-			if info.TunnelProvider != "" {
-				out += "\nTunnel: " + info.TunnelProvider
-			}
-			if info.TunnelURL != "" {
-				out += "\nTunnel URL: " + info.TunnelURL
-			}
-			out += "\nBearer token: " + info.Token + "\nLog: " + info.LogFile
+			out = serveOutput(info)
 		}
 		return toolActionDoneMsg{label: "start serve", output: out, err: err, serve: &info}
 	}
+}
+
+// serveOutput formats the connection details of a running `mcservers serve`
+// for the output modal, without truncating the URLs or the token.
+func serveOutput(info ServeInfo) string {
+	out := "API running at " + info.URL
+	if info.TunnelProvider != "" {
+		out += "\nTunnel: " + info.TunnelProvider
+	}
+	if info.TunnelURL != "" {
+		out += "\nTunnel URL: " + info.TunnelURL
+	}
+	return out + "\nBearer token: " + info.Token + "\nLog: " + info.LogFile
 }
 
 func loadServerConfigCmd(ws WorkspaceService, name string) tea.Cmd {

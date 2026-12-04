@@ -21,26 +21,26 @@ A live table shows every configured server with its state, health, mc-router rou
 
 ## Keys
 
-| Key                     | Action                                                             |
-| ----------------------- | ------------------------------------------------------------------ |
-| `↑`/`↓`, `k`/`j`, click | select server                                                      |
-| `enter`                 | start a stopped server · follow logs of a running one              |
-| `s`                     | start selected server                                              |
-| `x` / `r`               | stop / restart selected server (confirms; warns if players online) |
-| `b`                     | back up selected server                                            |
-| `l`                     | follow container logs (`esc` to go back)                           |
-| `c`                     | open an RCON console (`enter` sends, `↑↓` history)                 |
-| `p`                     | refresh online player count (auto-polled every 30s)                |
-| `e`                     | edit selected server config (`profile.env`, official or custom)    |
-| `u`                     | review official profile updates, inspect `.env` diff, and apply    |
-| `d`                     | delete stopped server (auto-cleans container-owned permissions)    |
-| `n`                     | create a new server from the official or local catalog             |
-| `w`                     | open Workspace & Tools (API tunnels, network/DNS, panel, profiles) |
-| `S` / `X`               | start all stopped / stop all running (confirm, ~RAM)               |
-| `/`                     | filter servers by name (shows a `n/total` counter)                 |
-| `o`                     | inspect the output of the last action                              |
-| `?`                     | full keyboard reference                                            |
-| `q`                     | quit (asks first while actions are running)                        |
+| Key                     | Action                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `↑`/`↓`, `k`/`j`, click | select server                                                                                              |
+| `enter`                 | start a stopped server · follow logs of a running one                                                      |
+| `s`                     | start selected server                                                                                      |
+| `x` / `r`               | stop / restart selected server (confirms; warns if players online)                                         |
+| `b`                     | back up selected server                                                                                    |
+| `l`                     | follow container logs (`esc` to go back)                                                                   |
+| `c`                     | open an RCON console (`enter` sends, `↑↓` history)                                                         |
+| `p`                     | refresh online player count (auto-polled every 30s)                                                        |
+| `e`                     | edit selected server config (`profile.env`, official or custom)                                            |
+| `u`                     | review official profile updates, inspect `.env` diff, and apply                                            |
+| `d`                     | delete stopped server (auto-cleans container-owned permissions)                                            |
+| `n`                     | create a new server from the official or local catalog                                                     |
+| `w`                     | open Workspace & Tools (API tunnels, network/DNS, panel, profiles)                                         |
+| `S` / `X`               | start all stopped / stop all running (confirm, ~RAM)                                                       |
+| `/`                     | filter servers by name (shows a `n/total` counter)                                                         |
+| `o`                     | inspect the output of the last action, or the API and tunnel URLs and token of a running `mcservers serve` |
+| `?`                     | full keyboard reference                                                                                    |
+| `q`                     | quit (asks first while actions are running)                                                                |
 
 ## Editing Servers, Tunnels, and Network
 

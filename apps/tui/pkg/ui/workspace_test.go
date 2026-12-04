@@ -573,3 +573,51 @@ func TestResponsiveLayouts(t *testing.T) {
 		}
 	}
 }
+
+func TestServeInfoInOutputAfterReopen(t *testing.T) {
+	m := resized(sampleModelWith(newFakeWorkspaceService(true)), 160, 40)
+	serve := ServeInfo{
+		Running:        true,
+		PID:            4242,
+		URL:            "http://127.0.0.1:3777",
+		TunnelProvider: "cloudflare",
+		TunnelURL:      "https://long-random-words-for-the-quick-tunnel.trycloudflare.com",
+		Token:          "token-0123456789abcdef0123456789abcdef",
+		LogFile:        "/tmp/ws/.mcservers/serve.log",
+	}
+	next, _ := m.Update(workspaceStatusMsg{serve: serve})
+	m = next.(Model)
+
+	next, _ = m.Update(tea.KeyPressMsg{Code: 'o', Text: "o"})
+	m = next.(Model)
+	if m.mode != viewOutput {
+		t.Fatalf("expected o to open the output modal, got mode %v", m.mode)
+	}
+	view := plain(m.render())
+	for _, want := range []string{"output · " + serveStatusLabel, serve.URL, serve.TunnelProvider, serve.TunnelURL, serve.Token, serve.LogFile} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("output modal missing %q:\n%s", want, view)
+		}
+	}
+}
+
+func TestServeInfoKeepsActionOutput(t *testing.T) {
+	m := resized(sampleModelWith(newFakeWorkspaceService(true)), 160, 40)
+	running := ServeInfo{Running: true, URL: "http://127.0.0.1:3777", Token: "tok"}
+
+	next, _ := m.Update(workspaceStatusMsg{serve: running})
+	m = next.(Model)
+	next, _ = m.Update(workspaceStatusMsg{})
+	m = next.(Model)
+	if m.lastOut != "" || m.lastLabel != "" {
+		t.Fatalf("expected serve info to leave the output when serve stops, got %q: %q", m.lastLabel, m.lastOut)
+	}
+
+	next, _ = m.Update(toolActionDoneMsg{label: "sync catalog", output: "catalog synced"})
+	m = next.(Model)
+	next, _ = m.Update(workspaceStatusMsg{serve: running})
+	m = next.(Model)
+	if m.lastLabel != "sync catalog" || m.lastOut != "catalog synced" {
+		t.Fatalf("serve info replaced the action output: %q: %q", m.lastLabel, m.lastOut)
+	}
+}

@@ -362,6 +362,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case workspaceStatusMsg:
 		if msg.serveErr == nil {
 			m.serveInfo = msg.serve
+			m.showServeInOutput()
 		}
 		if msg.panelErr == nil {
 			m.panelInfo = msg.panel
@@ -1057,4 +1058,25 @@ func sortBusyNames(busy map[string]busyAction) []string {
 	}
 	slices.Sort(names)
 	return names
+}
+
+// serveStatusLabel marks output that shows the running serve daemon instead of
+// an action of this session, so a later status refresh may replace it.
+const serveStatusLabel = "API (serve)"
+
+// showServeInOutput keeps the details of a running serve in the output modal,
+// so they stay reachable with "o" after the TUI is closed and opened again.
+func (m *Model) showServeInOutput() {
+	ownsOutput := m.lastLabel == serveStatusLabel || (m.lastOut == "" && m.lastErr == nil)
+	if !ownsOutput {
+		return
+	}
+	if !m.serveInfo.Running {
+		if m.lastLabel == serveStatusLabel {
+			m.lastLabel, m.lastOut = "", ""
+		}
+		return
+	}
+	m.lastLabel = serveStatusLabel
+	m.lastOut = serveOutput(m.serveInfo)
 }

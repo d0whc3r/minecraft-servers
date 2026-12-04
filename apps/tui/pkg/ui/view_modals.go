@@ -85,7 +85,7 @@ func (m Model) helpView() string {
 	wsRows := []string{
 		key("S", "start ALL stopped (~RAM shown)"),
 		key("X", "stop ALL running"),
-		key("o", "last output and error"),
+		key("o", "last output, or API and tunnel URLs"),
 		key("R", "refresh now"),
 	}
 	if m.ws != nil {
