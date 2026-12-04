@@ -10,7 +10,7 @@
     "preview": "astro preview",
     "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
     "astro": "astro",
-    "check": "tsc --noEmit -p tsconfig.json",
+    "check": "astro sync && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage --coverage.include=\"src/**\"",

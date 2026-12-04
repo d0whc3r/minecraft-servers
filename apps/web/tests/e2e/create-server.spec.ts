@@ -76,7 +76,9 @@ test("catalog failure blocks creation and retry preserves input", async ({ page 
     }
   });
   const dialog = await openCreate(page);
-  await expect(dialog.getByRole("status")).toHaveText("Loading server types…");
+  await expect(dialog.getByRole("status").filter({ hasText: /\S/ })).toHaveText(
+    "Loading server types…",
+  );
   const name = dialog.getByLabel("Server name", { exact: false });
   await name.fill("test-server");
   await expect(dialog.getByRole("button", { name: "Create server" })).toBeDisabled();
