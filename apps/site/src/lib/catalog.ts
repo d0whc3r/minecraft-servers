@@ -39,7 +39,6 @@ const CORE_PRESET_KEYS = new Set([
   "MAX_PLAYERS",
   "MOTD",
   "ENABLE_RCON",
-  "RCON_PORT",
 ]);
 
 const REPO_ROOT = path.resolve(process.cwd(), "../..");

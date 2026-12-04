@@ -76,8 +76,6 @@ The router keys on the hostname, so clients must be able to resolve
 
 Per-server, in `config/modpacks/<name>.env`:
 
-- `RCON_PORT` — the **only** per-server port: the loopback-only admin console
-  (managed range 26565-26664, must be unique per server).
 - `MC_ROUTER_DEFAULT=true` — unknown hostnames are sent to this server
   (only one server should set it).
 
@@ -87,11 +85,11 @@ Per-server, in `config/modpacks/<name>.env`:
 .env (shared)                     config/modpacks/<name>.env (per server)
 ─────────────────────────────     ─────────────────────────────────────────
 MC_ROUTER_DOMAIN=mc.local   ─┐    SERVER_NAME=vanilla
-MC_ROUTER_PORT=25565         ├──> RCON_PORT=26567   (loopback-only, unique)
-MC_ROUTER_API_PORT=8080      │    MC_ROUTER_DEFAULT=   (optional)
+MC_ROUTER_PORT=25565         ├──> MC_ROUTER_DEFAULT=   (optional)
+MC_ROUTER_API_PORT=8080      │
                              │
      docker-compose.yml labels:  mc-router.host = vanilla.mc.local
-     published ports:            127.0.0.1:26567 (RCON only)
+     published ports:            none
 ```
 
 - The route label is stamped when the container is **created**. After changing
@@ -114,15 +112,15 @@ MC_ROUTER_API_PORT=8080      │    MC_ROUTER_DEFAULT=   (optional)
 
 ## RCON
 
-RCON is administration traffic and stays **bound to `127.0.0.1`**: each server
-has its unique `RCON_PORT` from the managed range 26565-26664, and nothing
-outside the host can reach it. From the server host:
+mc-router cannot route RCON: the RCON protocol sends no hostname. So RCON
+listens on 25575 inside each container and is **never published** on the host.
+Run a console command in the container:
 
 ```bash
-mcrcon -H 127.0.0.1 -P 26567 -p "$RCON_PASSWORD" list
+docker exec mc-vanilla rcon-cli list
 ```
 
-For remote admin, SSH-tunnel the port (`ssh -L 26567:127.0.0.1:26567 host`).
+The `mcservers tui` console and the panel run the same `rcon-cli` in the container. For remote admin, SSH to the host and run the command there.
 
 ## Advanced: what else mc-router supports
 

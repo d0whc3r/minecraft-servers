@@ -62,12 +62,6 @@ func ValidateEnv(raw []byte) (map[string]string, error) {
 	if err := ValidateMemory(env["MEMORY"]); err != nil {
 		return nil, err
 	}
-	if portStr := env["RCON_PORT"]; portStr != "" {
-		port, err := strconv.Atoi(portStr)
-		if err != nil || port < 1 || port > 65535 {
-			return nil, errors.New("RCON_PORT must be between 1 and 65535")
-		}
-	}
 	return env, nil
 }
 

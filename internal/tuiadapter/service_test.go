@@ -24,7 +24,7 @@ func TestSnapshotAndBackup(t *testing.T) {
 		ID:       "vanilla",
 		Source:   "official",
 		Revision: "v1.0.0",
-		Env:      []byte("TYPE=VANILLA\nVERSION=1.21.4\nMEMORY=4G\nRCON_PORT=25575\n"),
+		Env:      []byte("TYPE=VANILLA\nVERSION=1.21.4\nMEMORY=4G\n"),
 	}
 	if err := ws.Create("survival", prof); err != nil {
 		t.Fatalf("create instance: %v", err)

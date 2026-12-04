@@ -7,7 +7,6 @@ Guide for adding new Minecraft server configurations, whether from built-in CLI 
 - [Quick path: templates & CLI](#quick-path-templates)
 - [Manual path: step by step](#manual-path-step-by-step)
 - [Customization reference](#customization-reference)
-- [Port management](#port-management)
 - [Validation & error handling](#validation--error-handling)
 - [Troubleshooting](#troubleshooting)
 - [Advanced usage](#advanced-usage)
@@ -40,7 +39,6 @@ Required:
 
 Options:
   --modpack=<name> Use a built-in template (see table below)
-  --rcon-port=<n>  Specific loopback admin port (26565-26664; auto-assigned if omitted)
   --memory=<size>  RAM allocation (e.g. 4G, 8G, 2048M)
 ```
 
@@ -89,11 +87,13 @@ MEMORY=4G
 # route <SERVER_NAME>.<MC_ROUTER_DOMAIN> via mc-router
 SERVER_NAME=your-modpack
 
-# The only per-server port: the loopback admin console (unique per server,
-# managed range 26565-26664). Game traffic has no port — players connect via
-# <SERVER_NAME>.<MC_ROUTER_DOMAIN> through mc-router
-RCON_PORT=26640
+# Personal settings stay commented: each user sets them in defaults.env.
+#ONLINE_MODE=false
+#MAX_PLAYERS=20
+#DIFFICULTY=normal
 ```
+
+The profile publishes no port. Players connect through mc-router, and RCON listens on 25575 inside the container (`docker exec mc-<name> rcon-cli <command>`). Do not set a line that repeats an image default, such as `MODE=survival` or `LEVEL=world`.
 
 ### Step 3: Configure According to Modpack Type
 
@@ -172,7 +172,7 @@ docker ps | grep mc-your-modpack
 
 - [ ] `.env` created in `config/modpacks/`
 - [ ] `SERVER_NAME` unique and valid (lowercase, hyphens, no spaces)
-- [ ] `RCON_PORT` unique (managed range 26565-26664; loopback admin only)
+- [ ] No RCON port, and personal settings (`ONLINE_MODE`, `MAX_PLAYERS`, ...) commented
 - [ ] Route live in `./scripts/router.sh status` (`<name>.<MC_ROUTER_DOMAIN>`)
 - [ ] `TYPE` correct for the modpack
 - [ ] `VERSION` matches the modpack (mandatory and exact for MODRINTH)
@@ -213,23 +213,6 @@ USE_AIKAR_FLAGS=true
 
 Full variable reference: [Environment Variables](ENVIRONMENT_VARIABLES.md).
 
-## Port Management
-
-```bash
-# Check which RCON ports are taken
-grep RCON_PORT config/modpacks/*.env
-
-# Auto-assign (first free in 26565-26664)
-./scripts/add-modpack.sh new-server
-
-# Or choose the loopback admin port explicitly
-./scripts/add-modpack.sh new-server --rcon-port=26640
-```
-
-The managed range 26565-26664 allows up to 100 servers. Duplicate `RCON_PORT`
-values make the second container fail to publish its loopback port — game
-traffic never conflicts because mc-router routes it by hostname.
-
 ## Validation & Error Handling
 
 ### Server Name
@@ -253,13 +236,6 @@ Format `<number>G` or `<number>M`: `4G` ✅, `4096M` ✅, `4GB` ❌.
 ```bash
 ls config/modpacks/                     # check existing names
 ./scripts/add-modpack.sh different-name # pick another
-```
-
-### "Port already in use"
-
-```bash
-grep RCON_PORT config/modpacks/*.env # find the conflict
-RCON_PORT=26640                      # pick another port in the .env
 ```
 
 ### Modpack won't download

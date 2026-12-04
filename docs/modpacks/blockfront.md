@@ -28,7 +28,6 @@ docker logs -f mc-blockfront
 | Setting           | Value                                |
 | ----------------- | ------------------------------------ |
 | **Route**         | `blockfront.<MC_ROUTER_DOMAIN>`      |
-| **RCON Port**     | 26597                                |
 | **Memory**        | 4GB initial estimate                 |
 | **Type**          | Modrinth (NeoForge)                  |
 | **Release Pin**   | `qeuo8ALS` (BlockFront 0.9.0.30b)    |
@@ -59,7 +58,6 @@ MODRINTH_LOADER=neoforge
 VERSION=1.21.1
 JAVA_VERSION=java21
 MEMORY=4G
-RCON_PORT=26597
 ```
 
 The selected `.mrpack` contains no overrides, bundled world, or extra server

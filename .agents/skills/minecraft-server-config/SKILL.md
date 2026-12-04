@@ -65,11 +65,14 @@ or handing off the server.
 - Pin the selected release and exact Minecraft version. Every modded profile must set an explicit,
   verified `JAVA_VERSION`; it selects an image tag such as `java17`, not a loader version or bare
   Java number. Do not use `latest` as a compatibility decision.
-- Choose an unused `RCON_PORT` from 26565 through 26664 by checking all profiles. Keep
-  `ENABLE_RCON=true` and obtain the password from shared configuration.
-- Do not add `SERVER_PORT` or publish a per-server game port. Compose keeps game traffic on port
-  25565 inside the container, publishes RCON on loopback, and mc-router routes
-  `<slug>.<MC_ROUTER_DOMAIN>`.
+- Do not set an RCON port or `ENABLE_RCON`. RCON listens on 25575 inside the container, the
+  password comes from shared configuration, and the tools run `docker exec <container> rcon-cli`.
+- Comment out personal settings (`ONLINE_MODE`, `MAX_PLAYERS`, `DIFFICULTY`, `PVP`, `TZ`,
+  `VIEW_DISTANCE`, `SIMULATION_DISTANCE`, `ENABLE_WHITELIST`, `PLAYER_IDLE_TIMEOUT`,
+  `USE_AIKAR_FLAGS`, `ENABLE_ROLLING_LOGS`, `BROADCAST_RCON_TO_OPS`), and omit lines that repeat
+  an image default, such as `MODE=survival` or `LEVEL=world`.
+- Do not add `SERVER_PORT` or publish a port. Compose keeps game traffic on port 25565 inside the
+  container, and mc-router routes `<slug>.<MC_ROUTER_DOMAIN>`.
 - Treat `.env` files as data: never load them with `source` or `eval`, never print the private shared
   `.env`, and never expose secrets through complete `docker compose config` output.
 - Do not execute a downloaded installer or server-pack script merely to discover its requirements.

@@ -39,10 +39,10 @@ Environment variables are defined in `config/modpacks/<server-name>.env` files. 
 
 Variables live in two layers, and knowing which file to touch is most of the story:
 
-| Layer      | File                                                      | Applies to             | Typical contents                                                                       |
-| ---------- | --------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------- |
-| Shared     | `.env` (repo root, gitignored — copy from `.env.example`) | Every server container | `EULA`, `CF_API_KEY`, `RCON_PASSWORD`, `ENABLE_RCON`, `TZ`, all `MC_ROUTER_*` settings |
-| Per server | `config/modpacks/<server-name>.env`                       | One server             | `TYPE`, `VERSION`, `MEMORY`, `SERVER_NAME`, `RCON_PORT`, gameplay settings             |
+| Layer      | File                                                      | Applies to             | Typical contents                                                                                                   |
+| ---------- | --------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Shared     | `.env` (repo root, gitignored — copy from `.env.example`) | Every server container | `EULA`, `CF_API_KEY`, `RCON_PASSWORD`, `TZ`, `ONLINE_MODE`, personal gameplay settings, all `MC_ROUTER_*` settings |
+| Per server | `config/modpacks/<server-name>.env`                       | One server             | `TYPE`, `VERSION`, `MEMORY`, `SERVER_NAME`, pack settings                                                          |
 
 How the layers combine at `./scripts/start-server.sh <name>`:
 
@@ -50,7 +50,7 @@ How the layers combine at `./scripts/start-server.sh <name>`:
    `config/modpacks/<name>.env` — the server config **overrides** shared values.
 2. **Compose file interpolation** (ports, the `mc-router.*` labels, image tag):
    the start scripts export the per-server values from the server config
-   (`RCON_PORT`, `JAVA_VERSION`, `SERVER_NAME`, `MC_ROUTER_DEFAULT`)
+   (`JAVA_VERSION`, `SERVER_NAME`, `MC_ROUTER_DEFAULT`)
    and the shared router settings from `.env` (`load_router_settings` in
    `scripts/common.sh`).
 
@@ -59,10 +59,9 @@ How traffic works now that every server is behind mc-router:
 - **Game traffic**: there is **no per-server game port at all** — `SERVER_PORT`
   no longer exists. Players connect once to `MC_ROUTER_PORT` and the route
   `<SERVER_NAME>.<MC_ROUTER_DOMAIN>` picks the server.
-- **RCON**: the only per-server port. Each server needs a unique `RCON_PORT`
-  from the managed range **26565-26664**, and the mapping is bound to
-  `127.0.0.1` — host-local admin only. Uniqueness matters: two servers sharing
-  an `RCON_PORT` collide on the host even bound to loopback.
+- **RCON**: no host port. RCON listens on 25575 inside each container, and
+  the scripts, the panel, and `mcservers` run `docker exec mc-<name> rcon-cli <command>`.
+  mc-router cannot route RCON, because the RCON protocol sends no hostname.
 - **Server discovery**: the route comes from the `mc-router.host` label in
   `docker-compose.yml`, built from `SERVER_NAME` + `MC_ROUTER_DOMAIN` at
   container creation. After changing either, recreate the container for the new
@@ -77,15 +76,11 @@ These must be defined in every server configuration:
 | `TYPE`        | Server type                                                                                              | `VANILLA`, `PAPER`, `FORGE`, `FABRIC`, `AUTO_CURSEFORGE`, `MODRINTH`, `GTNH` |
 | `VERSION`     | Minecraft version **CRITICAL for MODRINTH: Must match modpack's MC version**                             | `1.20.4`, `1.19.2`, `1.21.1`, `LATEST`                                       |
 | `MEMORY`      | Java heap memory                                                                                         | `2G`, `4G`, `8G`                                                             |
-| `RCON_PORT`   | The only per-server port: loopback admin console, unique per server (managed range 26565-26664)          | `26565`, `26567`, etc.                                                       |
 | `SERVER_NAME` | Server slug; must match the config file name. Builds the player route `<SERVER_NAME>.<MC_ROUTER_DOMAIN>` | `vanilla`                                                                    |
 
-### RCON Ports
+### Personal settings
 
-Each server needs a unique `RCON_PORT` — it is the **only** per-server port
-(the Docker mapping publishes it bound to `127.0.0.1`). `add-modpack.sh`
-auto-assigns it from the managed range **26565-26664**. `ENABLE_RCON` and
-`RCON_PASSWORD` are shared defaults from `.env`.
+The profiles in `config/modpacks/` leave personal settings commented, for example `#ONLINE_MODE=false` and `#MAX_PLAYERS=20`. Set your values once in the shared env file (`defaults.env` for `mcservers`, `.env` for the scripts). To change one server only, uncomment the line in its profile. The personal settings are `ONLINE_MODE`, `MAX_PLAYERS`, `DIFFICULTY`, `PVP`, `TZ`, `VIEW_DISTANCE`, `SIMULATION_DISTANCE`, `ENABLE_WHITELIST`, `PLAYER_IDLE_TIMEOUT`, `USE_AIKAR_FLAGS`, `ENABLE_ROLLING_LOGS`, and `BROADCAST_RCON_TO_OPS`.
 
 ### MC-ROUTER (routing)
 
@@ -207,7 +202,6 @@ MEMORY=6G
 | Variable                | Description           | Default        |
 | ----------------------- | --------------------- | -------------- |
 | `ENABLE_RCON`           | Enable RCON           | `true`         |
-| `RCON_PORT`             | RCON port             | `25575`        |
 | `RCON_PASSWORD`         | RCON password         | Auto-generated |
 | `BROADCAST_RCON_TO_OPS` | Broadcast RCON to ops | `false`        |
 
@@ -339,7 +333,6 @@ nothing changes for normal operation — only the e2e suite
 | -------------------------- | ----------------------------------------------------------------------------- | ------------------ |
 | `SERVERS_BASE_DIR`         | Root for the `servers/` and `backups/` data trees (tests use `.tmp/e2e-data`) | repo root          |
 | `CONTAINER_NAME_PREFIX`    | Prefix for server containers and compose projects (tests use `mc-test-`)      | `mc-`              |
-| `RCON_PORT_OFFSET`         | Added to each server's published loopback RCON port (tests use `1000`)        | `0`                |
 | `ROUTER_PROJECT_NAME`      | Compose project for mc-router (tests use `minecraft-router-test`)             | `minecraft-router` |
 | `ROUTER_CONTAINER_NAME`    | mc-router container name                                                      | `minecraft-router` |
 | `MAX_WAIT_TIME`            | e2e test: seconds to wait for "Done!" per server                              | `300`              |
@@ -354,7 +347,6 @@ TYPE=PAPER
 VERSION=26.2
 MEMORY=4G
 SERVER_NAME=My Vanilla Server
-RCON_PORT=26565
 MAX_PLAYERS=20
 DIFFICULTY=normal
 MODE=survival
@@ -369,7 +361,6 @@ CF_PAGE_URL=https://www.curseforge.com/minecraft/modpacks/all-the-mods-10
 VERSION=1.21.1
 MEMORY=8G
 SERVER_NAME=all-the-mods-10
-RCON_PORT=26566
 MAX_PLAYERS=10
 ```
 
@@ -380,7 +371,6 @@ TYPE=PAPER
 VERSION=LATEST
 MEMORY=2G
 SERVER_NAME=Creative Build
-RCON_PORT=26567
 MODE=creative
 PVP=false
 DIFFICULTY=peaceful
@@ -395,7 +385,6 @@ TYPE=PAPER
 VERSION=26.2
 MEMORY=4G
 SERVER_NAME=Private Server
-RCON_PORT=26568
 ENABLE_WHITELIST=true
 WHITELIST=player1,player2,player3
 ONLINE_MODE=false
@@ -442,5 +431,4 @@ CF_PAGE_URL=https://www.curseforge.com/minecraft/modpacks/rlcraft
 VERSION=1.12.2
 MEMORY=6G
 SERVER_NAME=rlcraft
-RCON_PORT=26566
 ```

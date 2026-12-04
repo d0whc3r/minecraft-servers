@@ -37,8 +37,7 @@ func Load(root string) ([]domain.ServerConfig, error) {
 			Type:       kv["TYPE"],
 			Version:    kv["VERSION"],
 			Memory:     kv["MEMORY"],
-			RconPort:   kv["RCON_PORT"],
-			RconEnable: strings.EqualFold(kv["ENABLE_RCON"], "true"),
+			RconEnable: !strings.EqualFold(kv["ENABLE_RCON"], "false"),
 		})
 	}
 	slices.SortFunc(configs, func(a, b domain.ServerConfig) int {

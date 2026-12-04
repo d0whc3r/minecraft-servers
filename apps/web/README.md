@@ -172,7 +172,7 @@ Other useful facts:
 ### Creating servers from the panel
 
 **+ New server** writes a regular itzg env file (`TYPE`, `VERSION`,
-`MEMORY`, `SERVER_NAME`, a free `RCON_PORT` from the managed range, …) and
+`MEMORY`, `SERVER_NAME`, …) and
 the server joins the table on the next status poll — no panel restart, and
 you can start it right away from the same dialog. Where the file lands:
 
@@ -226,13 +226,14 @@ and RCON goes to the server's in-cluster Service. Full guide:
   **Connect** value on every card/row (click to copy).
 - Live status: `docker ps` / `docker stats` plus a Server List Ping through
   mc-router with the routed hostname (exactly what a player does), with an
-  RCON `list` fallback on the per-server RCON port (loopback natively,
-  container DNS `mc-<server>` when the panel runs containerized).
+  RCON `list` fallback through `docker exec mc-<server> rcon-cli` (RCON is
+  never published on the host).
 - Actions (start/stop/restart/backup/restore) **reuse the repo scripts in
   `scripts/`** — same behavior as the CLI, with one action at a time per
   server.
-- Live logs stream over SSE (`docker logs -f`); the RCON console uses a small
-  built-in client (no extra dependencies).
+- Live logs stream over SSE (`docker logs -f`); the RCON console runs
+  `rcon-cli` in the server container (Kubernetes: a small built-in RCON
+  client against the server's Service).
 - Backups: list, download and restore from `backups/<server>/` with file-name
   validation against path traversal.
 

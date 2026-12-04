@@ -16,7 +16,6 @@ export interface ServerStatus {
   memory: string;
   /** Player-facing route "<server>.<MC_ROUTER_DOMAIN>" via mc-router. */
   connect: string;
-  rconPort: number | null;
   maxPlayers: number;
   description: string;
   /** Search/category tags (e.g. "skyblock", "rpg"); empty for untagged servers. */

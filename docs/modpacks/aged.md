@@ -27,7 +27,6 @@ docker logs -f mc-aged
 | Setting           | Value                        |
 | ----------------- | ---------------------------- |
 | **Route**         | `aged.<MC_ROUTER_DOMAIN>`    |
-| **RCON Port**     | 26594                        |
 | **Memory**        | 6GB                          |
 | **Type**          | Modrinth (Fabric)            |
 | **Release Pin**   | `7BgHWBWr` (Aged 3.1.2)      |
@@ -59,7 +58,6 @@ VERSION=1.20.1
 JAVA_VERSION=java17
 MEMORY=6G
 LEVEL_TYPE=minecraft:default
-RCON_PORT=26594
 ```
 
 The bundled Paxi data packs and configuration overrides apply automatically. No

@@ -27,7 +27,6 @@ docker logs -f mc-deceasedcraft
 | Setting           | Value                                       |
 | ----------------- | ------------------------------------------- |
 | **Route**         | `deceasedcraft.<MC_ROUTER_DOMAIN>`          |
-| **RCON Port**     | 26583                                       |
 | **Memory**        | 10GB                                        |
 | **Type**          | CurseForge (Forge)                          |
 | **Release Pin**   | Main file 8448820                           |
@@ -61,7 +60,6 @@ JAVA_VERSION=java17
 MEMORY=10G
 ENABLE_COMMAND_BLOCK=true
 ALLOW_NETHER=false
-RCON_PORT=26583
 ```
 
 `AUTO_CURSEFORGE` uses the pinned main file because its manifest identifies the

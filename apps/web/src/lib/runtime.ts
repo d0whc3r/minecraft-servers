@@ -30,5 +30,5 @@ export function rconServiceDns(server: string): string {
   return `${releaseName(server)}.${k8sNamespace()}.svc.cluster.local`;
 }
 
-/** Internal RCON port the minecraft-server chart always configures. */
-export const K8S_RCON_PORT = 25575;
+/** RCON port inside every server container (the image default; the chart pins it too). */
+export const RCON_CONTAINER_PORT = 25575;

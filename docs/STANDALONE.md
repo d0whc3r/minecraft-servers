@@ -93,7 +93,7 @@ Wait for `Done` in the logs and connect using the address printed by `start`. By
 
 ## Workspace files
 
-`mcservers init` creates the workspace. You edit `defaults.env` for settings that apply to every server, and `servers/NAME/profile.env` for one server. `mcservers` manages everything in `.mcservers/`.
+`mcservers init` creates the workspace. You edit `defaults.env` for settings that apply to every server, and `servers/NAME/profile.env` for one server. `mcservers` manages everything in `.mcservers/`. The catalog profiles leave personal settings, such as `ONLINE_MODE`, `MAX_PLAYERS`, and `DIFFICULTY`, commented, so your values in `defaults.env` apply.
 
 | Path                                                                                    | What it holds                                                                                                                                                                                                                                   | Who edits it                                         |
 | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -219,7 +219,7 @@ curl -fsSL https://github.com/d0whc3r/minecraft-servers/releases/latest/download
 
 Pass `--purge-workspace --yes` to `mcservers uninstall` if you also want to delete the workspace directory.
 
-Additional servers share the router and are addressed as `NAME.<routeDomain>`. Set `routeDomain`, `bindAddress`, and `port` in `.mcservers/workspace.json` for the network you intend to use. Configure DNS or a hosts entry for each name. Use one auto-discovering mc-router stack per Docker daemon, including any stack started from a repository checkout. For LAN access, use a profile with `ONLINE_MODE=true` before changing the bind address. An explicit workspace path keeps instances and credentials separate from a repository checkout.
+Additional servers share the router and are addressed as `NAME.<routeDomain>`. Set `routeDomain`, `bindAddress`, and `port` in `.mcservers/workspace.json` for the network you intend to use. Configure DNS or a hosts entry for each name. Use one auto-discovering mc-router stack per Docker daemon, including any stack started from a repository checkout. For LAN access, keep `ONLINE_MODE=true` in `defaults.env` before changing the bind address. An explicit workspace path keeps instances and credentials separate from a repository checkout.
 
 The [repository quick start](QUICKSTART.md) covers the Bash scripts, terminal dashboard, web panel, and advanced management. The [Kubernetes guide](KUBERNETES.md) covers Helm installs.
 

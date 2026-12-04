@@ -42,7 +42,6 @@ DIFFICULTY=normal
 VIEW_DISTANCE=10
 USE_AIKAR_FLAGS=true
 ENABLE_RCON=true
-RCON_PORT=26577
 ```
 
 ### Memory Tuning

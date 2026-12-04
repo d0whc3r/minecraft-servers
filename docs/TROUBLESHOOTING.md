@@ -67,34 +67,21 @@ mcservers profile validate <profile>
 
 **Symptoms:**
 
-- Server container exits immediately
-- Logs show "Port already in use" or similar
+- The start fails with `bind: address already in use`
+- The error names the mc-router port (25565 by default)
 
 **Solutions:**
 
-1. Check what's using the server's RCON port (the only per-server port — game
-   traffic never touches a per-server port; 25565 belongs to mc-router):
+Servers publish no port. mc-router holds the only public port, and RCON stays on 25575 inside each container. A conflict means that another process holds the router port.
+
+1. Find the process on the router port:
 
    ```bash
-   # Linux/macOS
-   RCON_PORT=$(grep ^RCON_PORT config/modpacks/server-name.env | cut -d= -f2)
-   lsof -i :"$RCON_PORT"
-   netstat -tulpn | grep :"$RCON_PORT"
+   lsof -nP -iTCP:25565 -sTCP:LISTEN # macOS
+   ss -ltnp 'sport = :25565'         # Linux
    ```
 
-2. Game traffic has no per-server port: mc-router routes players by hostname
-   (`<server>.<MC_ROUTER_DOMAIN>`). Only the RCON port is per-server — change
-   it in the config if it collides:
-
-   ```bash
-   # Edit config/modpacks/server-name.env
-   RCON_PORT=26600 # Use unused port in 26565-26664
-   ```
-
-3. Use auto-port assignment when adding server:
-   ```bash
-   ./scripts/add-modpack.sh new-server --modpack=vanilla
-   ```
+2. Stop that process, or change the router port in `mcservers tui` > Network & Routing.
 
 #### Server shows "starting" health status for too long
 
@@ -195,33 +182,6 @@ mcservers profile validate <profile>
   ./scripts/add-modpack.sh server --modpack=rlcraft
   ./scripts/add-modpack.sh server --modpack=vanilla
   ```
-
-#### Port conflicts between servers
-
-**Symptoms:**
-
-- Multiple servers can't start simultaneously
-- "Port already in use" errors
-
-**Solutions:**
-
-1. Check current port assignments:
-
-   ```bash
-   ./scripts/list-servers.sh
-   ```
-
-2. Reconfigure conflicting ports:
-
-   ```bash
-   # Edit config/modpacks/server-name.env
-   RCON_PORT=26600 # Choose unused port (26565-26664)
-   ```
-
-3. Use auto-assignment for new servers:
-   ```bash
-   ./scripts/add-modpack.sh new-server --modpack=vanilla
-   ```
 
 ### Backup/Restore Issues
 
@@ -469,9 +429,9 @@ mcservers profile validate <profile>
    sudo pfctl -s rules
    ```
 
-4. Ensure each server's only published port is its loopback RCON mapping:
+4. Ensure the server publishes no port (players connect through mc-router):
    ```bash
-   docker port mc-servername # 265XX/tcp -> 127.0.0.1:265XX, nothing else
+   docker port mc-servername # prints nothing
    ```
 
 ### File System Issues

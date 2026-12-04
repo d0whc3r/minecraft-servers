@@ -27,7 +27,6 @@ docker logs -f mc-menagerie-paradoxical-wilds
 | Setting           | Value                                            |
 | ----------------- | ------------------------------------------------ |
 | **Route**         | `menagerie-paradoxical-wilds.<MC_ROUTER_DOMAIN>` |
-| **RCON Port**     | 26593                                            |
 | **Memory**        | 6GB                                              |
 | **Type**          | CurseForge (Forge)                               |
 | **Release Pin**   | Main file 8445852 (version 2.8.0)                |
@@ -56,7 +55,6 @@ JAVA_VERSION=java17
 MEMORY=6G
 SERVER_NAME=menagerie-paradoxical-wilds
 LEVEL_TYPE=minecraft:default
-RCON_PORT=26593
 ```
 
 `CF_PAGE_URL` points to the exact main file. `AUTO_CURSEFORGE` reads its manifest

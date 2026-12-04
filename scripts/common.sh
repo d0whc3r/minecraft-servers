@@ -327,10 +327,6 @@ ensure_router() {
     -f "$(repo_root)/docker-compose.router.yml" up -d
 }
 
-# Managed RCON port range (loopback admin port per server)
-RCON_PORT_MIN=26565
-RCON_PORT_MAX=26664
-
 # Container memory limit derived from the JVM heap in MEMORY (e.g. "8G"):
 # heap + 35% for metaspace/off-heap/native + a small constant, so the cgroup
 # kills long after the heap is exhausted instead of OOM-killing mid-save.
@@ -359,10 +355,9 @@ load_server_compose_env() {
 
   # Load per-server values needed for docker compose substitution
   JAVA_VERSION=$(get_env_value "$config_file" JAVA_VERSION)
-  RCON_PORT=$(get_env_value "$config_file" RCON_PORT)
   MC_ROUTER_DEFAULT=$(get_env_value "$config_file" MC_ROUTER_DEFAULT)
   SERVER_NAME="$server_name"
-  export JAVA_VERSION RCON_PORT MC_ROUTER_DEFAULT SERVER_NAME
+  export JAVA_VERSION MC_ROUTER_DEFAULT SERVER_NAME
 
   # Router settings feed the mc-router.* labels in docker-compose.yml
   load_router_settings
@@ -374,9 +369,6 @@ load_server_compose_env() {
   SERVER_BACKUP_DIR="$(get_backup_dir "$server_name")"
   SERVER_CONFIG_FILE="$config_file"
   export CONTAINER_NAME SERVER_DATA_DIR SERVER_MODS_DIR SERVER_BACKUP_DIR SERVER_CONFIG_FILE
-  # RCON_HOST_PORT lets tests shift the published loopback port so a test
-  # server never fights a running real server for the same host port
-  export RCON_HOST_PORT=$((RCON_PORT + ${RCON_PORT_OFFSET:-0}))
   # Memory guard: heap from the server config + overhead. DOCKER_MEM_LIMIT set
   # in the environment wins, so an operator can pin an exact value.
   export DOCKER_MEM_LIMIT="${DOCKER_MEM_LIMIT:-$(compute_container_memory "$(get_env_value "$config_file" MEMORY)")}"
@@ -390,7 +382,7 @@ docker_compose_up() {
 
   load_server_compose_env "$server_name"
 
-  debug "Starting server with docker compose -p ${CONTAINER_NAME} (RCON on 127.0.0.1:${RCON_HOST_PORT})"
+  debug "Starting server with docker compose -p ${CONTAINER_NAME}"
   # 9>&- keeps the server lock (FD 9) out of conmon: an inherited descriptor
   # would hold the lock while the server runs and block the next operation.
   docker compose -p "${CONTAINER_NAME}" -f "$(repo_root)/docker-compose.yml" up -d 2>&1 9>&-
@@ -639,109 +631,6 @@ ensure_network() {
     debug "Creating Docker network: $network_name"
     docker network create "$network_name" &> /dev/null
   fi
-}
-
-# Get server RCON port from config (the only per-server port: loopback admin)
-# Args: $1 - server name
-# Returns: port number (stdout)
-get_rcon_port() {
-  local server_name="$1"
-  local config_file
-  config_file=$(get_config_file "$server_name")
-
-  if [ -f "$config_file" ]; then
-    get_env_value "$config_file" RCON_PORT || true
-  else
-    echo "unknown"
-  fi
-}
-
-# Check for RCON port conflicts across all server configs. Each server needs a
-# unique RCON_PORT because the loopback binding happens on the shared host.
-# Returns: 0 if no conflicts, 1 if conflicts found
-check_port_conflicts() {
-  local port_list=()
-  local server_list=()
-  local has_conflict=false
-  local config_dir idx
-
-  config_dir=$(config_modpacks_dir)
-  for config_file in "$config_dir"/*.env; do
-    [ -f "$config_file" ] || continue
-
-    local server_name
-    server_name=$(basename "$config_file" .env)
-
-    local port
-    port=$(get_env_value "$config_file" RCON_PORT)
-
-    if [ -z "$port" ]; then
-      warning "Server $server_name has no RCON_PORT defined"
-      has_conflict=true
-      continue
-    fi
-
-    # Check if this port already exists in our list
-    idx=0
-    for existing_port in "${port_list[@]+"${port_list[@]}"}"; do
-      if [ "$port" = "$existing_port" ]; then
-        error "Port conflict detected: $port used by both ${server_list[$idx]} and $server_name"
-        has_conflict=true
-        break
-      fi
-      ((idx++)) || true
-    done
-
-    # Add to our lists
-    port_list+=("$port")
-    server_list+=("$server_name")
-  done
-
-  if [ "$has_conflict" = true ]; then
-    return 1
-  fi
-
-  return 0
-}
-
-# Find next available RCON port (managed range RCON_PORT_MIN-RCON_PORT_MAX)
-# Returns: available port number (stdout)
-find_available_port() {
-  local used_ports=()
-  local config_dir
-  config_dir=$(config_modpacks_dir)
-
-  # Collect all used ports
-  for config_file in "$config_dir"/*.env; do
-    [ -f "$config_file" ] || continue
-
-    local port
-    port=$(get_env_value "$config_file" RCON_PORT)
-
-    if [ -n "$port" ]; then
-      used_ports+=("$port")
-    fi
-  done
-
-  # Find first available port in the managed range
-  local port port_used
-  for port in $(seq "$RCON_PORT_MIN" "$RCON_PORT_MAX"); do
-    port_used=false
-    for used_port in "${used_ports[@]+"${used_ports[@]}"}"; do
-      if [ "$port" = "$used_port" ]; then
-        port_used=true
-        break
-      fi
-    done
-
-    if [ "$port_used" = false ]; then
-      echo "$port"
-      return 0
-    fi
-  done
-
-  error "No available ports in range ${RCON_PORT_MIN}-${RCON_PORT_MAX}"
-  return 1
 }
 
 # Check if a port is open/listening

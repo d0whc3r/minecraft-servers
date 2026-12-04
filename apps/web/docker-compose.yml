@@ -52,9 +52,8 @@ services:
       # keeps login rate limiting unspoofable otherwise.
       MCPANEL_TRUST_PROXY: ${MCPANEL_TRUST_PROXY:-false}
       MCPANEL_SECURE_COOKIES: ${MCPANEL_SECURE_COOKIES:-false}
-      # Reach mc-router and the per-server RCON by container DNS.
+      # Reach mc-router by container DNS.
       MCPANEL_ROUTER_HOST: minecraft-router
-      MCPANEL_RCON_HOST: container
       # Host path of this repo checkout. The panel runs scripts/*.sh, which
       # hand bind-mount sources (servers/.../data, backups/...) to the HOST
       # Docker daemon; /repo only exists inside this container, so without

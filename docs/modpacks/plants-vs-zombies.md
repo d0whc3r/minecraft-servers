@@ -29,7 +29,6 @@ docker logs -f mc-plants-vs-zombies
 | Setting         | Value                                                                |
 | --------------- | -------------------------------------------------------------------- |
 | **Route**       | `plants-vs-zombies.<MC_ROUTER_DOMAIN>`                               |
-| **RCON Port**   | 26579                                                                |
 | **Memory**      | 4GB                                                                  |
 | **Type**        | CurseForge (AUTO_CURSEFORGE)                                         |
 | **Java**        | 25 (`JAVA_VERSION=java25` — required, MC 26.x needs class file 69.0) |
@@ -56,7 +55,6 @@ SERVER_NAME=plants-vs-zombies
 CF_PAGE_URL=https://www.curseforge.com/minecraft/modpacks/plants-vs-zombies
 CF_SLUG=plants-vs-zombies
 CF_FILE_ID=8708490
-RCON_PORT=26579
 ```
 
 ### Updating the Modpack

@@ -30,14 +30,7 @@ beforeEach(() => {
   );
   write(
     "config/modpacks/vanilla.env",
-    [
-      "TYPE=PAPER",
-      "VERSION=1.21.1",
-      "MEMORY=2G",
-      "RCON_PORT=26567",
-      "MAX_PLAYERS=20",
-      "ENABLE_RCON=true",
-    ].join("\n"),
+    ["TYPE=PAPER", "VERSION=1.21.1", "MEMORY=2G", "MAX_PLAYERS=20", "ENABLE_RCON=true"].join("\n"),
   );
   write(
     "config/modpacks/rlcraft.env",
@@ -51,7 +44,7 @@ beforeEach(() => {
   );
   write(
     "config/modpacks/pixelmon.env",
-    ["TYPE=AUTO_CURSEFORGE", "MODRINTH_MODPACK=pixelmon", "RCON_PORT=26582"].join("\n"),
+    ["TYPE=AUTO_CURSEFORGE", "MODRINTH_MODPACK=pixelmon", "ENABLE_RCON=false"].join("\n"),
   );
   write(
     "docs/modpacks/vanilla.md",
@@ -92,7 +85,7 @@ describe("server registry", () => {
     expect(def.mcVersion).toBe("1.21.1");
     expect(def.memory).toBe("2G");
     expect(def.connect).toBe("vanilla.mc.test"); // SERVER_NAME + MC_ROUTER_DOMAIN
-    expect(def.rconPort).toBe(26567);
+    expect(def.rconEnabled).toBe(true);
     expect(def.maxPlayers).toBe(20);
     expect(def.description).toContain("Optimized vanilla experience");
   });
@@ -170,7 +163,6 @@ describe("server registry", () => {
         "TYPE=PAPER",
         "VERSION=1.21.1",
         "MEMORY=2G",
-        "RCON_PORT=26567",
         "MAX_PLAYERS=20",
         "ENABLE_RCON=true",
         "TAGS=vanilla, Survival, vanilla",
@@ -196,6 +188,7 @@ describe("server registry", () => {
     const servers = await loadServers();
     expect(servers.getServerDef("rlcraft")!.platform).toBe("CurseForge");
     expect(servers.getServerDef("pixelmon")!.platform).toBe("Modrinth");
+    expect(servers.getServerDef("pixelmon")!.rconEnabled).toBe(false);
   });
 
   it("exposes the official modpack page URL", async () => {
@@ -263,23 +256,5 @@ describe("maskSecrets", () => {
     expect(masked.CF_API_KEY).toBe("••••••••");
     expect(masked.MEMORY).toBe("4G");
     expect(masked.TYPE).toBe("PAPER");
-  });
-});
-
-describe("rconHost", () => {
-  it("defaults to loopback (native run)", async () => {
-    delete process.env.MCPANEL_RCON_HOST;
-    vi.resetModules();
-    const servers = await loadServers();
-    expect(servers.rconHost("vanilla")).toBe("127.0.0.1");
-  });
-
-  it("uses container DNS in container mode", async () => {
-    process.env.MCPANEL_RCON_HOST = "container";
-    vi.resetModules();
-    const servers = await loadServers();
-    expect(servers.rconHost("vanilla")).toBe("mc-vanilla");
-    expect(servers.rconHost("rlcraft")).toBe("mc-rlcraft");
-    delete process.env.MCPANEL_RCON_HOST;
   });
 });

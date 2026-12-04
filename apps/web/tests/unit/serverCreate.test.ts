@@ -26,10 +26,7 @@ beforeEach(() => {
     ".env",
     ["EULA=TRUE", "RCON_PASSWORD=shared-secret", "MC_ROUTER_DOMAIN=mc.test"].join("\n"),
   );
-  write(
-    "config/modpacks/vanilla.env",
-    ["TYPE=PAPER", "VERSION=1.21.1", "MEMORY=2G", "RCON_PORT=26565"].join("\n"),
-  );
+  write("config/modpacks/vanilla.env", ["TYPE=PAPER", "VERSION=1.21.1", "MEMORY=2G"].join("\n"));
 });
 
 afterEach(() => {
@@ -70,9 +67,7 @@ describe("createServer (docker runtime)", () => {
     expect(env.MAX_PLAYERS).toBe("30");
     expect(env.MOTD).toBe("hello world");
     expect(env.ENABLE_RCON).toBe("true");
-    // skips the RCON port taken by the vanilla fixture
-    expect(env.RCON_PORT).toBe("26566");
-    expect(result.rconPort).toBe(26566);
+    expect(env.RCON_PORT).toBeUndefined();
   });
 
   it("registers the new server immediately, flagged as custom", async () => {
@@ -214,17 +209,13 @@ describe("createServer (docker runtime)", () => {
 
   it("strips panel-managed keys from extra settings and merges the rest", async () => {
     const { serverCreate } = await load();
-    const { env } = serverCreate.buildServerEnv(
-      {
-        name: "xx",
-        type: "paper",
-        extraEnv: "VIEW_DISTANCE=14\nSERVER_NAME=evil\nRCON_PORT=1\n# comment",
-      },
-      26600,
-    );
+    const { env } = serverCreate.buildServerEnv({
+      name: "xx",
+      type: "paper",
+      extraEnv: "VIEW_DISTANCE=14\nSERVER_NAME=evil\n# comment",
+    });
     expect(env.VIEW_DISTANCE).toBe("14");
     expect(env.SERVER_NAME).toBe("xx");
-    expect(env.RCON_PORT).toBe("26600");
   });
 });
 

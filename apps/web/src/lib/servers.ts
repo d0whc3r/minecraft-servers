@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { K8S_RCON_PORT, RUNTIME, rconServiceDns } from "@/lib/runtime.js";
+import { RUNTIME } from "@/lib/runtime.js";
 import { listEnvFiles, parseEnvFile } from "@/lib/envFile.js";
 import {
   detectPlatform,
@@ -24,10 +24,8 @@ export interface ServerDef {
   type: string;
   /** Player-facing address: "<server-name>.<MC_ROUTER_DOMAIN>" via mc-router. */
   connect: string;
-  /** Loopback-only RCON port (managed range 26565-26664). */
-  rconPort: number | null;
-  /** Where to reach RCON (loopback natively, container name in Docker). */
-  rconHost: string;
+  /** False when the server sets ENABLE_RCON=false; the image enables RCON by default. */
+  rconEnabled: boolean;
   maxPlayers: number;
   description: string;
   /** Search/category tags (doc "**Tags**:" line + TAGS env), lowercase, deduped. */
@@ -136,27 +134,6 @@ const DEFAULT_ROUTER: RouterConfig = {
   port: 25565,
 };
 
-/**
- * Host used for RCON connections.
- * - Docker runtime: loopback publishing natively, container name when the
- *   panel runs containerized (MCPANEL_RCON_HOST=container).
- * - Kubernetes runtime: each server's in-cluster Service, which the
- *   minecraft-server chart exposes with RCON on a fixed internal port.
- */
-export function rconHost(name: string): string {
-  if (RUNTIME === "kubernetes") return rconServiceDns(name);
-  if (process.env.MCPANEL_RCON_HOST === "container") return `mc-${name}`;
-  return process.env.MCPANEL_RCON_HOST || "127.0.0.1";
-}
-
-/** RCON port for a server, runtime-aware (see rconHost). */
-export function rconPortFor(serverEnvPort: number | null): number | null {
-  // The chart pins RCON to a fixed internal port; the per-server ports in the
-  // configs only made sense as docker host publishings.
-  if (RUNTIME === "kubernetes") return K8S_RCON_PORT;
-  return serverEnvPort;
-}
-
 export function getRouterConfig(): RouterConfig {
   buildRegistry();
   return routerConfig ?? DEFAULT_ROUTER;
@@ -194,8 +171,7 @@ function buildRegistry() {
       memory: env.MEMORY ?? "?",
       type,
       connect: `${slug}.${router.domain}`,
-      rconPort: rconPortFor(serverEnv.RCON_PORT ? Number(serverEnv.RCON_PORT) : null),
-      rconHost: rconHost(name),
+      rconEnabled: env.ENABLE_RCON?.toLowerCase() !== "false",
       maxPlayers: env.MAX_PLAYERS ? Number(env.MAX_PLAYERS) : 20,
       description: doc.description ?? "",
       tags: [...new Set([...(doc.tags ?? []), ...parseTags(env.TAGS)])],
@@ -230,25 +206,6 @@ function isManagedFile(envPath: string): boolean {
 /** Drop the in-memory cache so the next read sees created/deleted servers. */
 export function invalidateRegistry() {
   registry = null;
-}
-
-/**
- * First free RCON port in the managed loopback range, scanning every env file
- * in both dirs. Null when the range is exhausted. Kubernetes ignores it (the
- * chart pins RCON internally) but a unique value keeps the configs portable.
- */
-export function nextRconPort(): number | null {
-  const used = new Set<string>();
-  for (const dir of [CATALOG_DIR(), panelServersDir()]) {
-    for (const file of listEnvFiles(dir)) {
-      const port = parseEnvFile(path.join(dir, file)).RCON_PORT;
-      if (port) used.add(port);
-    }
-  }
-  for (let port = 26565; port <= 26664; port++) {
-    if (!used.has(String(port))) return port;
-  }
-  return null;
 }
 
 export function rconPassword(def: ServerDef): string | null {

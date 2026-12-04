@@ -8,7 +8,6 @@ import {
   getServerDef,
   invalidateRegistry,
   MANAGED_MARKER,
-  nextRconPort,
   serverEnvPath,
   writableServerDir,
   type ServerDef,
@@ -16,7 +15,6 @@ import {
 
 /** Player routes and container names build on this: keep it DNS-safe. */
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
-const RCON_RANGE = { min: 26565, max: 26664 };
 
 export interface ServerTypeSpec {
   label: string;
@@ -110,7 +108,7 @@ function assertCreateInput(input: unknown): asserts input is CreateServerInput {
 }
 
 /** Only the panel-managed routing plumbing: everything else is overridable. */
-const RESERVED_KEYS = new Set(["SERVER_NAME", "RCON_PORT", "SERVER_PORT", "MC_ROUTER_DOMAIN"]);
+const RESERVED_KEYS = new Set(["SERVER_NAME", "SERVER_PORT", "MC_ROUTER_DOMAIN"]);
 
 export function validateServerName(name: string): string | null {
   if (!NAME_RE.test(name)) {
@@ -165,10 +163,10 @@ function normalizeModpack(
 }
 
 /** The env record a created server's file contains, in file order. */
-export function buildServerEnv(
-  input: CreateServerInput,
-  rconPort: number,
-): { env: Record<string, string>; error: string | null } {
+export function buildServerEnv(input: CreateServerInput): {
+  env: Record<string, string>;
+  error: string | null;
+} {
   assertCreateInput(input);
   if (!Object.hasOwn(SERVER_TYPES, input.type)) {
     return { env: {}, error: `Unknown server type: ${input.type}` };
@@ -214,7 +212,6 @@ export function buildServerEnv(
     ...(version ? { VERSION: version } : {}),
     MEMORY: memory,
     SERVER_NAME: input.name,
-    RCON_PORT: String(rconPort),
     MAX_PLAYERS: String(maxPlayers),
     DIFFICULTY: difficulty,
     ENABLE_RCON: "true",
@@ -244,26 +241,18 @@ function serializeEnv(env: Record<string, string>): string {
 
 export interface CreateServerResult {
   name: string;
-  rconPort: number;
   file: string;
   def: ServerDef;
 }
 
 /**
- * Validates, allocates a free RCON port and writes the env file. The registry
+ * Validates and writes the env file. The registry
  * is invalidated so the new server shows up on the next status poll without a
  * panel restart.
  */
 export function createServer(input: unknown): CreateServerResult {
   assertCreateInput(input);
-  const rconPort = nextRconPort();
-  if (!rconPort) {
-    throw new Error(
-      `No free RCON ports in ${RCON_RANGE.min}-${RCON_RANGE.max}; remove unused servers first.`,
-    );
-  }
-
-  const { env, error } = buildServerEnv(input, rconPort);
+  const { env, error } = buildServerEnv(input);
   if (error) throw new Error(error);
 
   const dir = writableServerDir();
@@ -278,7 +267,7 @@ export function createServer(input: unknown): CreateServerResult {
     fs.rmSync(file, { force: true });
     throw new Error("Server file written but the registry did not pick it up");
   }
-  return { name: input.name, rconPort, file, def };
+  return { name: input.name, file, def };
 }
 
 /** Removes a panel-created server's config. World data and backups stay. */

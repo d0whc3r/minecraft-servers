@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"strconv"
 	"strings"
 
 	"github.com/d0whc3r/minecraft-servers/internal/catalog"
@@ -47,10 +46,14 @@ const defaultsEnvOptional = `
 # Timezone for server logs and schedules
 #TZ=UTC
 
-# World gameplay defaults
+# World gameplay defaults (the profiles leave these settings to you)
 #DIFFICULTY=normal
 #MAX_PLAYERS=20
+#PVP=true
 #VIEW_DISTANCE=10
+#SIMULATION_DISTANCE=10
+#ENABLE_WHITELIST=false
+#PLAYER_IDLE_TIMEOUT=0
 #ALLOW_FLIGHT=true
 
 # JVM and log defaults
@@ -60,8 +63,7 @@ const defaultsEnvOptional = `
 #ENABLE_ROLLING_LOGS=true
 #DOCKER_MEM_LIMIT=6g
 
-# RCON defaults
-#ENABLE_RCON=true
+# RCON listens on 25575 inside each container; mcservers runs rcon-cli there
 #BROADCAST_RCON_TO_OPS=false
 
 # CurseForge API key (required for AUTO_CURSEFORGE modpacks)
@@ -282,11 +284,6 @@ func (w Workspace) serverValues(raw []byte) (map[string]string, error) {
 	}
 	if _, err := memoryLimit(values["MEMORY"]); err != nil {
 		return nil, err
-	}
-	if value := values["RCON_PORT"]; value != "" {
-		if port, err := strconv.Atoi(value); err != nil || port < 1 || port > 65535 {
-			return nil, errors.New("RCON_PORT must be between 1 and 65535")
-		}
 	}
 	return values, nil
 }

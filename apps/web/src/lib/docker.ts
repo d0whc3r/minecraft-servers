@@ -2,6 +2,7 @@
 // host, where docker access is already configured).
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import type { RconResult } from "@/lib/rcon.js";
 
 const exec = promisify(execFile);
 
@@ -160,6 +161,23 @@ export async function getStats(): Promise<Map<string, ContainerStats>> {
   }
   statsCache = { at: Date.now(), data: map };
   return map;
+}
+
+/** Runs a console command with rcon-cli inside the server container. */
+export async function execRcon(
+  server: string,
+  command: string,
+  timeoutMs = 5000,
+): Promise<RconResult> {
+  try {
+    const { stdout } = await exec("docker", ["exec", `mc-${server}`, "rcon-cli", command], {
+      timeout: timeoutMs,
+    });
+    return { ok: true, output: stdout.trim() };
+  } catch (err) {
+    const e = err as { stderr?: string; stdout?: string; message?: string };
+    return { ok: false, output: String(e.stderr || e.stdout || e.message || "").trim() };
+  }
 }
 
 export async function getRecentLogs(container: string, tail: number): Promise<string> {

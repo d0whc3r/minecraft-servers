@@ -3,7 +3,7 @@ import { getRouterConfig, getServerRegistry, rconPassword } from "@/lib/servers.
 import { backend } from "@/lib/backend.js";
 import type { ContainerInfo, ContainerStats } from "@/lib/docker.js";
 import { pingServer } from "@/lib/ping.js";
-import { rconCommand } from "@/lib/rcon.js";
+import { serverRcon } from "@/lib/rcon.js";
 import type { ServerDef } from "@/lib/servers.js";
 import type { ServerState, ServerStatus, StatusResponse, StatusSummary } from "@/types.js";
 
@@ -31,9 +31,8 @@ async function probePlayers(def: ServerDef) {
     return { ping };
   }
   // Fallback: RCON `list`
-  const password = rconPassword(def);
-  if (def.rconPort && password) {
-    const res = await rconCommand(def.rconHost, def.rconPort, password, "list", 3500);
+  if (def.rconEnabled) {
+    const res = await serverRcon(def.name, rconPassword(def), "list", 3500);
     if (res.ok) {
       // "There are 2 of a max of 20 players online: alice, bob"
       const m = /There are (\d+) of a max of (\d+) players online[:\s]*(.*)/i.exec(res.output);
@@ -97,7 +96,6 @@ export async function buildStatus(): Promise<StatusResponse> {
       mcVersion: def.mcVersion,
       memory: def.memory,
       connect: def.connect,
-      rconPort: def.rconPort,
       maxPlayers: def.maxPlayers,
       description: def.description,
       tags: def.tags,

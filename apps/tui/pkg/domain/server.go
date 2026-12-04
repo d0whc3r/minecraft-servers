@@ -15,8 +15,7 @@ type ServerConfig struct {
 	Type       string // TYPE, e.g. PAPER, AUTO_CURSEFORGE
 	Version    string // Minecraft VERSION
 	Memory     string // MEMORY, e.g. 8G
-	RconPort   string // RCON_PORT (loopback-only host port)
-	RconEnable bool   // ENABLE_RCON=true
+	RconEnable bool   // ENABLE_RCON is not false (the image enables RCON by default)
 }
 
 // ContainerState is the runtime state of a server's container, if any.

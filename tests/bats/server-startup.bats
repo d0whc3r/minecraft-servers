@@ -22,11 +22,9 @@
 #                                      the real servers/ and backups/ trees
 #   - ROUTER_PROJECT_NAME/ROUTER_CONTAINER_NAME=minecraft-router-test
 #   - MC_ROUTER_PORT/MC_ROUTER_API_PORT moved off the real router ports
-#   - RCON_PORT_OFFSET=1000            published RCON becomes 27565-27664,
-#                                      so tests can run beside live servers
 # Containers and compose projects are named per server (mc-test-<server>),
-# every server publishes its own loopback RCON port and writes data under
-# its own directory, so parallel tests never fight over these resources.
+# and every server writes data under its own directory, so parallel tests
+# never fight over these resources.
 # Each server's test data is deleted as soon as its check finishes; the
 # shared test router is torn down by whichever test finishes last (tracked
 # through a runner registry file, updated under flock so concurrent
@@ -92,7 +90,6 @@ setup() {
     export ROUTER_CONTAINER_NAME="minecraft-router-test"
     export MC_ROUTER_PORT="$TEST_ROUTER_PORT"
     export MC_ROUTER_API_PORT="$TEST_ROUTER_API_PORT"
-    export RCON_PORT_OFFSET="${RCON_PORT_OFFSET:-1000}"
 
     # Startup monitoring budgets, overridable for slow machines/first downloads
     export MAX_WAIT_TIME="${MAX_WAIT_TIME:-300}"

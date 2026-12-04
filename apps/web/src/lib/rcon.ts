@@ -1,5 +1,7 @@
 // Minimal Source RCON client (the protocol Minecraft servers speak).
 import net from "node:net";
+import { execRcon } from "@/lib/docker.js";
+import { RCON_CONTAINER_PORT, isKubernetes, rconServiceDns } from "@/lib/runtime.js";
 
 interface RconPacket {
   id: number;
@@ -73,26 +75,34 @@ export async function rconCommand(
       resolve(result);
     };
 
-    const handleData = (chunk: Buffer) => {
-      buffer = Buffer.concat([buffer, chunk]);
-      const packet = readPacket(buffer);
-      if (!packet) return;
+    let answered = false;
+    const handlePacket = (packet: RconPacket) => {
       if (!authed) {
         if (packet.type === SERVERDATA_AUTH_RESPONSE) {
           if (packet.id === -1) return finish({ ok: false, output: "Wrong RCON password" });
           authed = true;
-          buffer = Buffer.alloc(0);
           socket.write(buildPacket(2, SERVERDATA_EXECCOMMAND, command));
         }
         return;
       }
-      if (packet.type === SERVERDATA_RESPONSE_VALUE && packet.id === 2) {
+      if (!answered && packet.type === SERVERDATA_RESPONSE_VALUE && packet.id === 2) {
+        answered = true;
         // Minecraft sometimes sends a duplicated empty packet after the payload;
         // wait out a short idle window so trailing packets don't error the socket.
         const payload = packet.payload.trim();
         collectUntilIdle(socket, 300).then(() =>
           finish({ ok: true, output: payload || "(no output)" }),
         );
+      }
+    };
+
+    const handleData = (chunk: Buffer) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      // Consume every complete packet: one chunk can carry several, and a packet
+      // left in the buffer would hide the ones behind it.
+      for (let packet = readPacket(buffer); packet; packet = readPacket(buffer)) {
+        buffer = buffer.subarray(4 + buffer.readInt32LE(0));
+        handlePacket(packet);
       }
     };
 
@@ -117,4 +127,20 @@ export async function rconCommand(
 
     socket.connect(port, host);
   });
+}
+
+/**
+ * Sends a console command to a server. Docker runs rcon-cli in the container,
+ * so RCON is never published on the host. Kubernetes reaches the in-cluster
+ * Service, which needs the RCON password.
+ */
+export async function serverRcon(
+  server: string,
+  password: string | null,
+  command: string,
+  timeoutMs = 5000,
+): Promise<RconResult> {
+  if (!isKubernetes()) return execRcon(server, command, timeoutMs);
+  if (!password) return { ok: false, output: "RCON_PASSWORD is not set" };
+  return rconCommand(rconServiceDns(server), RCON_CONTAINER_PORT, password, command, timeoutMs);
 }

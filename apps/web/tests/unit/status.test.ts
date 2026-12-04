@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   listContainers: vi.fn(),
   getStats: vi.fn(),
   pingServer: vi.fn(),
-  rconCommand: vi.fn(),
+  serverRcon: vi.fn(),
 }));
 
 vi.mock("@/lib/servers.js", () => ({
@@ -24,7 +24,7 @@ vi.mock("@/lib/backend.js", () => ({
   backend: { listContainers: mocks.listContainers, getStats: mocks.getStats },
 }));
 vi.mock("@/lib/ping.js", () => ({ pingServer: mocks.pingServer }));
-vi.mock("@/lib/rcon.js", () => ({ rconCommand: mocks.rconCommand }));
+vi.mock("@/lib/rcon.js", () => ({ serverRcon: mocks.serverRcon }));
 
 import { buildStatus } from "@/lib/status.js";
 import type { ServerDef } from "@/lib/servers.js";
@@ -41,8 +41,7 @@ function def(name: string, overrides: Partial<ServerDef> = {}): ServerDef {
     memory: "2G",
     type: "PAPER",
     connect: `${name}.mc.test`,
-    rconPort: 26565,
-    rconHost: "127.0.0.1",
+    rconEnabled: true,
     maxPlayers: 20,
     description: "",
     tags: [],
@@ -93,7 +92,7 @@ beforeEach(() => {
   mocks.rconPassword.mockImplementation((d: ServerDef) => d.env.RCON_PASSWORD);
   mocks.getStats.mockResolvedValue(new Map());
   mocks.pingServer.mockResolvedValue(null);
-  mocks.rconCommand.mockResolvedValue({ ok: false, output: "" });
+  mocks.serverRcon.mockResolvedValue({ ok: false, output: "" });
   containers(undefined);
 });
 
@@ -204,15 +203,15 @@ describe("player probes", () => {
   });
 
   it("falls back to RCON `list` when the ping fails", async () => {
-    soloScenario({ rconPort: 26590, rconHost: "127.0.0.1" });
+    soloScenario();
     containers(container());
     mocks.pingServer.mockResolvedValue(null);
-    mocks.rconCommand.mockResolvedValue({
+    mocks.serverRcon.mockResolvedValue({
       ok: true,
       output: "There are 2 of a max of 20 players online: alice, bob",
     });
     const { servers } = await buildStatus();
-    expect(mocks.rconCommand).toHaveBeenCalledWith("127.0.0.1", 26590, "secret", "list", 3500);
+    expect(mocks.serverRcon).toHaveBeenCalledWith("solo", "secret", "list", 3500);
     expect(servers[0].players).toEqual({
       online: 2,
       max: 20,
@@ -225,7 +224,7 @@ describe("player probes", () => {
   it("parses the RCON list line even with an empty player sample", async () => {
     soloScenario();
     containers(container());
-    mocks.rconCommand.mockResolvedValue({
+    mocks.serverRcon.mockResolvedValue({
       ok: true,
       output: "There are 0 of a max of 20 players online:",
     });
@@ -233,11 +232,11 @@ describe("player probes", () => {
     expect(servers[0].players).toEqual({ online: 0, max: 20, names: [] });
   });
 
-  it("skips the RCON fallback without a port or password", async () => {
-    soloScenario({ rconPort: null, env: {} });
+  it("skips the RCON fallback when the server disables RCON", async () => {
+    soloScenario({ rconEnabled: false });
     containers(container());
     await buildStatus();
-    expect(mocks.rconCommand).not.toHaveBeenCalled();
+    expect(mocks.serverRcon).not.toHaveBeenCalled();
   });
 
   it("survives a probe crash: the server shows no players instead of failing the panel", async () => {
@@ -310,7 +309,7 @@ describe("summary", () => {
         };
       return null; // beta's ping fails → RCON fallback below
     });
-    mocks.rconCommand.mockResolvedValue({
+    mocks.serverRcon.mockResolvedValue({
       ok: true,
       output: "There are 2 of a max of 20 players online: alice, bob",
     });

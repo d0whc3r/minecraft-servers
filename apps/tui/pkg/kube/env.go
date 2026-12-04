@@ -96,8 +96,7 @@ func ServerConfig(root, server string) (domain.ServerConfig, error) {
 		Type:       env["TYPE"],
 		Version:    env["VERSION"],
 		Memory:     env["MEMORY"],
-		RconPort:   env["RCON_PORT"],
-		RconEnable: strings.EqualFold(env["ENABLE_RCON"], "true"),
+		RconEnable: !strings.EqualFold(env["ENABLE_RCON"], "false"),
 	}, nil
 }
 

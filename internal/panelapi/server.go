@@ -326,7 +326,6 @@ type serverStatusDTO struct {
 	MCVersion   string   `json:"mcVersion"`
 	Memory      string   `json:"memory"`
 	Connect     string   `json:"connect"`
-	RconPort    *int     `json:"rconPort"`
 	MaxPlayers  int      `json:"maxPlayers"`
 	Description string   `json:"description"`
 	Tags        []string `json:"tags"`
@@ -371,10 +370,6 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 			stopped++
 		}
 
-		var rconPort *int
-		if p, err := strconv.Atoi(inst.RconPort); err == nil && p > 0 {
-			rconPort = &p
-		}
 		var health *string
 		if ci.Health != "" {
 			h := ci.Health
@@ -411,7 +406,6 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 			MCVersion:   inst.Version,
 			Memory:      inst.Memory,
 			Connect:     connect,
-			RconPort:    rconPort,
 			MaxPlayers:  inst.MaxPlayers,
 			Description: inst.MOTD,
 			Tags:        tags,
@@ -721,16 +715,11 @@ func (s *Server) handleServersCreate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	rconPort := 25575
-	if p, err := strconv.Atoi(inst.RconPort); err == nil && p > 0 {
-		rconPort = p
-	}
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"ok":       true,
-		"name":     inst.Name,
-		"rconPort": rconPort,
-		"file":     filepath.Join("servers", inst.Name, "profile.env"),
-		"connect":  inst.Route,
+		"ok":      true,
+		"name":    inst.Name,
+		"file":    filepath.Join("servers", inst.Name, "profile.env"),
+		"connect": inst.Route,
 	})
 }
 
@@ -901,10 +890,6 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 			masked[k] = v
 		}
 	}
-	var rconPort *int
-	if p, err := strconv.Atoi(inst.RconPort); err == nil && p > 0 {
-		rconPort = &p
-	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"server":      inst.Name,
 		"title":       inst.Name,
@@ -913,7 +898,6 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 		"memory":      inst.Memory,
 		"type":        inst.Type,
 		"connect":     inst.Route,
-		"rconPort":    rconPort,
 		"maxPlayers":  inst.MaxPlayers,
 		"description": inst.MOTD,
 		"env":         masked,

@@ -80,7 +80,7 @@ func TestBuildServerValues(t *testing.T) {
 	}
 
 	// Excluded keys never reach either map.
-	for _, key := range []string{"MEMORY", "JAVA_VERSION", "RCON_PORT", "SERVER_PORT", "MC_ROUTER_DOMAIN", "MC_ROUTER_DEFAULT", "SERVER_NAME"} {
+	for _, key := range []string{"MEMORY", "JAVA_VERSION", "SERVER_PORT", "MC_ROUTER_DOMAIN", "MC_ROUTER_DEFAULT", "SERVER_NAME"} {
 		if _, ok := values.Env[key]; ok {
 			t.Errorf("excluded key %s leaked into env", key)
 		}

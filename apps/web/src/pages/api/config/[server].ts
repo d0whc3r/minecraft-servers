@@ -19,7 +19,6 @@ export const GET: APIRoute = async (context) => {
     memory: def.memory,
     type: def.type,
     connect: def.connect,
-    rconPort: def.rconPort,
     maxPlayers: def.maxPlayers,
     description: def.description,
     env: maskSecrets(def.env),

@@ -131,7 +131,6 @@ func (s *Service) Snapshot() ([]domain.Server, error) {
 			Type:       inst.Type,
 			Version:    inst.Version,
 			Memory:     inst.Memory,
-			RconPort:   inst.RconPort,
 			RconEnable: inst.RconEnable,
 		})
 	}

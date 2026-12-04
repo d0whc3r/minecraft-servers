@@ -27,7 +27,6 @@ docker logs -f mc-skyfactory4
 | Setting           | Value                             |
 | ----------------- | --------------------------------- |
 | **Route**         | `skyfactory4.<MC_ROUTER_DOMAIN>`  |
-| **RCON Port**     | 26565                             |
 | **Memory**        | 6GB                               |
 | **Type**          | CurseForge (Forge)                |
 | **Release Pin**   | Main file 3565683 (version 4.2.4) |
@@ -60,7 +59,6 @@ MEMORY=6G
 LEVEL_TYPE=DEFAULT
 GENERATOR_SETTINGS={"Topography-Preset":"Sky Factory 4"}
 SPAWN_PROTECTION=0
-RCON_PORT=26565
 ```
 
 `AUTO_CURSEFORGE` uses the main file because it contains the manifest. The

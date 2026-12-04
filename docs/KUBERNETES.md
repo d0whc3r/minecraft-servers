@@ -554,7 +554,7 @@ your own Secret) and re-running the install.
 - The compose `minecraft-network` / labels become Service annotations; the
   router discovers them in-cluster (`IN_KUBE_CLUSTER`) instead of watching
   the Docker socket.
-- Per-server loopback RCON ports (26565-26664) are unnecessary: each server
-  has its own Service DNS name and the chart pins RCON to 25575 internally.
+- RCON listens on 25575 in every server, as in Docker. The panel reaches it
+  through each server's Service DNS name.
 - The panel's bash actions are replaced by helm/kubectl; the repo scripts
   still work for any docker-based install of the same project.

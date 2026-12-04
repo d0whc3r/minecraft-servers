@@ -21,7 +21,7 @@ func sampleServers() []domain.Server {
 	return []domain.Server{
 		{
 			ServerConfig: domain.ServerConfig{Name: "rlcraft", Type: "AUTO_CURSEFORGE", Version: "1.12.2",
-				Memory: "6G", RconPort: "26566", RconEnable: true},
+				Memory: "6G", RconEnable: true},
 			ContainerState: domain.ContainerState{State: "running", Health: "healthy",
 				Status: "Up 6 hours (healthy)", Route: "rlcraft.mc.lan"},
 			Route: "rlcraft.mc.lan",
@@ -34,7 +34,7 @@ func sampleServers() []domain.Server {
 		},
 		{
 			ServerConfig: domain.ServerConfig{Name: "all-the-mods-10", Type: "AUTO_CURSEFORGE", Version: "1.21.1",
-				Memory: "8G", RconPort: "26578", RconEnable: true},
+				Memory: "8G", RconEnable: true},
 			ContainerState: domain.ContainerState{},
 			Route:          "all-the-mods-10.mc.lan",
 		},

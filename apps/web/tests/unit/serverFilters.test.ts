@@ -13,7 +13,6 @@ function server(state: ServerState, overrides: Partial<ServerStatus> = {}) {
     mcVersion: "1.21.1",
     memory: "2G",
     connect: "vanilla.mc.test",
-    rconPort: 26565,
     maxPlayers: 20,
     description: "A plain survival server",
     tags: ["survival"],

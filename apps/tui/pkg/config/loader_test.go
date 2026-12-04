@@ -38,7 +38,7 @@ CF_EXCLUDE_MODS="a,b,#not-a-comment"
 broken line without equals
 ENABLE_RCON=true
    # indented comment
-   RCON_PORT=26566
+   MAX_PLAYERS=20
 MOTD=Welcome # to the server
 `
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
@@ -56,7 +56,7 @@ MOTD=Welcome # to the server
 		"MEMORY":          "8G",
 		"CF_EXCLUDE_MODS": "a,b,#not-a-comment",
 		"ENABLE_RCON":     "true",
-		"RCON_PORT":       "26566",
+		"MAX_PLAYERS":     "20",
 		"MOTD":            "Welcome # to the server",
 	}
 	for key, wantVal := range want {
@@ -82,7 +82,7 @@ func TestLoadSortsAndParses(t *testing.T) {
 		}
 	}
 	write("b-server.env", "TYPE=PAPER\nMEMORY=4G\n")
-	write("a-server.env", "TYPE=VANILLA\nMEMORY=2G\nENABLE_RCON=TRUE\nRCON_PORT=26565\n")
+	write("a-server.env", "TYPE=VANILLA\nMEMORY=2G\nENABLE_RCON=FALSE\n")
 	write("ignored.txt", "not a config")
 	write(".env", "TYPE=PAPER\n") // not a server: its name would be empty
 	if err := os.Mkdir(filepath.Join(dir, "subdir.env"), 0o700); err != nil {
@@ -101,11 +101,11 @@ func TestLoadSortsAndParses(t *testing.T) {
 	if first.Name != "a-server" {
 		t.Errorf("configs not sorted by name: first is %q", first.Name)
 	}
-	if !first.RconEnable {
-		t.Error("ENABLE_RCON=TRUE should be case-insensitively true")
+	if first.RconEnable {
+		t.Error("ENABLE_RCON=FALSE should be case-insensitively false")
 	}
-	if configs[1].RconEnable {
-		t.Error("missing ENABLE_RCON should default to false")
+	if !configs[1].RconEnable {
+		t.Error("missing ENABLE_RCON should default to true, like the image")
 	}
 }
 

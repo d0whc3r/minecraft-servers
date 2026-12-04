@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { rconCommand } from "@/lib/rcon.js";
+import { serverRcon } from "@/lib/rcon.js";
 import { getServerDef, rconPassword } from "@/lib/servers.js";
 import { json, apiError, guardAuth, guardCsrf, getServerParam } from "@/lib/api.js";
 
@@ -28,11 +28,10 @@ export const POST: APIRoute = async (context) => {
   }
 
   const def = getServerDef(server)!;
-  const password = rconPassword(def);
-  if (!def.rconPort || !password) {
-    return apiError("RCON is not configured for this server", 409);
+  if (!def.rconEnabled) {
+    return apiError("RCON is disabled for this server (ENABLE_RCON=false)", 409);
   }
 
-  const result = await rconCommand(def.rconHost, def.rconPort, password, command);
+  const result = await serverRcon(def.name, rconPassword(def), command);
   return json(result, result.ok ? 200 : 502);
 };

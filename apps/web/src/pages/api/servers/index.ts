@@ -29,7 +29,6 @@ export const POST: APIRoute = async (context) => {
       {
         ok: true,
         name: result.name,
-        rconPort: result.rconPort,
         file: result.file,
         connect: result.def.connect,
       },

@@ -18,7 +18,6 @@ services:
       MCPANEL_PASSWORD: ${MCPANEL_PASSWORD:-}
       MCPANEL_PUBLIC_VIEW: ${MCPANEL_PUBLIC_VIEW:-true}
       MCPANEL_ROUTER_HOST: ${ROUTER_CONTAINER_NAME}
-      MCPANEL_RCON_HOST: container
       TZ: ${TZ:-UTC}
     volumes:
       - ${PANEL_DATA_DIR}:/data

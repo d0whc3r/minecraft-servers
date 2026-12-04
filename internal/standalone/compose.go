@@ -403,8 +403,6 @@ func (w Workspace) serverEnv(name string) (map[string]string, error) {
 		"SERVER_MODS_DIR":    filepath.Join(dir, "mods"),
 		"SERVER_BACKUP_DIR":  filepath.Join(dir, "backups"),
 		"JAVA_VERSION":       merged["JAVA_VERSION"],
-		"RCON_PORT":          merged["RCON_PORT"],
-		"RCON_HOST_PORT":     "0",
 		"DOCKER_MEM_LIMIT":   limit,
 	}, nil
 }

@@ -44,9 +44,6 @@ func TestSnapshotIntegration(t *testing.T) {
 			t.Errorf("duplicate server %q", s.Name)
 		}
 		seen[s.Name] = true
-		if s.RconEnable && s.RconPort == "" {
-			t.Errorf("%s enables RCON without a port", s.Name)
-		}
 		// mc-router philosophy: every route must be the server's hostname
 		// under the configured domain (<server>.<MC_ROUTER_DOMAIN>).
 		if s.Route != "" && !strings.HasPrefix(s.Route, s.Name+".") {

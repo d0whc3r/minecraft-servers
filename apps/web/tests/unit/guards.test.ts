@@ -13,10 +13,7 @@ beforeEach(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcpanel-guard-"));
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "mcpanel-root-"));
   fs.mkdirSync(path.join(root, "config/modpacks"), { recursive: true });
-  fs.writeFileSync(
-    path.join(root, "config/modpacks", "vanilla.env"),
-    "TYPE=PAPER\nRCON_PORT=26567\n",
-  );
+  fs.writeFileSync(path.join(root, "config/modpacks", "vanilla.env"), "TYPE=PAPER\n");
   process.env.MCPANEL_DATA_DIR = dataDir;
   process.env.MCPANEL_ROOT = root;
 });

@@ -17,7 +17,7 @@ mcservers tui
 
 Pass `--dir PATH` before `tui` to target a workspace other than `~/minecraft-servers`.
 
-A live table shows every configured server with its state, health, mc-router route, memory, MC version, players, and uptime, refreshing every 5 seconds. The selection's detail pane adds RCON port, latest backup, and online players.
+A live table shows every configured server with its state, health, mc-router route, memory, MC version, players, and uptime, refreshing every 5 seconds. The selection's detail pane adds the RCON state (on or off), latest backup, and online players.
 
 ## Keys
 

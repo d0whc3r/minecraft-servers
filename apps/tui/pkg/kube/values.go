@@ -27,7 +27,6 @@ var truthyRe = regexp.MustCompile(`(?i)^(true|1|yes|on)$`)
 var excludedKeys = map[string]bool{
 	"MEMORY":            true,
 	"JAVA_VERSION":      true,
-	"RCON_PORT":         true,
 	"SERVER_PORT":       true,
 	"MC_ROUTER_DOMAIN":  true,
 	"MC_ROUTER_DEFAULT": true,

@@ -27,7 +27,6 @@ docker logs -f mc-landscapes-reimagined-genesis
 | Setting           | Value                                              |
 | ----------------- | -------------------------------------------------- |
 | **Route**         | `landscapes-reimagined-genesis.<MC_ROUTER_DOMAIN>` |
-| **RCON Port**     | 26595                                              |
 | **Memory**        | 8GB                                                |
 | **Type**          | Modrinth (Fabric)                                  |
 | **Release Pin**   | `pBrfi38A` (3.2 Finale)                            |
@@ -58,7 +57,6 @@ VERSION=1.20.1
 JAVA_VERSION=java17
 MEMORY=8G
 LEVEL_TYPE=minecraft:default
-RCON_PORT=26595
 ```
 
 The profile uses the official `.mrpack` directly. The commercial server pack

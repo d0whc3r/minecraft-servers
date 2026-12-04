@@ -520,11 +520,7 @@ func rconLabel(s domain.Server) string {
 	if !s.RconEnable {
 		return "off"
 	}
-	port := s.RconPort
-	if port == "" {
-		port = "?"
-	}
-	return port
+	return "on"
 }
 
 func orDash(s string) string {

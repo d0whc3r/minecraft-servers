@@ -19,7 +19,7 @@ Add one new server to this repository through its existing scripts and checks. K
 
 1. Choose a unique server name with lowercase letters, digits, and hyphens. The name becomes the file name `config/modpacks/<name>.env` and the value of `SERVER_NAME`.
 2. Choose the server type and verify the exact release. Use `AUTO_CURSEFORGE` or `MODRINTH` for modpacks, `PAPER` or `VANILLA` for vanilla servers, and `FORGE` or `FABRIC` for hand-installed mods.
-3. Create the profile file with `./scripts/add-modpack.sh <name>` when a built-in template fits, or copy `config/templates/modpack-template.env` and edit it. Set `TYPE`, `VERSION`, `MEMORY`, `SERVER_NAME`, and `RCON_PORT`. Set `CF_PAGE_URL` for CurseForge, or `MODRINTH_MODPACK` plus the exact `VERSION` for Modrinth. Add an explicit `JAVA_VERSION` image tag to every modded profile.
+3. Create the profile file with `./scripts/add-modpack.sh <name>` when a built-in template fits, or copy `config/templates/modpack-template.env` and edit it. Set `TYPE`, `VERSION`, `MEMORY`, and `SERVER_NAME`. Leave personal settings such as `ONLINE_MODE` and `MAX_PLAYERS` commented. Set `CF_PAGE_URL` for CurseForge, or `MODRINTH_MODPACK` plus the exact `VERSION` for Modrinth. Add an explicit `JAVA_VERSION` image tag to every modded profile.
 4. Create the directories `servers/<name>/data`, `servers/<name>/mods`, and `backups/<name>` when the script did not create them.
 5. Run `./scripts/validate-config.sh <name>` and fix every error it reports.
 6. Run `./scripts/start-server.sh <name>` when a first boot is in scope. Follow the logs with `docker logs -f mc-<name>` until they contain `Done!`. Stop the server with `./scripts/stop-server.sh <name>` after the test.
@@ -30,9 +30,8 @@ Add one new server to this repository through its existing scripts and checks. K
 ## Non-negotiable repository invariants
 
 - Treat `.env` files as data. Never load them with `source` or `eval`, never print the private shared `.env`, and never expose secrets through complete `docker compose config` output.
-- Keep `ENABLE_RCON=true` and obtain the RCON password from shared configuration.
-- Do not add `SERVER_PORT` or publish a per-server game port. Compose keeps game traffic on port 25565 inside the container, publishes RCON on loopback, and mc-router routes `<name>.<MC_ROUTER_DOMAIN>`.
-- Choose an unused `RCON_PORT` from 26565 through 26664 by checking all profiles.
+- Do not set an RCON port or `ENABLE_RCON`. RCON listens on 25575 inside the container, and the RCON password comes from shared configuration.
+- Do not add `SERVER_PORT` or publish a port. Compose keeps game traffic on port 25565 inside the container, and mc-router routes `<name>.<MC_ROUTER_DOMAIN>`.
 - Pin the selected release and the exact Minecraft version. Every modded profile must set an explicit, verified `JAVA_VERSION`.
 - Do not delete or replace worlds, change release, or remove content mods as an improvised fix.
 

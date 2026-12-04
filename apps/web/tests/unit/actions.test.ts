@@ -33,7 +33,7 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "mcpanel-actions-"));
   process.env.MCPANEL_ROOT = root;
   write(".env", "RCON_PASSWORD=shared\nMC_ROUTER_DOMAIN=mc.test\n");
-  write("config/modpacks/alpha.env", "TYPE=PAPER\nVERSION=1.21.1\nRCON_PORT=26565\n");
+  write("config/modpacks/alpha.env", "TYPE=PAPER\nVERSION=1.21.1\n");
   delete process.env.MCPANEL_RUNTIME;
   mocks.execFile.mockImplementation((_cmd, _args, _opts, cb) => cb(null, "done", ""));
 });

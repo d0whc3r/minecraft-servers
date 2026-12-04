@@ -1,7 +1,10 @@
 // Unit tests for the Source RCON client against a fake RCON server.
+import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
+import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { rconCommand } from "@/lib/rcon";
+import { rconCommand, serverRcon } from "@/lib/rcon";
 
 const PASSWORD = "test-password";
 
@@ -86,5 +89,42 @@ describe("rconCommand", () => {
     const res = await rconCommand("127.0.0.1", 1, PASSWORD, "list");
     expect(res.ok).toBe(false);
     expect(res.output).toMatch(/^RCON error:/);
+  });
+});
+
+describe("serverRcon (docker runtime)", () => {
+  let stubDir: string;
+  const originalPath = process.env.PATH;
+
+  /** A fake docker CLI: `exec mc-ok rcon-cli <cmd>` echoes, any other container fails. */
+  beforeAll(() => {
+    stubDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcpanel-rcon-stub-"));
+    const file = path.join(stubDir, "docker");
+    fs.writeFileSync(
+      file,
+      `#!/bin/sh
+if [ "$1 $2 $3" = "exec mc-ok rcon-cli" ]; then echo "ran: $4"; exit 0; fi
+echo "Error response from daemon: No such container: $2" >&2
+exit 1
+`,
+    );
+    fs.chmodSync(file, 0o755);
+    process.env.PATH = `${stubDir}:${originalPath}`;
+  });
+
+  afterAll(() => {
+    process.env.PATH = originalPath;
+    fs.rmSync(stubDir, { recursive: true, force: true });
+  });
+
+  it("runs rcon-cli in the server container without a password", async () => {
+    const res = await serverRcon("ok", null, "say hello world");
+    expect(res).toEqual({ ok: true, output: "ran: say hello world" });
+  });
+
+  it("returns ok false with the docker error when the exec fails", async () => {
+    const res = await serverRcon("missing", null, "list");
+    expect(res.ok).toBe(false);
+    expect(res.output).toContain("No such container: mc-missing");
   });
 });

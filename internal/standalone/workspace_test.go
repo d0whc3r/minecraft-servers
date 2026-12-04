@@ -54,7 +54,7 @@ func TestInitKeepsSettingsAndSecrets(t *testing.T) {
 
 func TestCreateFreezesProfileAndProtectsWorld(t *testing.T) {
 	ws := testWorkspace(t)
-	original := []byte("TYPE=PAPER\nVERSION=1.21.1\nMEMORY=2G\nRCON_PORT=26567\n")
+	original := []byte("TYPE=PAPER\nVERSION=1.21.1\nMEMORY=2G\n")
 	profile := catalog.Profile{ID: "paper", Source: "local", Revision: "first", Env: original}
 	if err := ws.Create("survival", profile); err != nil {
 		t.Fatal(err)
@@ -74,7 +74,7 @@ func TestCreateFreezesProfileAndProtectsWorld(t *testing.T) {
 	if err := os.WriteFile(world, []byte("saved world"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	profile.Env = []byte("TYPE=PAPER\nVERSION=1.21.2\nMEMORY=4G\nRCON_PORT=26568\n")
+	profile.Env = []byte("TYPE=PAPER\nVERSION=1.21.2\nMEMORY=4G\n")
 	if err := ws.Create("survival", profile); err == nil {
 		t.Fatal("expected to reject overwriting an instance")
 	}
@@ -91,7 +91,7 @@ func TestCreateFreezesProfileAndProtectsWorld(t *testing.T) {
 		t.Fatal(err)
 	}
 	if env["SERVER_DATA_DIR"] != filepath.Join(dir, "data") || env["DOCKER_MEM_LIMIT"] != "3020M" ||
-		env["RCON_HOST_PORT"] != "0" || env["MC_NETWORK_NAME"] != ws.settings.Project {
+		env["MC_NETWORK_NAME"] != ws.settings.Project {
 		t.Fatal("Compose did not use independent workspace paths, limits, and network")
 	}
 }

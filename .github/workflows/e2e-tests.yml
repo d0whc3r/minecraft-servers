@@ -44,7 +44,6 @@ jobs:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
       ENABLE_RCON: true
       RCON_PASSWORD: minecraft
-      RCON_PORT: 25575
       BROADCAST_RCON_TO_OPS: false
       TZ: UTC
       ENABLE_ROLLING_LOGS: true

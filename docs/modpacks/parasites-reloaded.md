@@ -27,7 +27,6 @@ docker logs -f mc-parasites-reloaded
 | Setting           | Value                                   |
 | ----------------- | --------------------------------------- |
 | **Route**         | `parasites-reloaded.<MC_ROUTER_DOMAIN>` |
-| **RCON Port**     | 26596                                   |
 | **Memory**        | 6GB                                     |
 | **Type**          | Modrinth (Forge)                        |
 | **Release Pin**   | `A3ktvMQw` (published as 1.3.0)         |
@@ -59,7 +58,6 @@ JAVA_VERSION=java8
 MEMORY=6G
 DIFFICULTY=hard
 LEVEL_TYPE=DEFAULT
-RCON_PORT=26596
 ```
 
 Modrinth labels this release as 1.3.0, while the uploaded filename and internal

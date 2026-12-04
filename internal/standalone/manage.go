@@ -30,7 +30,6 @@ type Instance struct {
 	Type            string
 	Version         string
 	Memory          string
-	RconPort        string
 	RconEnable      bool
 	MaxPlayers      int
 	Difficulty      string
@@ -137,7 +136,6 @@ func (w Workspace) Instance(name string) (Instance, error) {
 		Type:            values["TYPE"],
 		Version:         values["VERSION"],
 		Memory:          values["MEMORY"],
-		RconPort:        values["RCON_PORT"],
 		RconEnable:      rconEnable,
 		MaxPlayers:      maxPlayers,
 		Difficulty:      values["DIFFICULTY"],

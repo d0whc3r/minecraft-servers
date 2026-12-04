@@ -12,12 +12,13 @@ choices.
   specific to the pack. The local validator requires an explicit `VERSION=` even when Auto
   CurseForge can detect Minecraft. For a modded server, `JAVA_VERSION` must be an image tag whose
   Java major was verified for the exact pack, Minecraft version, and loader combination.
-- Select an unused `RCON_PORT` from 26565 through 26664 after checking every profile. Use existing
-  helpers when appropriate. Set `ENABLE_RCON=true`; the password comes from shared configuration.
-- Do not add `SERVER_PORT` or publish a game port for an individual server. Compose fixes the
-  container port at 25565, exposes RCON only on loopback, and mc-router routes by hostname.
-- Preserve current access and gameplay choices. Do not change `ONLINE_MODE`, whitelist behavior, or
-  flight restrictions on an existing profile without a concrete reason.
+- Do not set an RCON port or `ENABLE_RCON`. RCON listens on 25575 inside the container; the password
+  comes from shared configuration.
+- Do not add `SERVER_PORT` or publish a port for an individual server. Compose fixes the container
+  port at 25565, and mc-router routes by hostname.
+- Leave personal settings commented, such as `#ONLINE_MODE=false`, `#MAX_PLAYERS=20`, and
+  `#DIFFICULTY=normal`: each user sets them in the shared env file. Keep a setting active only when
+  the pack needs it, such as `ALLOW_FLIGHT=true`. Omit lines that repeat an image default.
 - Keep memory easy to adjust. If `INIT_MEMORY` or `MAX_MEMORY` is present, make sure it does not
   contradict or obscure `MEMORY`.
 - Set `TAGS=<comma-separated lowercase tags>` so the panel can categorize servers without a guide

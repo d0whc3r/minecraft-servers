@@ -136,7 +136,7 @@ Common optional variables:
 - `JAVA_VERSION` — Docker image tag (`java25`, `java21`, `java17`, `java8`). Pin this for modded servers.
 - `MODRINTH_MODPACK` — Modrinth project slug (required when `TYPE=MODRINTH`).
 - `CF_PAGE_URL` or `CF_SLUG` — CurseForge modpack URL or slug (required when `TYPE=AUTO_CURSEFORGE`; also add `CF_API_KEY` to `defaults.env`).
-- `ENABLE_RCON=true` — Enables RCON management (the password comes from `defaults.env`).
-- `MAX_PLAYERS`, `DIFFICULTY`, `MOTD`, `VIEW_DISTANCE`, `PVP` — Standard gameplay settings.
+- `ENABLE_RCON=false` — Turns RCON off. RCON is on by default, listens on 25575 inside the container, and takes its password from `defaults.env`.
+- `MAX_PLAYERS`, `DIFFICULTY`, `MOTD`, `VIEW_DISTANCE`, `PVP` — Standard gameplay settings. Set your usual values in `defaults.env`, and set them here only to change one server.
 
 For the complete list of supported variables, see [Environment Variables](ENVIRONMENT_VARIABLES.md). If you want to contribute a new official profile to this repository, see [Adding a Server Environment](ADDING_SERVER_ENV.md).
