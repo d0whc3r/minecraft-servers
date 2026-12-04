@@ -127,6 +127,17 @@ jobs:
             gh release edit "$RELEASE_TAG" --draft=false --latest --target "$GITHUB_SHA"
           fi
 
+  panel-image:
+    name: Publish panel image
+    needs: [release-please, publish]
+    if: always() && needs.publish.result == 'success'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-ghcr.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name || github.ref_name }}
+
   snapshot:
     name: Verify GoReleaser snapshot with Docker
     if: github.event_name == 'workflow_dispatch' && inputs.snapshot

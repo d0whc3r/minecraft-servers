@@ -9,7 +9,7 @@ export default defineConfig({
   fullyParallel: false,
   use: {
     baseURL: "http://127.0.0.1:4599",
-    ...(process.env.CI ? {} : { channel: "chrome" }),
+    channel: "chrome",
     screenshot: "only-on-failure",
   },
   webServer: {

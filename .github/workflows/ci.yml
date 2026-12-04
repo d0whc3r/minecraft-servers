@@ -21,6 +21,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.detect.outputs.go }}
+      helm: ${{ steps.detect.outputs.helm }}
+      scripts: ${{ steps.detect.outputs.scripts }}
+      web: ${{ steps.detect.outputs.web }}
+      panel: ${{ steps.detect.outputs.panel }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Select the jobs this change needs
+        id: detect
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: ./scripts/ci/detect-ci-changes.sh
+
   validate:
     name: Lint, Web, and BATS
     runs-on: ubuntu-latest
@@ -50,6 +73,8 @@ jobs:
 
   web-builds:
     name: Web builds and interaction tests
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -67,22 +92,25 @@ jobs:
           pnpm run docs:build
 
       - name: Build Pages panel
+        if: needs.changes.outputs.panel == 'true'
         env:
           PANEL_STATIC: '1'
           PANEL_BASE: /minecraft-servers/panel
         run: pnpm run web:build
 
       - name: Build SSR panel
+        if: needs.changes.outputs.panel == 'true'
         run: pnpm run web:build
 
-      - name: Install Chromium for panel tests
-        run: pnpm --filter @minecraft-servers/web exec playwright install --with-deps chromium
-
+      # Playwright uses the Google Chrome that the ubuntu runner image ships.
       - name: Test panel interactions
+        if: needs.changes.outputs.panel == 'true'
         run: pnpm --filter @minecraft-servers/web test:e2e
 
   go:
     name: Go CLI and TUI
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -121,6 +149,8 @@ jobs:
 
   shellcheck:
     name: Shell scripts and workflows
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -137,6 +167,8 @@ jobs:
 
   helm:
     name: Helm charts
+    needs: changes
+    if: needs.changes.outputs.helm == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

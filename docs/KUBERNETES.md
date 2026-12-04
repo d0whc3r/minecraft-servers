@@ -89,9 +89,9 @@ helm upgrade --install minecraft-panel charts/web-panel -n minecraft \
 ```
 
 > The image `ghcr.io/d0whc3r/minecraft-servers/panel` is published by the
-> **Publish GHCR** workflow (`.github/workflows/publish-ghcr.yml`) on
-> every push to `master` that touches the panel, charts or modpack catalog;
-> it can also be run manually from the Actions tab. GHCR creates the first
+> **Publish GHCR** workflow (`.github/workflows/publish-ghcr.yml`) with
+> each release, tagged as the release version and as `latest`; it can also be
+> run manually from the Actions tab. GHCR creates the first
 > package as **private**: flip it to public (Packages → panel → Package
 > settings) or set `imagePullSecrets` in the web-panel chart, or pulls fail
 > with 403. It carries kubectl, helm, the charts, the modpack catalog and the

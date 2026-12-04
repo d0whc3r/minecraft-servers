@@ -50,6 +50,7 @@ script).
 | `create-test-env.sh`       | Create the `.env` docker compose consumes during tests                                                                                                                                                                                  |
 | `filter-modpacks.sh`       | Select the modpacks one E2E runner will test (`TEST_MODPACKS`)                                                                                                                                                                          |
 | `run-e2e.sh`               | Wrap `bats` with guaranteed cleanup: sweeps test containers, the test router and `.tmp/e2e-data` on INT/TERM/exit and before each run; `--cleanup` only sweeps. CI (`run-bats-tests` action) and `pnpm run test:e2e` both go through it |
+| `detect-ci-changes.sh`     | Select the CI jobs a push or pull request needs (`go`, `helm`, `scripts`, `web`, `panel`); selects all jobs without a previous commit                                                                                                   |
 
 ## GitHub Actions Workflows
 
@@ -59,12 +60,13 @@ script).
 
 **Triggers:** push to `master`, pull requests to `master`, manual dispatch.
 
-**What it does:**
+**What it does:** The `changes` job runs `scripts/ci/detect-ci-changes.sh` and the other jobs run only when their files change. For example, a commit that only changes Markdown in `docs/` runs `validate` and the documentation build, but not Go, Helm, shellcheck, or the panel tests. A change to `ci.yml` or to the detection script runs every job.
 
-- `validate`: runs `pnpm run lint` (Oxfmt + Oxlint), web panel type-check and unit tests, and the fast BATS suites (`tests/bats/config-validation.bats` and `tests/bats/mcservers-installer.bats`)
+- `validate`: always runs `pnpm run lint` (Oxfmt + Oxlint), web panel type-check and unit tests, and the fast BATS suites (`tests/bats/config-validation.bats` and `tests/bats/mcservers-installer.bats`)
 - `go`: checks formatting, `go vet`, and `go test -race` for both the standalone Go CLI (`cmd/mcservers`) and the Go TUI (`apps/tui`)
 - `shellcheck`: validates all shell scripts with `shellcheck` and all GitHub Actions workflows with `actionlint`
 - `helm`: lints and renders Helm charts and checks Chart.yaml version bumps on pull requests
+- `web-builds`: builds the presentation site and the documentation; when the panel changes, it also builds the panel and runs its Playwright tests on the Google Chrome of the runner image
 
 ### 2. Release (`release.yml`)
 
@@ -74,7 +76,7 @@ script).
 
 ### 3. Publish GHCR (`publish-ghcr.yml`)
 
-**Purpose:** Publishes the web panel Docker image (`ghcr.io/d0whc3r/minecraft-servers/panel`) and changed Helm charts (`oci://ghcr.io/d0whc3r/minecraft-servers/charts/*`) to GHCR on `master` pushes.
+**Purpose:** Publishes changed Helm charts (`oci://ghcr.io/d0whc3r/minecraft-servers/charts/*`) to GHCR on `master` pushes that touch `charts/`. `release.yml` calls it through `workflow_call` after each release to publish the web panel Docker image (`ghcr.io/d0whc3r/minecraft-servers/panel`) as the release tag and as `latest` (not for pre-releases). A manual dispatch publishes the image and every chart.
 
 ### 4. Deploy GitHub Pages (`pages.yml`)
 

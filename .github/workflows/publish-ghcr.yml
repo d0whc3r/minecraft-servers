@@ -1,24 +1,22 @@
 name: Publish GHCR
 
-# Publishes the panel Docker image and Helm charts to GHCR when their source
-# files change on master (or all of them on workflow_dispatch).
+# Publishes the Helm charts to GHCR when they change on master. The panel
+# Docker image is published only by release.yml (workflow_call) with the
+# release tag, or by a manual workflow_dispatch that publishes everything.
 on:
   push:
     branches: [master]
     paths:
-      - 'apps/web/**'
-      - 'packages/ui/**'
-      - 'packages/profiles/**'
       - 'charts/**'
-      - 'config/modpacks/**'
-      - 'docs/modpacks/**'
-      - 'scripts/k8s-jobs/**'
       - 'scripts/ci/detect-changed-charts.sh'
       - 'scripts/ci/publish-charts.sh'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
       - '.github/workflows/publish-ghcr.yml'
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag to publish the panel image as'
+        type: string
+        required: true
   workflow_dispatch:
 
 # Never cut a publish in half when another commit lands.
@@ -36,36 +34,17 @@ permissions:
 
 jobs:
   detect:
-    name: Detect changed packages
+    name: Detect changed charts
+    if: inputs.tag == ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      panel: ${{ steps.panel.outputs.changed }}
       charts: ${{ steps.charts.outputs.charts }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - name: Detect panel image changes
-        id: panel
-        env:
-          BEFORE: ${{ github.event.before }}
-          SHA: ${{ github.sha }}
-        run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]] || [[ -z "$BEFORE" ]] || [[ "$BEFORE" == "0000000000000000000000000000000000000000" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          changed_files=$(git diff --name-only "$BEFORE" "$SHA" -- \
-            apps/web packages/ui packages/profiles charts config/modpacks docs/modpacks scripts/k8s-jobs \
-            package.json pnpm-lock.yaml pnpm-workspace.yaml .github/workflows/publish-ghcr.yml)
-          if [[ -n "$changed_files" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Detect charts to publish
         id: charts
@@ -77,8 +56,7 @@ jobs:
 
   publish-panel:
     name: Build and push panel image
-    needs: detect
-    if: needs.detect.outputs.panel == 'true'
+    if: inputs.tag != '' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -101,7 +79,8 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
+            type=raw,value=latest,enable=${{ (inputs.tag != '' && !contains(inputs.tag, '-')) || (inputs.tag == '' && github.ref == 'refs/heads/master') }}
             type=sha,prefix=sha-
 
       - name: Build and push image
@@ -114,10 +93,12 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=min
 
       - name: Print published image
-        run: echo "Published ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: printf 'Published:\n%s\n' "$TAGS"
 
   publish-charts:
     name: Publish charts to GHCR (OCI)
