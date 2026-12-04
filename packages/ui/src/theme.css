@@ -1,0 +1,59 @@
+@import "@fontsource-variable/martian-mono/standard.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  color-scheme: dark;
+  --mc-brand-mark: url("./brand.svg");
+  --mc-canvas: oklch(12.5% 0.012 150);
+  --mc-surface: oklch(16% 0.016 150);
+  --mc-raised: oklch(20.5% 0.022 150);
+  --mc-raised-hover: oklch(25% 0.034 148);
+  --mc-border: oklch(27% 0.028 148);
+  --mc-border-strong: oklch(38% 0.045 146);
+  --mc-control-border: oklch(50% 0.045 146);
+  --mc-control-radius: 0.5rem;
+  --mc-text: oklch(94% 0.03 140);
+  --mc-text-soft: oklch(82% 0.05 142);
+  --mc-text-muted: oklch(64% 0.06 145);
+  --mc-accent: oklch(87% 0.2 142);
+  --mc-accent-ink: oklch(14% 0.02 150);
+  --mc-accent-wash: oklch(23% 0.06 145);
+  --mc-focus: var(--mc-accent);
+  --mc-success: #5ee09a;
+  --mc-success-ink: var(--mc-canvas);
+  --mc-warning: #f0b45c;
+  --mc-danger: #f27464;
+  --mc-danger-ink: var(--mc-canvas);
+  --mc-backdrop: color-mix(in oklab, var(--mc-canvas) 72%, transparent);
+
+  --mc-font-display: "Martian Mono Variable", ui-monospace, monospace;
+  --mc-font-body:
+    "Inter Variable", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mc-font-code:
+    "JetBrains Mono Variable", ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas,
+    monospace;
+  --mc-heading-tracking: -0.02em;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --mc-canvas: oklch(99% 0.008 145);
+  --mc-surface: oklch(97% 0.015 145);
+  --mc-raised: oklch(94% 0.023 145);
+  --mc-raised-hover: oklch(90% 0.032 145);
+  --mc-border: oklch(83% 0.035 148);
+  --mc-border-strong: oklch(66% 0.045 148);
+  --mc-control-border: oklch(52% 0.045 148);
+  --mc-text: oklch(23% 0.034 150);
+  --mc-text-soft: oklch(32% 0.04 150);
+  --mc-text-muted: oklch(45% 0.047 150);
+  --mc-accent: oklch(39% 0.11 147);
+  --mc-accent-ink: oklch(99% 0.008 145);
+  --mc-accent-wash: oklch(93% 0.07 144);
+  --mc-success: #167347;
+  --mc-warning: #874a0b;
+  --mc-danger: #a3362d;
+  --mc-danger-ink: var(--mc-canvas);
+  --mc-backdrop: color-mix(in oklab, var(--mc-text) 54%, transparent);
+}

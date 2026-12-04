@@ -1,0 +1,39 @@
+---
+import { CopyButton } from "./copy-button";
+
+type Props = {
+  label: string;
+  title?: string;
+} & ({ text: string; sourceId?: never } | { text?: never; sourceId: string });
+
+const { text, sourceId, label, title } = Astro.props;
+---
+
+<CopyButton
+  size={sourceId ? "md" : "icon"}
+  data-copy={text}
+  data-copy-source={sourceId}
+  aria-label={label}
+  title={title}
+>
+  {sourceId && <span>{label}</span>}
+</CopyButton>
+
+<script>
+  import { copyWithFeedback } from "./clipboard";
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>(
+      "button[data-copy], button[data-copy-source]",
+    );
+    if (!button) return;
+
+    void copyWithFeedback(button, () => {
+      const { copy, copySource } = button.dataset;
+      const text = copySource ? document.getElementById(copySource)?.textContent : copy;
+      if (text == null) throw new Error("Missing clipboard source");
+      return text;
+    });
+  });
+</script>

@@ -1,5 +1,6 @@
 packages:
   - apps/*
+  - packages/*
 
 # Approved build scripts for workspace dependencies (pnpm >= 10 blocks them
 # by default). Kept here so both apps share one allowlist.
