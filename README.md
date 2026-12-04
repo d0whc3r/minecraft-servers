@@ -69,9 +69,12 @@ mcservers stop <name>                  # stop a server
 mcservers restart <name>               # restart a server
 mcservers status <name>                # show Compose state
 mcservers logs <name>                  # follow server logs
+mcservers tui                          # open the built-in interactive terminal UI
+mcservers serve                        # start the management API for the hosted web panel
+mcservers panel start                  # deploy the self-hosted web panel container in Docker
 ```
 
-For advanced repository-based setups — including Bash scripts, the [web panel](apps/web/README.md), and the [terminal UI](docs/TUI.md) — see [docs/QUICKSTART.md](docs/QUICKSTART.md). For Helm-based deployments, see [docs/KUBERNETES.md](docs/KUBERNETES.md).
+Connect the hosted [web panel](https://d0whc3r.github.io/minecraft-servers/panel/) to `mcservers serve` (`http://127.0.0.1:8080`, SSH tunnel, or HTTPS), or deploy the self-hosted panel container (`ghcr.io/d0whc3r/minecraft-servers/panel:latest`) with `mcservers panel start` ([docs/STANDALONE.md](docs/STANDALONE.md#terminal-ui-and-web-panel)). For advanced repository-based setups — including Bash scripts and the standalone `mc-tui` binary — see [docs/QUICKSTART.md](docs/QUICKSTART.md). For Helm-based deployments, see [docs/KUBERNETES.md](docs/KUBERNETES.md).
 
 ## Requirements
 

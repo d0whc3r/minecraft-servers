@@ -71,6 +71,7 @@ const platformCounts = {
           <a href="#interfaces">interfaces</a>
           <a href="#catalog">catalog</a>
           <a href="#install">install</a>
+          <a href="panel/">panel</a>
           <a href={repoUrl} target="_blank" rel="noopener noreferrer">
             github
           </a>
@@ -226,12 +227,12 @@ const platformCounts = {
               hidden
             >
               <div class="cmd-row">
-                <pre><code><span class="prompt">$ </span>pnpm run <span class="arg">panel:start</span></code></pre>
+                <pre><code><span class="prompt">$ </span>mcservers <span class="arg">serve</span></code></pre>
                 <button
                   type="button"
                   class="copy-btn"
-                  data-copy="pnpm run panel:start"
-                  aria-label="Copy panel start command"
+                  data-copy="mcservers serve"
+                  aria-label="Copy mcservers serve command"
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -248,11 +249,12 @@ const platformCounts = {
               </div>
               <pre
                 class="diagram"
-                aria-label="Web panel routes"
-              ><code>http://localhost:<span class="hi">3777</span>
+                aria-label="Web panel modes"
+              ><code>Hosted panel: <span class="hi">/panel/</span> -&gt; http://127.0.0.1:8080 (or HTTPS / SSH tunnel)
+Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image on :3777)
    |
-   +--- /       public server status, player count, copyable routes
-   +--- /admin  start/stop, live SSE logs, RCON console, backups, host/k8s stats</code></pre>
+   +--- /       live status, player count, copyable routes
+   +--- /admin  start/stop, SSE logs, RCON console, backups, host/k8s stats</code></pre>
             </div>
 
             <div
@@ -263,12 +265,12 @@ const platformCounts = {
               hidden
             >
               <div class="cmd-row">
-                <pre><code><span class="prompt">$ </span>pnpm <span class="arg">tui</span></code></pre>
+                <pre><code><span class="prompt">$ </span>mcservers <span class="arg">tui</span></code></pre>
                 <button
                   type="button"
                   class="copy-btn"
-                  data-copy="pnpm tui"
-                  aria-label="Copy tui command"
+                  data-copy="mcservers tui"
+                  aria-label="Copy mcservers tui command"
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -286,7 +288,7 @@ const platformCounts = {
               <pre
                 class="diagram"
                 aria-label="Terminal UI keybindings"
-              ><code>mc-tui (Go + Bubble Tea)
+              ><code>mcservers tui (Go + Bubble Tea)
    |
    +--- [s] start/stop   [r] restart   [b] backup   [l] live logs   [c] rcon</code></pre>
             </div>
@@ -441,9 +443,10 @@ const platformCounts = {
                 <div class="surface-copy">
                   <h3>Astro + React control room</h3>
                   <p>
-                    Public dashboard for players to check online status and copy hostnames, paired
-                    with an authenticated admin area for lifecycle, live logs, RCON, backups, and
-                    host or cluster telemetry.
+                    Use the <a href="panel/">hosted web panel</a> directly with
+                    <code>mcservers serve</code> (local loopback, SSH tunnel, or HTTPS), or
+                    self-host the full SSR container in Docker with
+                    <code>mcservers panel start</code>.
                   </p>
                   <ul class="synopsis">
                     <li>

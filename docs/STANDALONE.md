@@ -8,6 +8,7 @@
   - [Install with curl](#install-with-curl)
   - [Download the executable](#download-the-executable)
 - [Start a server](#start-a-server)
+- [Terminal UI and Web Panel](#terminal-ui-and-web-panel)
 - [Use custom profiles and mods](#use-custom-profiles-and-mods)
 - [Manage servers and updates](#manage-servers-and-updates)
 - [Build and release](#build-and-release)
@@ -72,6 +73,42 @@ mcservers logs vanilla
 ```
 
 Wait for `Done` in the logs and connect using the address printed by `start`. By default, the first server is reachable from the Docker host at `127.0.0.1:25565`. Press Ctrl+C to exit the log viewer. `mcservers status vanilla` shows the Compose state.
+
+## Terminal UI and Web Panel
+
+The `mcservers` executable includes both an interactive terminal dashboard and a management HTTP API for the web panel.
+
+### Interactive TUI
+
+Launch the built-in Bubble Tea dashboard for your workspace with `mcservers tui` (or `mcservers tui --dump table|json` for non-interactive snapshots):
+
+```sh
+mcservers tui
+```
+
+### Hosted Web Panel with `mcservers serve`
+
+Start the management API on your host:
+
+```sh
+mcservers serve
+```
+
+By default it listens on `127.0.0.1:8080`, prints a generated Bearer token (or uses `--token` / `MCSERVERS_API_TOKEN`), and allows CORS + Private Network Access from `https://d0whc3r.github.io` (override with `--cors-origin`). Open the hosted panel at [d0whc3r.github.io/minecraft-servers/panel/](https://d0whc3r.github.io/minecraft-servers/panel/), enter `http://127.0.0.1:8080` and the token, and manage your workspace directly from the browser.
+
+For a remote server, either forward the port over SSH (`ssh -L 8080:127.0.0.1:8080 user@host`) and connect to `http://127.0.0.1:8080`, or expose `mcservers serve` behind HTTPS (Tailscale Serve, Cloudflare Tunnel, or Caddy/Nginx) so browsers allow connections from the HTTPS GitHub Pages origin.
+
+### Self-Hosted Web Panel with Docker
+
+If you prefer to host the web panel directly on your server or LAN without GitHub Pages, deploy the official GHCR Docker image (`ghcr.io/d0whc3r/minecraft-servers/panel:latest`) straight from `mcservers`:
+
+```sh
+mcservers panel start
+mcservers panel logs    # shows the auto-generated admin password on first boot
+mcservers panel stop
+```
+
+Pass `--port 3777`, `--bind 0.0.0.0`, `--user`, or `--password` (or `MCPANEL_PASSWORD`) to customize the container. If you are working from a repository checkout, you can also run `docker compose -f apps/web/docker-compose.yml up -d`. See [apps/web/README.md](../apps/web/README.md) for reverse-proxy and security guidance.
 
 ## Use custom profiles and mods
 
