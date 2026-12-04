@@ -23,13 +23,14 @@ import (
 	"github.com/d0whc3r/minecraft-servers/internal/panelapi"
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
 	"github.com/d0whc3r/minecraft-servers/internal/tuiadapter"
+	"github.com/d0whc3r/minecraft-servers/internal/upgrade"
 )
 
 var version = "dev"
 
-const usage = `Usage: mcservers [--dir PATH] <command>
+const usage = `Usage: mcservers [--dir PATH] [--runtime auto|docker|podman] <command>
 
-  doctor                 Check that Docker and Docker Compose are available
+  doctor                 Check that Docker or Podman with Compose is available
   init --accept-eula      Initialize the workspace after accepting the Minecraft EULA
   catalog list           List official and local profiles
   catalog sync           Download and verify the latest official catalog
@@ -42,6 +43,7 @@ const usage = `Usage: mcservers [--dir PATH] <command>
   tui [--dump table|json] Launch the interactive terminal UI for this workspace
   serve [flags]          Start the management HTTP API for the web panel
   panel <action> [flags] Deploy/manage the self-hosted web panel in Docker (start|stop|restart|status|logs)
+  upgrade [--force]      Download and verify the latest mcservers binary from GitHub Releases
   version                Print the CLI version
 
 The default workspace is ~/minecraft-servers.
@@ -60,11 +62,15 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) error {
 	flags := flag.NewFlagSet("mcservers", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	dir := flags.String("dir", "", "workspace directory (default ~/minecraft-servers)")
+	rtFlag := flags.String("runtime", "auto", "container runtime: auto, docker, or podman (default: MCSERVERS_RUNTIME or auto)")
 	flags.Usage = func() { fmt.Fprintln(flags.Output(), usage) }
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
+		return err
+	}
+	if err := standalone.SetRuntime(*rtFlag); err != nil {
 		return err
 	}
 	args = flags.Args()
@@ -74,6 +80,9 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) error {
 	}
 
 	command, operands := args[0], args[1:]
+	if command == "upgrade" {
+		return runUpgrade(ctx, operands, out, stderr)
+	}
 	if command == "version" || command == "doctor" {
 		if len(operands) != 0 {
 			return fmt.Errorf("usage: mcservers %s", command)
@@ -85,7 +94,8 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) error {
 		if err := standalone.Doctor(ctx); err != nil {
 			return err
 		}
-		fmt.Fprintln(out, "Docker and Docker Compose are ready.")
+		rt, _, _ := standalone.ResolveRuntime()
+		fmt.Fprintf(out, "Container runtime (%s) and Compose are ready.\n", rt)
 		return nil
 	}
 
@@ -413,4 +423,34 @@ func runPanel(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	default:
 		return errors.New("usage: mcservers panel <start|stop|restart|status|logs> [flags]")
 	}
+}
+
+func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error {
+	flags := flag.NewFlagSet("upgrade", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	force := flags.Bool("force", false, "re-download and replace even if already on the target version")
+	target := flags.String("version", "", "install a specific release tag (default: latest)")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if flags.NArg() != 0 {
+		return errors.New("usage: mcservers upgrade [--force] [--version TAG]")
+	}
+	res, err := upgrade.Run(ctx, upgrade.Options{
+		CurrentVersion: version,
+		TargetVersion:  *target,
+		Force:          *force,
+	})
+	if err != nil {
+		return err
+	}
+	if !res.Updated {
+		fmt.Fprintf(out, "mcservers is already up to date (%s).\n", res.Tag)
+		return nil
+	}
+	fmt.Fprintf(out, "Upgraded mcservers to %s (%s).\n", res.Tag, res.Path)
+	return nil
 }
