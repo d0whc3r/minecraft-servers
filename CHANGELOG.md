@@ -5,6 +5,16 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.4.0...v1.5.0) (2026-12-04)
+
+
+### Features
+
+* **mcservers:** add dynamic shell autocomplete for bash, zsh, fish, and powershell ([1aa8aff](https://github.com/d0whc3r/minecraft-servers/commit/1aa8aff0ab7acfe8afda0e6e52a52b7c2957b715))
+* **mcservers:** auto-install and verify shell autocomplete and add uninstall support ([beeada2](https://github.com/d0whc3r/minecraft-servers/commit/beeada2ab39f271f73fce1bd1622bd336f64d400))
+* **panel:** add official server catalog toggle in admin and enrich overview metadata ([61dd7b6](https://github.com/d0whc3r/minecraft-servers/commit/61dd7b6b960bd92d7637cec9f084da8484e59fdb))
+* **site:** highlight unified mcservers CLI, Windows install support, and shared primary nav ([22f02b6](https://github.com/d0whc3r/minecraft-servers/commit/22f02b6d6a80f08685fc982f940e6e8803370ca1))
+
 ## [1.4.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.3.0...v1.4.0) (2026-12-04)
 
 
