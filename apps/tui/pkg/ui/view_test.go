@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -292,5 +293,33 @@ func TestFilterBarAlwaysVisible(t *testing.T) {
 	}
 	if strings.Contains(footer, "backup") {
 		t.Error("table hints must yield while the filter prompt is open")
+	}
+}
+
+func TestLongActionErrorStaysReadable(t *testing.T) {
+	m := resized(sampleModel(), 70, 30)
+	page := "https://www.curseforge.com/minecraft/modpacks/superheroes-rpg/files/9878068"
+	m.lastLabel = "start superheroes-rpg"
+	m.lastErr = errors.New("unmet server requirement: missing the client modpack zip for CF_MODPACK_ZIP\n" +
+		"  put it at: /home/player/minecraft-servers/servers/superheroes-rpg/data/SuperHeroes-RPG-1.21.1-10.8.0.zip\n" +
+		"  download it in a browser from: " + page)
+	m.setToast("✗ start superheroes-rpg · "+errShort(m.lastErr), true)
+
+	status := plain(m.statusView())
+	if w := ansi.StringWidth(status); w > 70 || !strings.Contains(status, "o: full error") {
+		t.Fatalf("status line must fit 70 cells and point to the full error, got %d cells: %q", w, status)
+	}
+
+	out := plain(m.outputView())
+	for _, line := range strings.Split(out, "\n") {
+		if ansi.StringWidth(line) > 70 {
+			t.Fatalf("output modal line wider than the terminal: %q", line)
+		}
+	}
+	joined := strings.NewReplacer("\n", "", "│", "", " ", "").Replace(out)
+	for _, want := range []string{"SuperHeroes-RPG-1.21.1-10.8.0.zip", page} {
+		if !strings.Contains(joined, strings.ReplaceAll(want, " ", "")) {
+			t.Fatalf("output modal lost %q:\n%s", want, out)
+		}
 	}
 }

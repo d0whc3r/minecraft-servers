@@ -555,15 +555,19 @@ func (m Model) statusView() string {
 			formatDuration(time.Since(ba.started)))
 	}
 
-	if m.toast != "" {
-		if m.toastErr {
-			left = append(left, styleToastErr.Render(m.toast))
-		} else {
-			left = append(left, styleToastOk.Render(m.toast))
-		}
-	}
-
 	right := fmt.Sprintf("%d servers", len(m.servers))
+
+	if m.toast != "" {
+		style, more := styleToastOk, ""
+		if m.toastErr {
+			style = styleToastErr
+			if m.lastErr != nil {
+				more = "  o: full error"
+			}
+		}
+		used := lipgloss.Width(strings.Join(left, "  ")) + lipgloss.Width(right) + lipgloss.Width(more) + 3
+		left = append(left, style.Render(truncate(m.toast, max(10, m.width-used)))+styleHeaderDim.Render(more))
+	}
 
 	line := strings.Join(left, "  ")
 	gap := m.width - lipgloss.Width(line) - lipgloss.Width(right)

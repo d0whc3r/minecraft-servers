@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/domain"
 )
@@ -353,7 +354,10 @@ func (m Model) toolsView() string {
 // Output popup -----------------------------------------------------------------
 
 func (m Model) outputView() string {
-	lines := strings.Split(m.lastOut, "\n")
+	// Wrap instead of clipping, so long paths and URLs stay readable; "/"
+	// lets them break between segments.
+	innerW := max(20, m.width-4-styleModalBox.GetHorizontalFrameSize())
+	lines := strings.Split(ansi.Wrap(m.lastOut, innerW, "/"), "\n")
 	maxLines := m.height - 10
 	if maxLines < 4 {
 		maxLines = 4
@@ -368,7 +372,7 @@ func (m Model) outputView() string {
 	errBlock := ""
 	if m.lastErr != nil {
 		status = styleToastErr.Render("✗")
-		errLines := strings.Split(strings.TrimSpace(m.lastErr.Error()), "\n")
+		errLines := strings.Split(ansi.Wrap(strings.TrimSpace(m.lastErr.Error()), innerW, "/"), "\n")
 		for i, line := range errLines {
 			errLines[i] = styleToastErr.Render(line)
 		}

@@ -453,11 +453,13 @@ func checkLocalPack(dir, key string, values map[string]string) error {
 	path := filepath.Join(dir, mount, filepath.FromSlash(pack))
 	info, err := os.Stat(path)
 	if err != nil {
+		// One short first line for status bars, then one detail per line.
 		hint := ""
 		if page := packDownloadPage(values); page != "" {
-			hint = fmt.Sprintf(" (download it in a browser from %s)", page)
+			hint = "\n  download it in a browser from: " + page
 		}
-		return fmt.Errorf("%w: add the %s for %s at %s%s: %w", ErrRequirement, kind, key, path, hint, err)
+		return fmt.Errorf("%w: missing the %s for %s\n  put it at: %s%s\n  cause: %w",
+			ErrRequirement, kind, key, path, hint, err)
 	}
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("%w: the %s for %s must be a regular file: %s", ErrRequirement, kind, key, path)
