@@ -86,6 +86,7 @@ value from the shared repository configuration.
 - **World generation:** the pack uses standard overworld, Nether, and End generation. No preset or
   bundled world is declared.
 - **Manual steps:** the client zip download described above is required before the first start.
+- **Excluded mods:** the server drops Easy Anvils, Easy Magic, and Visual Workbench with `CF_EXCLUDE_MODS`. While NeoForge constructs them, Puzzles Lib builds a resource manager. Thematic hooks that resource manager and crashes the boot when its own mod is not constructed yet. On the test host, 3 of 3 boots crashed with the mods and 4 of 4 boots reached `Done` without them. Thematic 1.7.2 and Puzzles Lib 21.1.66 were the latest releases on `2026-12-04` and have no fix. The server loses the anvil, enchanting table, and crafting table changes of those mods.
 
 ## First-Boot Verification
 
@@ -96,8 +97,8 @@ Verified on `2026-12-02`:
 - NeoForge `21.1.268` started, and the server reached `Done (14.482s)!` on Minecraft 1.21.1.
 - RCON answered on port 26599 with `0 of a max of 20 players online`.
 - The first attempt stopped with an Easy Anvils initializer error: `thematic` could not find its
-  loader content helper. The container restarted, and the second attempt finished. Watch later
-  first boots for the same mod loading race.
+  loader content helper. The profile now excludes the mods that trigger it (see Configuration
+  Decisions).
 - Mod update checks log `SSLHandshakeException` warnings. A local network filter intercepts some
   vendor endpoints. The failures stay inside the update checks, and the server started normally.
 
@@ -124,5 +125,6 @@ mcservers tui  # select superheroes-rpg and press b to back up (or use the web p
   wrong name.
 - `Access to https://api.curseforge.com is forbidden`: `CF_API_KEY` is missing, expired, or
   invalid. Generate a key at <https://console.curseforge.com/>.
+- `No bond.thematic.api.platform.ContentHelper implementation` or `WorldHelper implementation`, followed by `Easy Anvils (easyanvils) has failed to load correctly`: the profile must keep `CF_EXCLUDE_MODS=easy-anvils,easy-magic,visual-workbench`. On an install made without it, set `CF_FORCE_SYNCHRONIZE=true` for one restart so the image removes the three mods.
 - A client-only mod crashes the server: add its project slug to `CF_EXCLUDE_MODS`, then set
   `CF_FORCE_SYNCHRONIZE=true` for one restart.
