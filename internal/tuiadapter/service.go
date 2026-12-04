@@ -307,7 +307,82 @@ func (s *Service) SyncCatalog() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("Official catalog updated to %s.", rev), nil
+	msg := fmt.Sprintf("Official catalog updated to %s.", rev)
+	if updates, err := s.CheckOfficialUpdates(); err == nil && len(updates) > 0 {
+		names := make([]string, 0, len(updates))
+		for _, u := range updates {
+			names = append(names, u.ServerName)
+		}
+		msg += fmt.Sprintf(" %d server(s) have official updates: %s (press u to review).", len(updates), strings.Join(names, ", "))
+	}
+	return msg, nil
+}
+
+// CheckOfficialUpdates compares installed official servers against the latest official catalog.
+func (s *Service) CheckOfficialUpdates() ([]ui.OfficialUpdate, error) {
+	ver := s.version
+	if ver == "" {
+		ver = "dev"
+	}
+	cat, err := catalog.Open(s.WorkspaceDir(), ver)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := s.workspace().CheckOfficialUpdates(cat)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ui.OfficialUpdate, 0, len(raw))
+	for _, u := range raw {
+		changes := make([]ui.ProfileEnvChange, 0, len(u.Changes))
+		for _, ch := range u.Changes {
+			changes = append(changes, ui.ProfileEnvChange{
+				Key:         ch.Key,
+				Kind:        ch.Kind,
+				CurrentVal:  ch.CurrentVal,
+				OfficialVal: ch.OfficialVal,
+			})
+		}
+		out = append(out, ui.OfficialUpdate{
+			ServerName:      u.ServerName,
+			ProfileID:       u.ProfileID,
+			CurrentRevision: u.CurrentRevision,
+			LatestRevision:  u.LatestRevision,
+			Changes:         changes,
+		})
+	}
+	return out, nil
+}
+
+// ApplyOfficialUpdate backs up profile.env (and world data when non-empty) and updates the server to the latest official profile.
+func (s *Service) ApplyOfficialUpdate(serverName string) (string, error) {
+	ws := s.workspace()
+	inst, err := ws.Instance(serverName)
+	if err != nil {
+		return "", err
+	}
+	if inst.ProfileSource != "official" || inst.ProfileID == "" {
+		return "", fmt.Errorf("server %s is not based on an official profile", serverName)
+	}
+	ver := s.version
+	if ver == "" {
+		ver = "dev"
+	}
+	cat, err := catalog.Open(s.WorkspaceDir(), ver)
+	if err != nil {
+		return "", err
+	}
+	official, err := cat.Resolve("official:" + inst.ProfileID)
+	if err != nil {
+		return "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	var buf bytes.Buffer
+	if _, err := ws.ApplyOfficialUpdate(ctx, serverName, official, &buf); err != nil {
+		return strings.TrimSpace(buf.String()), err
+	}
+	return strings.TrimSpace(buf.String()), nil
 }
 
 // Doctor verifies container runtime and Compose availability.
@@ -328,37 +403,151 @@ func (s *Service) ServeStatus() (ui.ServeInfo, error) {
 		return ui.ServeInfo{}, err
 	}
 	return ui.ServeInfo{
-		Running: true,
-		PID:     state.PID,
-		URL:     state.URL,
-		Token:   state.Token,
-		LogFile: state.LogFile,
+		Running:        true,
+		PID:            state.PID,
+		URL:            state.URL,
+		TunnelProvider: state.TunnelProvider,
+		TunnelURL:      state.TunnelURL,
+		Token:          state.Token,
+		LogFile:        state.LogFile,
 	}, nil
 }
 
-// StartServe launches `mcservers serve` as a detached background process.
-func (s *Service) StartServe() (ui.ServeInfo, error) {
+// StartServe launches `mcservers serve` as a detached background process with optional tunnel support.
+func (s *Service) StartServe(opts ui.ServeOptions) (ui.ServeInfo, error) {
 	token, err := panelapi.GenerateToken()
 	if err != nil {
 		return ui.ServeInfo{}, err
 	}
-	const listenAddr = "127.0.0.1:8080"
+	listenAddr := strings.TrimSpace(opts.Listen)
+	if listenAddr == "" {
+		listenAddr = "127.0.0.1:8080"
+	}
 	serveArgs := []string{
 		"--listen", listenAddr,
 		"--token", token,
 		"--cors-origin", panelapi.DefaultCORSOrigin,
 	}
-	state, err := s.workspace().StartServeDaemon("", serveArgs, listenAddr, token)
+
+	tunnelMode := strings.ToLower(strings.TrimSpace(opts.Tunnel))
+	providerLabel := ""
+	switch tunnelMode {
+	case "", "none":
+		// Local / LAN only.
+	case "cloudflare":
+		serveArgs = append(serveArgs, "--tunnel", "cloudflare")
+		providerLabel = "cloudflare"
+	case "cloudflare-named":
+		tunnelTok := strings.TrimSpace(opts.TunnelToken)
+		if tunnelTok == "" {
+			tunnelTok = strings.TrimSpace(os.Getenv("CLOUDFLARE_TUNNEL_TOKEN"))
+		}
+		if tunnelTok == "" {
+			return ui.ServeInfo{}, errors.New("Cloudflare Named Tunnel requires a tunnel token")
+		}
+		serveArgs = append(serveArgs, "--tunnel", "cloudflare", "--tunnel-token", tunnelTok)
+		providerLabel = "cloudflare-named"
+	case "tailscale":
+		serveArgs = append(serveArgs, "--tunnel", "tailscale")
+		providerLabel = "tailscale"
+	default:
+		return ui.ServeInfo{}, fmt.Errorf("unsupported tunnel mode %q", opts.Tunnel)
+	}
+
+	state, err := s.workspace().StartServeDaemonWithTunnel("", serveArgs, listenAddr, token, providerLabel)
 	if err != nil {
 		return ui.ServeInfo{}, err
 	}
 	return ui.ServeInfo{
-		Running: true,
-		PID:     state.PID,
-		URL:     state.URL,
-		Token:   state.Token,
-		LogFile: state.LogFile,
+		Running:        true,
+		PID:            state.PID,
+		URL:            state.URL,
+		TunnelProvider: state.TunnelProvider,
+		TunnelURL:      state.TunnelURL,
+		Token:          state.Token,
+		LogFile:        state.LogFile,
 	}, nil
+}
+
+// GetServerConfig loads editable profile settings for an existing official or custom server.
+func (s *Service) GetServerConfig(name string) (ui.ServerConfig, error) {
+	edit, err := s.workspace().ReadServerConfig(name)
+	if err != nil {
+		return ui.ServerConfig{}, err
+	}
+	return ui.ServerConfig{
+		Name:       edit.Name,
+		Source:     edit.Source,
+		Type:       edit.Type,
+		Version:    edit.Version,
+		Memory:     edit.Memory,
+		MaxPlayers: edit.MaxPlayers,
+		Difficulty: edit.Difficulty,
+		MOTD:       edit.MOTD,
+		OnlineMode: edit.OnlineMode,
+		ExtraEnv:   edit.ExtraEnv,
+	}, nil
+}
+
+// UpdateServerConfig saves edited profile settings for an existing official or custom server.
+func (s *Service) UpdateServerConfig(cfg ui.ServerConfig) (string, error) {
+	if err := s.workspace().UpdateServerConfig(cfg.Name, standalone.ServerConfigEdit{
+		Name:       cfg.Name,
+		Version:    cfg.Version,
+		Memory:     cfg.Memory,
+		MaxPlayers: cfg.MaxPlayers,
+		Difficulty: cfg.Difficulty,
+		MOTD:       cfg.MOTD,
+		OnlineMode: cfg.OnlineMode,
+		ExtraEnv:   cfg.ExtraEnv,
+	}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Updated %s/profile.env. Restart the server if running to apply changes.", cfg.Name), nil
+}
+
+// NetworkInfo returns the workspace mc-router settings and detected LAN IPv4 addresses.
+func (s *Service) NetworkInfo() (ui.NetworkInfo, error) {
+	netCfg := s.workspace().Network()
+	lanIPs, _ := standalone.DetectLANIPs()
+	return ui.NetworkInfo{
+		BindAddress: netCfg.BindAddress,
+		Port:        netCfg.Port,
+		RouteDomain: netCfg.RouteDomain,
+		LANIPs:      lanIPs,
+	}, nil
+}
+
+// UpdateNetwork persists updated bind address, port, and route domain in workspace.json.
+func (s *Service) UpdateNetwork(bindAddr string, port int, routeDomain string) (string, error) {
+	ws := s.workspace()
+	if err := ws.UpdateNetwork(standalone.NetworkConfig{
+		BindAddress: bindAddr,
+		Port:        port,
+		RouteDomain: routeDomain,
+	}); err != nil {
+		return "", err
+	}
+	s.mu.Lock()
+	s.Workspace = ws
+	s.mu.Unlock()
+	return fmt.Sprintf("Network updated: bind=%s port=%d domain=%s (restart running servers/router to apply).", ws.BindAddress(), ws.Port(), ws.RouteDomain()), nil
+}
+
+// SyncCloudflareDNS upserts DNS-only (grey-cloud) A records and optional SRV record in Cloudflare.
+func (s *Service) SyncCloudflareDNS(apiToken, routeDomain, ip string, port int) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	res, err := standalone.SyncCloudflareDNS(ctx, standalone.CloudflareDNSRequest{
+		APIToken:    apiToken,
+		RouteDomain: routeDomain,
+		IP:          ip,
+		Port:        port,
+	})
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Cloudflare DNS synced (zone %s, IP %s):\n%s", res.ZoneName, res.IP, strings.Join(res.Records, "\n")), nil
 }
 
 // StopServe stops the background management API if running.

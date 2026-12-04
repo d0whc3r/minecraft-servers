@@ -29,9 +29,20 @@ type fakeWorkspaceService struct {
 	doctorOut string
 	doctorErr error
 
-	serve      ServeInfo
-	startServe ServeInfo
-	serveErr   error
+	serve         ServeInfo
+	startServe    ServeInfo
+	lastServeOpts ServeOptions
+	serveErr      error
+
+	network        NetworkInfo
+	updatedNetwork string
+	cfSynced       string
+
+	serverCfg     ServerConfig
+	updatedServer ServerConfig
+
+	officialUpdates []OfficialUpdate
+	appliedUpdate   string
 
 	panel    PanelInfo
 	panelErr error
@@ -52,11 +63,30 @@ func newFakeWorkspaceService(initialized bool) *fakeWorkspaceService {
 		},
 		doctorOut: "Container runtime (docker) and Compose are ready.",
 		startServe: ServeInfo{
-			Running: true,
-			PID:     4242,
-			URL:     "http://127.0.0.1:8080",
-			Token:   "tok-xyz-123",
-			LogFile: "/tmp/mc-workspace/.mcservers/serve.log",
+			Running:        true,
+			PID:            4242,
+			URL:            "http://127.0.0.1:8080",
+			TunnelProvider: "cloudflare",
+			TunnelURL:      "https://mc-demo.trycloudflare.com",
+			Token:          "tok-xyz-123",
+			LogFile:        "/tmp/mc-workspace/.mcservers/serve.log",
+		},
+		network: NetworkInfo{
+			BindAddress: "127.0.0.1",
+			Port:        25565,
+			RouteDomain: "localhost",
+			LANIPs:      []string{"192.168.1.42", "10.0.0.5"},
+		},
+		serverCfg: ServerConfig{
+			Name:       "vanilla",
+			Source:     "official",
+			Type:       "PAPER",
+			Version:    "1.21.4",
+			Memory:     "2G",
+			MaxPlayers: "20",
+			Difficulty: "normal",
+			MOTD:       "Vanilla Server",
+			OnlineMode: "true",
 		},
 	}
 }
@@ -98,12 +128,48 @@ func (f *fakeWorkspaceService) Doctor() (string, error) {
 	return f.doctorOut, f.doctorErr
 }
 func (f *fakeWorkspaceService) ServeStatus() (ServeInfo, error) { return f.serve, nil }
-func (f *fakeWorkspaceService) StartServe() (ServeInfo, error) {
+func (f *fakeWorkspaceService) StartServe(opts ServeOptions) (ServeInfo, error) {
+	f.lastServeOpts = opts
 	if f.serveErr != nil {
 		return ServeInfo{}, f.serveErr
 	}
 	f.serve = f.startServe
+	if opts.Tunnel != "" && opts.Tunnel != "none" {
+		f.serve.TunnelProvider = opts.Tunnel
+	} else {
+		f.serve.TunnelProvider = ""
+		f.serve.TunnelURL = ""
+	}
 	return f.serve, nil
+}
+func (f *fakeWorkspaceService) NetworkInfo() (NetworkInfo, error) { return f.network, nil }
+func (f *fakeWorkspaceService) UpdateNetwork(bindAddr string, port int, routeDomain string) (string, error) {
+	f.network.BindAddress = bindAddr
+	f.network.Port = port
+	f.network.RouteDomain = routeDomain
+	f.updatedNetwork = bindAddr + ":" + routeDomain
+	return "Network updated.", nil
+}
+func (f *fakeWorkspaceService) SyncCloudflareDNS(apiToken, routeDomain, ip string, port int) (string, error) {
+	f.cfSynced = routeDomain + ":" + ip
+	return "Cloudflare DNS synced.", nil
+}
+func (f *fakeWorkspaceService) GetServerConfig(name string) (ServerConfig, error) {
+	cfg := f.serverCfg
+	cfg.Name = name
+	return cfg, nil
+}
+func (f *fakeWorkspaceService) UpdateServerConfig(cfg ServerConfig) (string, error) {
+	f.updatedServer = cfg
+	return "Updated " + cfg.Name, nil
+}
+func (f *fakeWorkspaceService) CheckOfficialUpdates() ([]OfficialUpdate, error) {
+	return f.officialUpdates, nil
+}
+func (f *fakeWorkspaceService) ApplyOfficialUpdate(serverName string) (string, error) {
+	f.appliedUpdate = serverName
+	f.officialUpdates = nil
+	return "Backed up and updated " + serverName, nil
 }
 func (f *fakeWorkspaceService) StopServe() (string, error) {
 	if f.serveErr != nil {
@@ -278,19 +344,30 @@ func TestWorkspaceToolsFlow(t *testing.T) {
 		t.Fatalf("mode = %v, want viewTools", m.mode)
 	}
 
-	// Press '1' to start background serve.
-	next, cmd := m.Update(tea.KeyPressMsg{Code: '1', Text: "1"})
+	// Press '1' to open the Serve & Tunnel picker, select Cloudflare Quick Tunnel, and start.
+	next, _ = m.Update(tea.KeyPressMsg{Code: '1', Text: "1"})
+	m = next.(Model)
+	if !m.serveFormOpen {
+		t.Fatal("expected serve tunnel form open")
+	}
+	next, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	m = next.(Model)
+	next, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = next.(Model)
 	if cmd == nil {
 		t.Fatal("expected startServeCmd")
 	}
 	next, _ = m.Update(cmd())
 	m = next.(Model)
+	if ws.lastServeOpts.Tunnel != "cloudflare" {
+		t.Fatalf("expected cloudflare tunnel option, got %+v", ws.lastServeOpts)
+	}
 	if !m.serveInfo.Running || m.serveInfo.Token != "tok-xyz-123" {
 		t.Fatalf("expected serveInfo running with token, got %+v", m.serveInfo)
 	}
-	if !strings.Contains(plain(m.render()), "tok-xyz-123") {
-		t.Fatal("tools view should display active Bearer token")
+	rendered := plain(m.render())
+	if !strings.Contains(rendered, "tok-xyz-123") || !strings.Contains(rendered, "trycloudflare.com") {
+		t.Fatalf("tools view should display active Bearer token and tunnel URL:\n%s", rendered)
 	}
 
 	// Closing tools returns to table where header displays API badge.
@@ -300,10 +377,10 @@ func TestWorkspaceToolsFlow(t *testing.T) {
 		t.Fatalf("header should display API badge while serve runs: %q", plain(m.headerView()))
 	}
 
-	// Re-open tools and run local profile form ('5').
+	// Re-open tools and run local profile form ('7').
 	next, _ = m.Update(tea.KeyPressMsg{Code: 'w', Text: "w"})
 	m = next.(Model)
-	next, _ = m.Update(tea.KeyPressMsg{Code: '5', Text: "5"})
+	next, _ = m.Update(tea.KeyPressMsg{Code: '7', Text: "7"})
 	m = next.(Model)
 	if !m.profFormOpen {
 		t.Fatal("expected local profile form open")
@@ -325,6 +402,131 @@ func TestWorkspaceToolsFlow(t *testing.T) {
 	m = next.(Model)
 	if ws.createdProfile != "my-paper:PAPER:1.21.4:4G" {
 		t.Fatalf("createdProfile = %q, want my-paper:PAPER:1.21.4:4G", ws.createdProfile)
+	}
+}
+
+func TestNetworkNipIOAndCloudflareSyncFlow(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+	m := resized(sampleModelWith(ws), 120, 30)
+
+	// Open tools and load network info.
+	next, cmd := m.Update(tea.KeyPressMsg{Code: 'w', Text: "w"})
+	m = next.(Model)
+	if cmd != nil {
+		next, _ = m.Update(cmd())
+		m = next.(Model)
+	}
+
+	// Press '2' to open Network & Routing modal.
+	next, _ = m.Update(tea.KeyPressMsg{Code: '2', Text: "2"})
+	m = next.(Model)
+	if !m.netFormOpen {
+		t.Fatal("expected network form open")
+	}
+
+	// Press F2 to auto-fill LAN nip.io preset.
+	next, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyF2})
+	m = next.(Model)
+	if m.netInputs[0].Value() != "0.0.0.0" || m.netInputs[2].Value() != "192.168.1.42.nip.io" {
+		t.Fatalf("unexpected nip.io preset values: bind=%q domain=%q", m.netInputs[0].Value(), m.netInputs[2].Value())
+	}
+
+	// Set custom Cloudflare domain + DNS token and submit.
+	m.netInputs[2].SetValue("mc.example.com")
+	m.netInputs[3].SetValue("cf-token-123")
+	m.netInputs[4].SetValue("203.0.113.10")
+	next, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected update network command")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if ws.updatedNetwork != "0.0.0.0:mc.example.com" {
+		t.Fatalf("updatedNetwork = %q, want 0.0.0.0:mc.example.com", ws.updatedNetwork)
+	}
+	if ws.cfSynced != "mc.example.com:203.0.113.10" {
+		t.Fatalf("cfSynced = %q, want mc.example.com:203.0.113.10", ws.cfSynced)
+	}
+}
+
+func TestEditServerFlow(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+	m := resized(sampleModelWith(ws), 120, 30)
+
+	// Press 'e' on selected server to open edit modal.
+	next, cmd := m.Update(tea.KeyPressMsg{Code: 'e', Text: "e"})
+	m = next.(Model)
+	if m.mode != viewEditServer || cmd == nil {
+		t.Fatalf("expected viewEditServer with load cmd, mode=%v cmd=%v", m.mode, cmd)
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if !m.editLoaded || m.editInputs[0].Value() != "2G" {
+		t.Fatalf("expected loaded server config, loaded=%v mem=%q", m.editLoaded, m.editInputs[0].Value())
+	}
+
+	// Update memory and MOTD, then save.
+	m.editInputs[0].SetValue("6G")
+	m.editInputs[4].SetValue("Edited Official Server")
+	next, cmd = m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected save command")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if m.mode != viewTable {
+		t.Fatalf("expected return to viewTable after save, got %v", m.mode)
+	}
+	if ws.updatedServer.Memory != "6G" || ws.updatedServer.MOTD != "Edited Official Server" {
+		t.Fatalf("unexpected updated server config: %+v", ws.updatedServer)
+	}
+}
+
+func TestOfficialUpdatesModalFlow(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+	ws.officialUpdates = []OfficialUpdate{
+		{
+			ServerName:      "vanilla",
+			ProfileID:       "vanilla",
+			CurrentRevision: "v0.9.0",
+			LatestRevision:  "v1.0.0",
+			Changes: []ProfileEnvChange{
+				{Key: "VERSION", Kind: "changed", CurrentVal: "1.20.4", OfficialVal: "1.21.4"},
+			},
+		},
+	}
+	m := resized(sampleModelWith(ws), 120, 30)
+
+	// Deliver workspaceStatusMsg with available official update.
+	next, _ := m.Update(workspaceStatusMsg{updates: ws.officialUpdates})
+	m = next.(Model)
+	if !strings.Contains(plain(m.headerView()), "↑ 1 update(s)") {
+		t.Fatalf("expected header update badge, got: %q", plain(m.headerView()))
+	}
+
+	// Open updates modal with 'u'.
+	next, _ = m.Update(tea.KeyPressMsg{Code: 'u', Text: "u"})
+	m = next.(Model)
+	if m.mode != viewUpdates {
+		t.Fatalf("expected viewUpdates, got %v", m.mode)
+	}
+	view := plain(m.render())
+	if !strings.Contains(view, "VERSION: 1.20.4") || !strings.Contains(view, "1.21.4") {
+		t.Fatalf("expected diff rendered in updates modal:\n%s", view)
+	}
+
+	// Press enter to backup & apply official update.
+	next, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected apply official update command")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if ws.appliedUpdate != "vanilla" {
+		t.Fatalf("appliedUpdate = %q, want vanilla", ws.appliedUpdate)
 	}
 }
 

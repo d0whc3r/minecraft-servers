@@ -29,6 +29,8 @@ const (
 	viewOnboarding
 	viewCatalog
 	viewTools
+	viewEditServer
+	viewUpdates
 )
 
 // confirmAction is a pending destructive action awaiting user confirmation.
@@ -123,13 +125,35 @@ type Model struct {
 	catName     textinput.Model
 
 	// workspace tools modal
-	serveInfo    ServeInfo
-	panelInfo    PanelInfo
-	toolCursor   int
-	profFormOpen bool
-	profFocus    int
-	profInputs   [4]textinput.Model // name, type, version, memory
-	profErr      string
+	serveInfo      ServeInfo
+	panelInfo      PanelInfo
+	netInfo        NetworkInfo
+	toolCursor     int
+	profFormOpen   bool
+	profFocus      int
+	profInputs     [4]textinput.Model // name, type, version, memory
+	profErr        string
+	serveFormOpen  bool
+	serveTunnelIdx int
+	serveFocus     int
+	serveInputs    [2]textinput.Model // listen, tunnel token
+	serveErr       string
+	netFormOpen    bool
+	netFocus       int
+	netLANIdx      int
+	netInputs      [5]textinput.Model // bind, port, domain, cf token, cf ip
+	netErr         string
+
+	// edit configured server modal
+	editServer ServerConfig
+	editLoaded bool
+	editFocus  int
+	editInputs [7]textinput.Model
+	editErr    string
+
+	// official profile updates modal
+	officialUpdates []OfficialUpdate
+	updatesCursor   int
 
 	// logs view
 	logVP        viewport.Model
@@ -213,6 +237,9 @@ func New(svc Service) Model {
 		catFilter:     catFilter,
 		catName:       catName,
 		profInputs:    profInputs,
+		serveInputs:   newServeInputs(),
+		netInputs:     newNetworkInputs(),
+		editInputs:    newEditServerInputs(),
 		players:       make(map[string]string),
 		playersAt:     make(map[string]time.Time),
 		latestBackups: make(map[string]backups.Backup),
@@ -245,6 +272,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.catName.SetWidth(modalInputW)
 		for i := range m.profInputs {
 			m.profInputs[i].SetWidth(max(16, modalInputW-10))
+		}
+		for i := range m.serveInputs {
+			m.serveInputs[i].SetWidth(max(16, modalInputW-10))
+		}
+		for i := range m.netInputs {
+			m.netInputs[i].SetWidth(max(16, modalInputW-14))
+		}
+		for i := range m.editInputs {
+			m.editInputs[i].SetWidth(max(16, modalInputW-14))
 		}
 		m.logVP.SetWidth(msg.Width - 2)
 		m.logVP.SetHeight(msg.Height - 4)
@@ -330,7 +366,23 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.panelErr == nil {
 			m.panelInfo = msg.panel
 		}
+		if msg.netErr == nil {
+			m.netInfo = msg.network
+		}
+		if msg.updatesErr == nil {
+			m.officialUpdates = msg.updates
+			if m.updatesCursor >= len(m.officialUpdates) {
+				m.updatesCursor = max(0, len(m.officialUpdates)-1)
+			}
+		}
 		return m, nil
+
+	case serverConfigLoadedMsg:
+		if msg.err != nil {
+			m.editErr = errShort(msg.err)
+			return m, nil
+		}
+		return m, m.applyLoadedServerConfig(msg.cfg)
 
 	case toolActionDoneMsg:
 		m.wsBusy = ""
@@ -338,16 +390,25 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.lastOut = msg.output
 		m.lastIsErr = msg.err != nil
 		if msg.err != nil {
+			if m.mode == viewEditServer {
+				m.editErr = errShort(msg.err)
+			}
 			m.setToast("✗ "+msg.label+" · "+errShort(msg.err), true)
 			return m, nil
 		}
 		if msg.serve != nil {
 			m.serveInfo = *msg.serve
 		}
+		if m.mode == viewEditServer {
+			m.mode = viewTable
+		}
 		m.setToast("✓ "+msg.label, false)
 		cmds := []tea.Cmd{workspaceStatusCmd(m.ws)}
 		if msg.label == "sync catalog" || strings.HasPrefix(msg.label, "create profile") {
 			m.catLoaded = false
+		}
+		if msg.label == "update network" || strings.HasPrefix(msg.label, "edit ") || strings.HasPrefix(msg.label, "apply official ") {
+			cmds = append(cmds, refreshCmd(m.svc))
 		}
 		return m, tea.Batch(cmds...)
 
@@ -837,6 +898,10 @@ func (m *Model) openTools() tea.Cmd {
 	m.mode = viewTools
 	m.profFormOpen = false
 	m.profErr = ""
+	m.serveFormOpen = false
+	m.serveErr = ""
+	m.netFormOpen = false
+	m.netErr = ""
 	if m.toolCursor < 0 || m.toolCursor >= len(m.toolItems()) {
 		m.toolCursor = 0
 	}
@@ -875,11 +940,21 @@ func (m Model) toolItems() []toolItem {
 		panelLabel = "Stop Web Panel (Docker)"
 		panelDesc = m.panelInfo.Status
 	}
+	netDesc := "Configure bind IP, port, LAN nip.io, or Cloudflare DNS"
+	if m.netInfo.RouteDomain != "" {
+		netDesc = fmt.Sprintf("%s:%d · *.%s", m.netInfo.BindAddress, m.netInfo.Port, m.netInfo.RouteDomain)
+	}
+	updatesDesc := "All official servers are up to date"
+	if len(m.officialUpdates) > 0 {
+		updatesDesc = fmt.Sprintf("↑ %d official server(s) have .env updates (shortcut: u)", len(m.officialUpdates))
+	}
 	return []toolItem{
 		{id: "serve", label: serveLabel, desc: serveDesc},
+		{id: "network", label: "Network & Routing (IP / DNS)", desc: netDesc},
 		{id: "panel", label: panelLabel, desc: panelDesc},
 		{id: "catalog", label: "New server from catalog", desc: "Browse official & local profiles (shortcut: n)"},
 		{id: "sync", label: "Sync official catalog", desc: "Download and verify latest official profiles"},
+		{id: "updates", label: "Official profile updates", desc: updatesDesc},
 		{id: "profile", label: "New local profile (.env)", desc: "Create a custom profile in profiles/<name>.env"},
 		{id: "doctor", label: "Check runtime (doctor)", desc: "Verify Docker or Podman + Compose availability"},
 	}

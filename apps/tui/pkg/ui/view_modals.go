@@ -76,6 +76,8 @@ func (m Model) helpView() string {
 			key("l", "container logs"),
 			key("c", "RCON console"),
 			key("p", "refresh players"),
+			key("e", "edit server config"),
+			key("u", "review official profile updates"),
 			key("d", "delete stopped server"),
 		}),
 	})
@@ -266,12 +268,24 @@ func (m Model) toolsView() string {
 		lines = append(lines, styleDetailLabel.Render("API (serve) ")+
 			styleToastOk.Render("● running")+"  "+
 			styleDetailValue.Render(truncate(m.serveInfo.URL, max(16, innerW-24))))
+		if m.serveInfo.TunnelProvider != "" {
+			tunnelVal := m.serveInfo.TunnelProvider
+			if m.serveInfo.TunnelURL != "" {
+				tunnelVal += " · " + m.serveInfo.TunnelURL
+			}
+			lines = append(lines, styleDetailLabel.Render("Tunnel      ")+
+				styleDetailValue.Render(truncate(tunnelVal, max(16, innerW-12))))
+		}
 		if m.serveInfo.Token != "" {
 			lines = append(lines, styleDetailLabel.Render("API token   ")+
 				styleDetailValue.Render(truncate(m.serveInfo.Token, max(16, innerW-12))))
 		}
 	} else {
 		lines = append(lines, styleDetailLabel.Render("API (serve) ")+styleBadgeMuted.Render("○ stopped"))
+	}
+	if m.netInfo.RouteDomain != "" {
+		lines = append(lines, styleDetailLabel.Render("Network     ")+
+			styleDetailValue.Render(truncate(fmt.Sprintf("%s:%d · *.%s", m.netInfo.BindAddress, m.netInfo.Port, m.netInfo.RouteDomain), max(16, innerW-12))))
 	}
 	if m.panelInfo.Running {
 		lines = append(lines, styleDetailLabel.Render("Web panel   ")+styleToastOk.Render("● running"))
@@ -280,7 +294,12 @@ func (m Model) toolsView() string {
 	}
 	lines = append(lines, styleRule.Render(strings.Repeat("─", max(10, innerW))))
 
-	if m.profFormOpen {
+	switch {
+	case m.serveFormOpen:
+		lines = append(lines, m.serveFormLines(innerW)...)
+	case m.netFormOpen:
+		lines = append(lines, m.networkFormLines(innerW)...)
+	case m.profFormOpen:
 		lines = append(lines, styleSectionTitle.Render("Create local profile (profiles/<name>.env)"))
 		lines = append(lines, "")
 		for i := range m.profInputs {
@@ -293,7 +312,7 @@ func (m Model) toolsView() string {
 		lines = append(lines, renderHints([]hint{
 			{"tab", "next field"}, {"enter", "save"}, {"esc", "cancel"},
 		}, innerW))
-	} else {
+	default:
 		items := m.toolItems()
 		for i, it := range items {
 			lead := "  "
@@ -322,7 +341,7 @@ func (m Model) toolsView() string {
 				}
 			}
 			lines = append(lines, renderHints([]hint{
-				{"↑↓ / 1-6", "run"}, {"o", "output"}, {"esc", "close"},
+				{"↑↓ / 1-8", "run"}, {"o", "output"}, {"esc", "close"},
 			}, innerW))
 		}
 	}

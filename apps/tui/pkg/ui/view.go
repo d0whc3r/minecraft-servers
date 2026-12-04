@@ -27,6 +27,10 @@ func (m Model) render() string {
 		body = m.catalogView()
 	case viewTools:
 		body = m.toolsView()
+	case viewEditServer:
+		body = m.editServerView()
+	case viewUpdates:
+		body = m.updatesView()
 	case viewLogs:
 		body = m.logsView()
 	case viewConsole:
@@ -140,6 +144,9 @@ func (m Model) headerView() string {
 	left := styleAppTitle.Render("⛏ MC Servers")
 	if m.serveInfo.Running {
 		left += " " + styleBadgeOk.Render("API ●")
+	}
+	if len(m.officialUpdates) > 0 {
+		left += " " + styleBadgeAccent.Render(fmt.Sprintf("↑ %d update(s)", len(m.officialUpdates)))
 	}
 	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right)
 	if gap < 1 {
@@ -471,7 +478,13 @@ func (m Model) detailView() string {
 		pair("players", playersLabel(s, m.players[s.Name])),
 	}, "   ")
 
-	content := lipgloss.NewStyle().Width(m.width - 3).Render(line1 + "\n" + line2)
+	body := line1 + "\n" + line2
+	if upd, hasUpd := m.findUpdateForServer(s.Name); hasUpd {
+		body += "\n" + styleBadgeAccent.Render(
+			fmt.Sprintf("↑ official:%s update available (%d .env change(s)) — press u to inspect/apply", upd.ProfileID, len(upd.Changes)),
+		)
+	}
+	content := lipgloss.NewStyle().Width(m.width - 3).Render(body)
 	return lipgloss.NewStyle().
 		Border(lipgloss.NormalBorder(), false, false, false, true).
 		BorderForeground(StateColor(s.State, s.Health)).

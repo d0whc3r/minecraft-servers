@@ -29,6 +29,10 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.handleCatalogKey(msg)
 	case viewTools:
 		return m.handleToolsKey(msg)
+	case viewEditServer:
+		return m.handleEditServerKey(msg)
+	case viewUpdates:
+		return m.handleUpdatesKey(msg)
 	case viewLogs:
 		return m.handleLogsKey(msg)
 	case viewConsole:
@@ -192,6 +196,20 @@ func (m Model) handleTableKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			question:     "Delete " + srv.Name + "?",
 			impact:       "Removes config, world data, and backups permanently.",
 		}
+	case "e":
+		if !ok || m.ws == nil || m.wsBusy != "" {
+			break
+		}
+		return m, m.openEditServer(srv.Name)
+	case "u":
+		if m.ws == nil || m.wsBusy != "" {
+			break
+		}
+		pref := ""
+		if ok {
+			pref = srv.Name
+		}
+		return m, m.openUpdatesModal(pref)
 	case "S":
 		m.confirm = &confirmAction{action: domain.ActionStartAll,
 			question: m.startAllQuestion()}
@@ -438,6 +456,12 @@ func (m Model) handleToolsKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.profFormOpen {
 		return m.handleProfileFormKey(msg)
 	}
+	if m.serveFormOpen {
+		return m.handleServeFormKey(msg)
+	}
+	if m.netFormOpen {
+		return m.handleNetworkFormKey(msg)
+	}
 
 	items := m.toolItems()
 	switch msg.String() {
@@ -463,7 +487,7 @@ func (m Model) handleToolsKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if m.toolCursor >= 0 && m.toolCursor < len(items) {
 			return m.runToolItem(items[m.toolCursor].id)
 		}
-	case "1", "2", "3", "4", "5", "6":
+	case "1", "2", "3", "4", "5", "6", "7", "8":
 		idx := int(msg.String()[0] - '1')
 		if idx >= 0 && idx < len(items) {
 			m.toolCursor = idx
@@ -483,8 +507,9 @@ func (m Model) runToolItem(id string) (tea.Model, tea.Cmd) {
 			m.wsBusy = "stop serve"
 			return m, toolActionCmd("stop serve", m.ws.StopServe)
 		}
-		m.wsBusy = "start serve"
-		return m, startServeCmd(m.ws)
+		return m, m.openServeForm()
+	case "network":
+		return m, m.openNetworkForm()
 	case "panel":
 		if m.panelInfo.Running {
 			m.wsBusy = "stop panel"
@@ -497,6 +522,8 @@ func (m Model) runToolItem(id string) (tea.Model, tea.Cmd) {
 	case "sync":
 		m.wsBusy = "sync catalog"
 		return m, toolActionCmd("sync catalog", m.ws.SyncCatalog)
+	case "updates":
+		return m, m.openUpdatesModal("")
 	case "profile":
 		return m, m.openProfileForm()
 	case "doctor":

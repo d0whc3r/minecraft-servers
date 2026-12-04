@@ -74,10 +74,19 @@ type deleteServerDoneMsg struct {
 }
 
 type workspaceStatusMsg struct {
-	serve    ServeInfo
-	serveErr error
-	panel    PanelInfo
-	panelErr error
+	serve      ServeInfo
+	serveErr   error
+	panel      PanelInfo
+	panelErr   error
+	network    NetworkInfo
+	netErr     error
+	updates    []OfficialUpdate
+	updatesErr error
+}
+
+type serverConfigLoadedMsg struct {
+	cfg ServerConfig
+	err error
 }
 
 type toolActionDoneMsg struct {
@@ -173,23 +182,43 @@ func workspaceStatusCmd(ws WorkspaceService) tea.Cmd {
 	return func() tea.Msg {
 		serve, serveErr := ws.ServeStatus()
 		panel, panelErr := ws.PanelStatus()
+		network, netErr := ws.NetworkInfo()
+		updates, updatesErr := ws.CheckOfficialUpdates()
 		return workspaceStatusMsg{
-			serve:    serve,
-			serveErr: serveErr,
-			panel:    panel,
-			panelErr: panelErr,
+			serve:      serve,
+			serveErr:   serveErr,
+			panel:      panel,
+			panelErr:   panelErr,
+			network:    network,
+			netErr:     netErr,
+			updates:    updates,
+			updatesErr: updatesErr,
 		}
 	}
 }
 
-func startServeCmd(ws WorkspaceService) tea.Cmd {
+func startServeCmd(ws WorkspaceService, opts ServeOptions) tea.Cmd {
 	return func() tea.Msg {
-		info, err := ws.StartServe()
+		info, err := ws.StartServe(opts)
 		out := ""
 		if err == nil {
-			out = "API running at " + info.URL + "\nBearer token: " + info.Token + "\nLog: " + info.LogFile
+			out = "API running at " + info.URL
+			if info.TunnelProvider != "" {
+				out += "\nTunnel: " + info.TunnelProvider
+			}
+			if info.TunnelURL != "" {
+				out += "\nTunnel URL: " + info.TunnelURL
+			}
+			out += "\nBearer token: " + info.Token + "\nLog: " + info.LogFile
 		}
 		return toolActionDoneMsg{label: "start serve", output: out, err: err, serve: &info}
+	}
+}
+
+func loadServerConfigCmd(ws WorkspaceService, name string) tea.Cmd {
+	return func() tea.Msg {
+		cfg, err := ws.GetServerConfig(name)
+		return serverConfigLoadedMsg{cfg: cfg, err: err}
 	}
 }
 

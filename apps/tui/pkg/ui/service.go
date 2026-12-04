@@ -41,11 +41,42 @@ func (p CatalogProfile) Selector() string {
 
 // ServeInfo reports the live status of the background management HTTP API.
 type ServeInfo struct {
-	Running bool
-	PID     int
-	URL     string
-	Token   string
-	LogFile string
+	Running        bool
+	PID            int
+	URL            string
+	TunnelProvider string
+	TunnelURL      string
+	Token          string
+	LogFile        string
+}
+
+// ServeOptions configures how the TUI starts `mcservers serve`.
+type ServeOptions struct {
+	Listen      string
+	Tunnel      string // "none", "cloudflare", "cloudflare-named", "tailscale"
+	TunnelToken string
+}
+
+// NetworkInfo describes the workspace mc-router network settings and detected LAN IPs.
+type NetworkInfo struct {
+	BindAddress string
+	Port        int
+	RouteDomain string
+	LANIPs      []string
+}
+
+// ServerConfig holds the editable settings of an existing configured server (official or custom).
+type ServerConfig struct {
+	Name       string
+	Source     string
+	Type       string
+	Version    string
+	Memory     string
+	MaxPlayers string
+	Difficulty string
+	MOTD       string
+	OnlineMode string
+	ExtraEnv   string
 }
 
 // PanelInfo reports the live status of the self-hosted Docker web panel.
@@ -54,11 +85,28 @@ type PanelInfo struct {
 	Status  string
 }
 
+// ProfileEnvChange describes one key difference between a server's profile.env and the official catalog.
+type ProfileEnvChange struct {
+	Key         string
+	Kind        string // "added", "changed", "removed"
+	CurrentVal  string
+	OfficialVal string
+}
+
+// OfficialUpdate reports available official catalog changes for an installed server.
+type OfficialUpdate struct {
+	ServerName      string
+	ProfileID       string
+	CurrentRevision string
+	LatestRevision  string
+	Changes         []ProfileEnvChange
+}
+
 // WorkspaceService is an optional capability interface implemented by
 // standalone workspace adapters (and test fakes) to unlock interactive
-// catalog creation, server deletion, background serve management, panel
-// control, catalog sync, doctor checks, local profile creation, and EULA
-// onboarding directly inside the TUI.
+// catalog creation, server editing/deletion, background serve + tunnels,
+// network/IP/Cloudflare DNS configuration, panel control, catalog sync,
+// doctor checks, local profile creation, and EULA onboarding directly inside the TUI.
 type WorkspaceService interface {
 	Initialized() bool
 	InitWorkspace() error
@@ -67,12 +115,20 @@ type WorkspaceService interface {
 	ListCatalog() ([]CatalogProfile, error)
 	CreateServer(name, profileSelector string) (string, error)
 	DeleteServer(name string) (string, error)
+	GetServerConfig(name string) (ServerConfig, error)
+	UpdateServerConfig(cfg ServerConfig) (string, error)
 	SyncCatalog() (string, error)
+	CheckOfficialUpdates() ([]OfficialUpdate, error)
+	ApplyOfficialUpdate(serverName string) (string, error)
 	Doctor() (string, error)
 
 	ServeStatus() (ServeInfo, error)
-	StartServe() (ServeInfo, error)
+	StartServe(opts ServeOptions) (ServeInfo, error)
 	StopServe() (string, error)
+
+	NetworkInfo() (NetworkInfo, error)
+	UpdateNetwork(bindAddr string, port int, routeDomain string) (string, error)
+	SyncCloudflareDNS(apiToken, routeDomain, ip string, port int) (string, error)
 
 	PanelStatus() (PanelInfo, error)
 	StartPanel() (string, error)
