@@ -1,0 +1,22 @@
+{
+  "name": "@minecraft-servers/docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Searchable Starlight documentation portal for Minecraft Multi-Server System",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.10",
+    "@astrojs/react": "7.1.9",
+    "@astrojs/starlight": "0.43.2",
+    "@minecraft-servers/ui": "workspace:*",
+    "astro": "7.4.14",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

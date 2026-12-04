@@ -1,0 +1,49 @@
+@import "@minecraft-servers/ui/theme.css";
+@import "@minecraft-servers/ui/controls.css";
+
+:root {
+  --sl-font: var(--mc-font-body);
+  --sl-font-mono: var(--mc-font-code);
+  --sl-color-accent-low: var(--mc-accent-wash);
+  --sl-color-accent: var(--mc-accent);
+  --sl-color-accent-high: var(--mc-accent);
+  --sl-color-white: var(--mc-text);
+  --sl-color-gray-1: var(--mc-text);
+  --sl-color-gray-2: var(--mc-text-soft);
+  --sl-color-gray-3: var(--mc-text-muted);
+  --sl-color-gray-4: var(--mc-border-strong);
+  --sl-color-gray-5: var(--mc-border);
+  --sl-color-gray-6: var(--mc-surface);
+  --sl-color-gray-7: var(--mc-surface);
+  --sl-color-black: var(--mc-canvas);
+  --sl-color-text-invert: var(--mc-accent-ink);
+  --sl-color-bg-nav: var(--mc-canvas);
+  --sl-color-bg-sidebar: var(--mc-surface);
+  --sl-color-bg-inline-code: var(--mc-raised);
+  --sl-color-hairline: var(--mc-border);
+  --sl-color-hairline-light: var(--mc-border);
+  --sl-color-backdrop-overlay: var(--mc-backdrop);
+}
+
+.site-title,
+#_top,
+.sl-markdown-content :is(h2, h3, h4) {
+  font-family: var(--mc-font-display);
+  font-weight: 500;
+  letter-spacing: var(--mc-heading-tracking);
+}
+
+.site-title::before {
+  content: "";
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  background: var(--mc-accent);
+  mask: var(--mc-brand-mark) center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

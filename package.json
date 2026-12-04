@@ -40,14 +40,18 @@
     "web:test": "pnpm --filter @minecraft-servers/web test",
     "site:dev": "pnpm --filter @minecraft-servers/site dev",
     "site:build": "pnpm --filter @minecraft-servers/site build",
-    "site:preview": "pnpm --filter @minecraft-servers/site preview"
+    "site:preview": "pnpm --filter @minecraft-servers/site preview",
+    "docs:dev": "pnpm --filter @minecraft-servers/docs dev",
+    "docs:build": "pnpm --filter @minecraft-servers/docs build",
+    "docs:preview": "pnpm --filter @minecraft-servers/docs preview"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "0.5.3",
     "bats": "1.13.0",
     "husky": "9.1.7",
     "oxfmt": "0.81.0",
-    "oxlint": "1.96.0"
+    "oxlint": "1.96.0",
+    "typescript": "7.0.2"
   },
   "devEngines": {
     "packageManager": {

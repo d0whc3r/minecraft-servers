@@ -1,0 +1,11 @@
+---
+import config from "virtual:starlight/user-config";
+import { Icon } from "@astrojs/starlight/components";
+import { ExternalLinkButton } from "@minecraft-servers/ui/external-link-button";
+---
+
+{config.social?.map(({ href, label, icon }) => (
+  <ExternalLinkButton size="icon-lg" href={href} aria-label={`${label} (opens in a new tab)`}>
+    <Icon name={icon} />
+  </ExternalLinkButton>
+))}
