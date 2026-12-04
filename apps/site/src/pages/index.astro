@@ -449,8 +449,9 @@ Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image o
                   <h3>Astro + React control room</h3>
                   <p>
                     Use the <a href="panel/">hosted web panel</a> directly with
-                    <code>mcservers serve</code> (local loopback, SSH tunnel, or HTTPS), or
-                    self-host the full SSR container in Docker with
+                    <code>mcservers serve</code> (local loopback, SSH tunnel, Tailscale, or
+                    Cloudflare Tunnel via <code>--tunnel cloudflare</code> /
+                    <code>--tunnel-token</code>), or self-host the full SSR container in Docker with{" "}
                     <code>mcservers panel start</code>.
                   </p>
                   <ul class="synopsis">

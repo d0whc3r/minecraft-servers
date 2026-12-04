@@ -77,7 +77,7 @@ mcservers serve                        # start the management API for the hosted
 mcservers panel start                  # deploy the self-hosted web panel container in Docker
 ```
 
-Connect the hosted [web panel](https://d0whc3r.github.io/minecraft-servers/panel/) to `mcservers serve` (`http://127.0.0.1:8080`, SSH tunnel, or HTTPS), or deploy the self-hosted panel container (`ghcr.io/d0whc3r/minecraft-servers/panel:latest`) with `mcservers panel start` ([docs/STANDALONE.md](docs/STANDALONE.md#terminal-ui-and-web-panel)). For advanced repository-based setups — including Bash scripts and the standalone `mc-tui` binary — see [docs/QUICKSTART.md](docs/QUICKSTART.md). For Helm-based deployments, see [docs/KUBERNETES.md](docs/KUBERNETES.md).
+Connect the hosted [web panel](https://d0whc3r.github.io/minecraft-servers/panel/) to `mcservers serve` (`http://127.0.0.1:8080`, SSH tunnel, Tailscale Serve, or built-in Cloudflare Tunnel via `--tunnel cloudflare` / `--tunnel-token`), or deploy the self-hosted panel container (`ghcr.io/d0whc3r/minecraft-servers/panel:latest`) with `mcservers panel start` ([docs/STANDALONE.md](docs/STANDALONE.md#terminal-ui-and-web-panel)). For advanced repository-based setups — including Bash scripts and the standalone `mc-tui` binary — see [docs/QUICKSTART.md](docs/QUICKSTART.md). For Helm-based deployments, see [docs/KUBERNETES.md](docs/KUBERNETES.md).
 
 ## Requirements
 

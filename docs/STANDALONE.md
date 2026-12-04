@@ -94,9 +94,39 @@ Start the management API on your host:
 mcservers serve
 ```
 
-By default it listens on `127.0.0.1:8080`, prints a generated Bearer token (or uses `--token` / `MCSERVERS_API_TOKEN`), and allows CORS + Private Network Access from `https://d0whc3r.github.io` (override with `--cors-origin`). Open the hosted panel at [d0whc3r.github.io/minecraft-servers/panel/](https://d0whc3r.github.io/minecraft-servers/panel/), enter `http://127.0.0.1:8080` and the token, and manage your workspace directly from the browser.
+By default it listens on `127.0.0.1:8080`, prints a generated Bearer token (or uses `--token` / `MCSERVERS_API_TOKEN`), and allows CORS + Private Network Access from `https://d0whc3r.github.io` (override with `--cors-origin`). You can also choose a specific interface or expose it on all interfaces:
 
-For a remote server, either forward the port over SSH (`ssh -L 8080:127.0.0.1:8080 user@host`) and connect to `http://127.0.0.1:8080`, or expose `mcservers serve` behind HTTPS (Tailscale Serve, Cloudflare Tunnel, or Caddy/Nginx) so browsers allow connections from the HTTPS GitHub Pages origin.
+```sh
+mcservers serve --global                  # listen on 0.0.0.0:8080
+mcservers serve --bind eth0 --port 8080   # listen on a specific interface or IP (or --bind global)
+mcservers serve --listen 0.0.0.0:9090     # explicit HOST:PORT
+```
+
+Open the hosted panel at [d0whc3r.github.io/minecraft-servers/panel/](https://d0whc3r.github.io/minecraft-servers/panel/), configure the shared API URL from either the Overview dashboard or Admin, and enter the token to manage your workspace directly from the browser.
+
+#### Exposing `mcservers serve` over HTTPS with Cloudflare Tunnel
+
+Because the hosted panel runs on HTTPS, browsers block plain `http://` calls to remote hosts (Mixed Content). **Cloudflare Tunnel (`cloudflared`)** lets you expose `mcservers serve` over HTTPS without opening inbound firewall ports while keeping `mcservers serve` bound strictly to `127.0.0.1:8080`:
+
+- **Named Tunnel (recommended for daily use):** create a tunnel in Cloudflare Zero Trust pointing a public hostname (for example `https://mc-api.example.com`) to `http://127.0.0.1:8080`, then run:
+
+  ```sh
+  mcservers serve --tunnel-token <CLOUDFLARE_TUNNEL_TOKEN>
+  # or export CLOUDFLARE_TUNNEL_TOKEN=... and run:
+  mcservers serve --tunnel cloudflare
+  ```
+
+  Named Tunnels give you a permanent HTTPS URL, reliable routing, and live SSE log streaming (`mcservers serve` sends periodic SSE keep-alive comments every 25s to prevent Cloudflare's ~100s idle timeout, and rate-limits `/api/auth/login` per client IP). In Cloudflare, add a Cache Rule to **Bypass cache** for `/api/*`, and do **not** put an interactive Cloudflare Access HTML login screen in front of `/api/*` (it redirects CORS preflight/`fetch` calls with `302` and breaks browser requests; rely on the Bearer token and Cloudflare WAF instead).
+
+- **Quick Tunnel (zero-account, temporary testing only):**
+
+  ```sh
+  mcservers serve --tunnel cloudflare
+  ```
+
+  `mcservers` starts `cloudflared tunnel --url http://127.0.0.1:8080` and prints the temporary `https://*.trycloudflare.com` URL to paste into the panel. Quick Tunnels generate a new URL on each restart, enforce an in-flight request cap (~200), have no uptime SLA, and buffer `text/event-stream` responses (so live logs will not stream in real time).
+
+- **Scope and alternatives:** Cloudflare Tunnel handles the HTTP/HTTPS management API — not raw Minecraft TCP game traffic on port `25565`. If only you administer the host and prefer end-to-end WireGuard encryption without exposing a public URL, use an SSH tunnel (`ssh -L 8080:127.0.0.1:8080 user@host`) or Tailscale Serve (`*.ts.net`).
 
 ### Self-Hosted Web Panel with Docker
 
