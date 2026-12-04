@@ -34,6 +34,7 @@ const usage = `Usage: mcservers [--dir PATH] [--runtime auto|docker|podman] <com
   init --accept-eula      Initialize the workspace after accepting the Minecraft EULA
   catalog list           List official and local profiles
   catalog sync           Download and verify the latest official catalog
+  profile <action>       Create, validate, or inspect custom .env profiles (init|validate|show)
   create NAME PROFILE    Create a server from official:ID or local:ID
   start NAME             Start the server and show its connection address
   stop NAME              Stop the server
@@ -59,6 +60,10 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, out, stderr io.Writer) error {
+	return runWithInput(ctx, args, os.Stdin, out, stderr)
+}
+
+func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr io.Writer) error {
 	flags := flag.NewFlagSet("mcservers", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	dir := flags.String("dir", "", "workspace directory (default ~/minecraft-servers)")
@@ -107,15 +112,17 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) error {
 		}
 		workspaceDir = filepath.Join(home, "minecraft-servers")
 	}
-	return runWorkspace(ctx, workspaceDir, command, operands, out, stderr)
+	return runWorkspace(ctx, workspaceDir, command, operands, in, out, stderr)
 }
 
-func runWorkspace(ctx context.Context, dir, command string, args []string, out, stderr io.Writer) error {
+func runWorkspace(ctx context.Context, dir, command string, args []string, in io.Reader, out, stderr io.Writer) error {
 	switch command {
 	case "init":
 		return initialize(dir, args, out, stderr)
 	case "catalog":
 		return runCatalog(ctx, dir, args, out)
+	case "profile":
+		return runProfile(dir, args, in, out, stderr)
 	case "tui":
 		return runTUI(dir, args, out, stderr)
 	case "serve":

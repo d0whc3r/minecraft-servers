@@ -121,26 +121,10 @@ func loadLocal(dir string) ([]Profile, error) {
 		if err != nil {
 			return nil, fmt.Errorf("read local profile %s: %w", id, err)
 		}
-		if err := validateProfile(id, raw); err != nil {
+		if err := ValidateProfile(id, raw); err != nil {
 			return nil, fmt.Errorf("local profile %s: %w", id, err)
 		}
 		profiles = append(profiles, Profile{ID: id, Source: local, Revision: fmt.Sprintf("sha256:%x", sha256.Sum256(raw)), Env: raw})
 	}
 	return profiles, nil
-}
-
-func validateProfile(id string, raw []byte) error {
-	if !NameValid(id) {
-		return fmt.Errorf("invalid profile name %q", id)
-	}
-	env, err := ParseEnv(raw)
-	if err != nil {
-		return err
-	}
-	for _, key := range []string{"TYPE", "VERSION", "MEMORY"} {
-		if env[key] == "" {
-			return fmt.Errorf("required setting %s is missing", key)
-		}
-	}
-	return nil
 }

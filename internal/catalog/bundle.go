@@ -115,7 +115,7 @@ func (b bundle) validate() error {
 		return errors.New("catalog contains no profiles")
 	}
 	for id, raw := range b.Profiles {
-		if err := validateProfile(id, []byte(raw)); err != nil {
+		if err := ValidateProfile(id, []byte(raw)); err != nil {
 			return fmt.Errorf("catalog profile %s: %w", id, err)
 		}
 	}
