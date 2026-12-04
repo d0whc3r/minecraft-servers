@@ -5,6 +5,14 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.1.0...v1.2.0) (2026-12-04)
+
+
+### Features
+
+* **mcservers:** add upgrade subcommand with SHA-256 verification from GitHub Releases ([af3202e](https://github.com/d0whc3r/minecraft-servers/commit/af3202e55cba8c9e179838ae02ed70bf4eaedec3))
+* **mcservers:** support Podman and Docker alternatives via runtime and socket discovery ([d56cd88](https://github.com/d0whc3r/minecraft-servers/commit/d56cd8890f44311949f24da83f65be70e4570b3a))
+
 ## [1.1.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.0.0...v1.1.0) (2026-12-04)
 
 
