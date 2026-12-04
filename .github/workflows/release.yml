@@ -64,7 +64,7 @@ jobs:
     needs: release-please
     if: always() && (needs.release-please.outputs.release_created == 'true' || (github.event_name == 'push' && github.ref_type == 'tag'))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
       contents: write
     env:
@@ -86,7 +86,7 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache: false
+          cache-dependency-path: go.sum
 
       - name: Check that the release is unpublished
         env:
@@ -105,13 +105,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Test release assets and Vanilla persistence
+      - name: Verify release assets and CLI smoke test
         run: |
           assets="$RUNNER_TEMP/mcservers-release"
           scripts/ci/verify-mcservers-release.sh "$RELEASE_TAG" "$assets"
           binary="$assets/mcservers-linux-amd64"
           test "$("$binary" version)" = "$RELEASE_TAG"
-          scripts/ci/smoke-mcservers.sh "$binary"
+          workspace="$RUNNER_TEMP/mcservers-smoke-ws"
+          "$binary" --dir "$workspace" init --accept-eula
+          "$binary" --dir "$workspace" catalog list > /dev/null
+          "$binary" --dir "$workspace" create vanilla official:vanilla
+          "$binary" --dir "$workspace" tui --dump json | jq -e 'length == 1 and .[0].Name == "vanilla"' > /dev/null
 
       - name: Publish the verified draft
         env:
@@ -138,7 +142,7 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache: false
+          cache-dependency-path: go.sum
 
       - name: Build a release snapshot
         uses: goreleaser/goreleaser-action@v7
