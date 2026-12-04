@@ -146,6 +146,22 @@ func (w Workspace) StopServe() (ServeState, bool, error) {
 	return state, true, nil
 }
 
+// ServeToken returns the management API token from MCSERVERS_API_TOKEN in the
+// environment, then from defaults.env. It returns "" when neither sets one.
+func (w Workspace) ServeToken() (string, error) {
+	if token := strings.TrimSpace(os.Getenv("MCSERVERS_API_TOKEN")); token != "" {
+		return token, nil
+	}
+	defaults, err := w.Defaults()
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(defaults["MCSERVERS_API_TOKEN"]), nil
+}
+
 // StartServeDaemon launches `mcservers serve` as a detached background process
 // and waits briefly to confirm it bound its listener without exiting early.
 func (w Workspace) StartServeDaemon(exePath string, serveArgs []string, listenAddr, token string) (ServeState, error) {

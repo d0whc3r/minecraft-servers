@@ -414,9 +414,14 @@ func (s *Service) ServeStatus() (ui.ServeInfo, error) {
 
 // StartServe launches `mcservers serve` as a detached background process with optional tunnel support.
 func (s *Service) StartServe(opts ui.ServeOptions) (ui.ServeInfo, error) {
-	token, err := panelapi.GenerateToken()
+	token, err := s.workspace().ServeToken()
 	if err != nil {
 		return ui.ServeInfo{}, err
+	}
+	if token == "" {
+		if token, err = panelapi.GenerateToken(); err != nil {
+			return ui.ServeInfo{}, err
+		}
 	}
 	listenAddr := strings.TrimSpace(opts.Listen)
 	if listenAddr == "" {

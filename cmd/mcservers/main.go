@@ -678,24 +678,14 @@ func resolveServeAddr(opts serveAddrOptions, lookupIface func(string) ([]net.Add
 	return net.JoinHostPort(host, strconv.Itoa(opts.Port)), nil
 }
 
-// serveToken picks the API token from --token, then MCSERVERS_API_TOKEN in the
-// environment, then MCSERVERS_API_TOKEN in defaults.env. It returns "" when
-// none is set, so the caller generates a random token.
+// serveToken picks the API token from --token, then from the workspace (see
+// Workspace.ServeToken). It returns "" when none is set, so the caller
+// generates a random token.
 func serveToken(flagValue string, workspace standalone.Workspace) (string, error) {
 	if token := strings.TrimSpace(flagValue); token != "" {
 		return token, nil
 	}
-	if token := strings.TrimSpace(os.Getenv("MCSERVERS_API_TOKEN")); token != "" {
-		return token, nil
-	}
-	defaults, err := workspace.Defaults()
-	if errors.Is(err, os.ErrNotExist) {
-		return "", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(defaults["MCSERVERS_API_TOKEN"]), nil
+	return workspace.ServeToken()
 }
 
 func runServe(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
