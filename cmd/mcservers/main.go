@@ -48,6 +48,7 @@ const usage = `Usage: mcservers [--dir PATH] [--runtime auto|docker|podman] <com
   serve [flags]          Start the management HTTP API for the web panel
   panel <action> [flags] Deploy/manage the self-hosted web panel in Docker (start|stop|restart|status|logs)
   upgrade [--force]      Download and verify the latest mcservers binary from GitHub Releases
+  completion <shell>     Print shell completion script (bash|zsh|fish|powershell)
   version                Print the CLI version
 
 The default workspace is ~/minecraft-servers.
@@ -67,6 +68,9 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) error {
 }
 
 func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr io.Writer) error {
+	if len(args) > 0 && args[0] == "__complete" {
+		return runHiddenComplete(args[1:], out)
+	}
 	flags := flag.NewFlagSet("mcservers", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	dir := flags.String("dir", "", "workspace directory (default ~/minecraft-servers)")
@@ -88,6 +92,9 @@ func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr 
 	}
 
 	command, operands := args[0], args[1:]
+	if command == "completion" {
+		return runCompletion(operands, out)
+	}
 	if command == "upgrade" {
 		return runUpgrade(ctx, operands, out, stderr)
 	}
