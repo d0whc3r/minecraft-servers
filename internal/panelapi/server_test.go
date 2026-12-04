@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -193,5 +194,50 @@ func TestCreateStatusConfigBackupRestoreAndDelete(t *testing.T) {
 	rec = do(http.MethodDelete, "/api/servers/survival", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 delete, got %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestHandleSystemPodman(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script shims are Unix-only")
+	}
+	t.Cleanup(func() { _ = standalone.SetRuntime("auto") })
+	t.Setenv("MCSERVERS_RUNTIME", "")
+
+	dir := t.TempDir()
+	podmanScript := `#!/bin/sh
+if [ "$1" = "version" ] && [ "$2" = "--format" ] && [ "$3" = "{{.Client.Version}}" ]; then
+  echo "5.4.0"
+  exit 0
+fi
+echo "Error: unexpected podman args: $*" >&2
+exit 125
+`
+	if err := os.WriteFile(filepath.Join(dir, "podman"), []byte(podmanScript), 0o755); err != nil {
+		t.Fatalf("write fake podman: %v", err)
+	}
+	t.Setenv("PATH", dir)
+
+	srv, _ := newTestServer(t)
+	req := httptest.NewRequest(http.MethodGet, "/api/system", nil)
+	req.Header.Set("Authorization", "Bearer secret-test-token")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 /api/system, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Runtime       string  `json:"runtime"`
+		DockerVersion *string `json:"dockerVersion"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode /api/system: %v", err)
+	}
+	if resp.Runtime != "podman" {
+		t.Fatalf("expected runtime podman, got %q", resp.Runtime)
+	}
+	if resp.DockerVersion == nil || *resp.DockerVersion != "5.4.0" {
+		t.Fatalf("expected dockerVersion 5.4.0, got %v", resp.DockerVersion)
 	}
 }

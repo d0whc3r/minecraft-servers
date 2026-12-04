@@ -66,10 +66,13 @@ func configuredRuntime() (ContainerRuntime, error) {
 
 // ResolveRuntime picks the container CLI binary (docker or podman) using the configured preference.
 func ResolveRuntime() (ContainerRuntime, string, error) {
-	return resolveRuntimeWithLookup(exec.LookPath)
+	return resolveRuntimeWithLookup(exec.LookPath, isPodmanBinary)
 }
 
-func resolveRuntimeWithLookup(lookPath func(string) (string, error)) (ContainerRuntime, string, error) {
+func resolveRuntimeWithLookup(
+	lookPath func(string) (string, error),
+	isPodman func(string) bool,
+) (ContainerRuntime, string, error) {
 	pref, err := configuredRuntime()
 	if err != nil {
 		return "", "", err
@@ -80,6 +83,9 @@ func resolveRuntimeWithLookup(lookPath func(string) (string, error)) (ContainerR
 		if err != nil {
 			return "", "", errors.New("docker CLI not found on PATH (install Docker Engine/Desktop, OrbStack, Colima, or Rancher Desktop)")
 		}
+		if isPodman(bin) {
+			return "", "", errors.New("docker on PATH is a Podman shim (podman-docker); use --runtime podman or --runtime auto")
+		}
 		return RuntimeDocker, bin, nil
 	case RuntimePodman:
 		bin, err := lookPath("podman")
@@ -89,6 +95,13 @@ func resolveRuntimeWithLookup(lookPath func(string) (string, error)) (ContainerR
 		return RuntimePodman, bin, nil
 	default:
 		if bin, err := lookPath("docker"); err == nil {
+			if isPodman(bin) {
+				// Prefer the native podman binary to avoid podman-docker emulation notices on stderr.
+				if podmanBin, err := lookPath("podman"); err == nil {
+					return RuntimePodman, podmanBin, nil
+				}
+				return RuntimePodman, bin, nil
+			}
 			return RuntimeDocker, bin, nil
 		}
 		if bin, err := lookPath("podman"); err == nil {
@@ -96,6 +109,19 @@ func resolveRuntimeWithLookup(lookPath func(string) (string, error)) (ContainerR
 		}
 		return "", "", errors.New("no supported container runtime found on PATH: install Docker (Engine/Desktop, OrbStack, Colima, Rancher Desktop) or Podman")
 	}
+}
+
+func isPodmanBinary(bin string) bool {
+	if resolved, err := filepath.EvalSymlinks(bin); err == nil {
+		if strings.Contains(strings.ToLower(filepath.Base(resolved)), "podman") {
+			return true
+		}
+	}
+	out, err := exec.Command(bin, "--version").CombinedOutput()
+	if err != nil {
+		return false
+	}
+	return strings.Contains(strings.ToLower(string(out)), "podman")
 }
 
 // ResolveSocket finds the Docker-compatible Unix socket path for mc-router and the web panel.

@@ -34,7 +34,7 @@ func Doctor(ctx context.Context) error {
 		return fmt.Errorf("install Docker Compose: %w", err)
 	}
 	if rt == RuntimePodman {
-		info, err := runtimeOutput(ctx, bin, "info", "--format", "{{.Host.Os}} {{.Host.RemoteSocket.Exists}}")
+		info, err := runtimeOutput(ctx, bin, "info", "--format", "{{.Host.OS}} {{.Host.RemoteSocket.Exists}}")
 		if err != nil {
 			return fmt.Errorf("start your Podman service/machine and check access: %w", err)
 		}

@@ -370,7 +370,7 @@ func (s *Server) handleSystem(w http.ResponseWriter, r *http.Request) {
 		runtimeName = string(rt)
 		verFmt := "{{.Server.Version}}"
 		if rt == standalone.RuntimePodman {
-			verFmt = "{{.Version.Version}}"
+			verFmt = "{{.Client.Version}}"
 		}
 		if out, err := exec.CommandContext(r.Context(), bin, "version", "--format", verFmt).Output(); err == nil {
 			v := strings.TrimSpace(string(out))
