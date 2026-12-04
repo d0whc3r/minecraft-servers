@@ -20,7 +20,7 @@ const namespace = k8s ? k8sNamespace() : null;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -42,13 +42,7 @@ const namespace = k8s ? k8sNamespace() : null;
       <div class="app-header__inner">
         <a class="brand" href={homeUrl} aria-label="Minecraft Panel home">
           <span class="brand__mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M3 3h18v18H3z" fill="currentColor"></path>
-              <path
-                d="M6 6h5v5H6zm7 0h5v5h-5zm-4 5h6v4H9zm-2 4h4v4H7zm6 0h4v4h-4z"
-                fill="var(--color-ok)"
-              ></path>
-            </svg>
+            <span class="mc-brand-mark"></span>
           </span>
           <span class="brand__copy">
             <strong>Minecraft Panel</strong>

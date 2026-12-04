@@ -2,7 +2,7 @@
 // requests route through the tab's confirmation dialog; logs/console open
 // their modals directly.
 import type { ServerStatus } from "@/types";
-import { Button } from "@/components/ui";
+import { Button } from "@minecraft-servers/ui/button";
 
 interface ServerDetailActionsProps {
   server: ServerStatus;

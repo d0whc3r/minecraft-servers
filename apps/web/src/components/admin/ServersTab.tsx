@@ -13,7 +13,9 @@ import {
 import { adminServerAnchor } from "@/lib/serverLinks";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import type { ToastPush } from "@/components/ui";
-import { Button, cn, CountedFilterGroup, FilterSearch, inputClass, MONO } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button } from "@minecraft-servers/ui/button";
+import { CountedFilterGroup, FilterSearch, inputClass, MONO } from "@/components/ui";
 import { useStatusPolling } from "@/hooks/useStatusPolling";
 import { ServerDetailsModal } from "@/components/ServerDetailsModal";
 import { CatalogModal } from "@/components/admin/CatalogModal";

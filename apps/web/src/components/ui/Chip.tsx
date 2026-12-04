@@ -1,6 +1,6 @@
 // Chip: small rounded tag, static or clickable.
 import type { ReactNode } from "react";
-import { cn } from "@/components/ui/cn.js";
+import { cn } from "@minecraft-servers/ui/cn";
 
 export function Chip({
   children,

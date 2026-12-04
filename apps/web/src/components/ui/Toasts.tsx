@@ -1,6 +1,6 @@
 // Toasts: transient notifications with a list container and push hook.
 import { useCallback, useState } from "react";
-import { cn } from "@/components/ui/cn.js";
+import { cn } from "@minecraft-servers/ui/cn";
 
 export interface ToastMsg {
   id: number;

@@ -1,5 +1,5 @@
 // Cards/table view switcher, persisted by the parent in localStorage.
-import { cn } from "@/components/ui";
+import { LayoutGridIcon, Table2Icon } from "lucide-react";
 
 export type DashboardView = "cards" | "table";
 
@@ -21,10 +21,7 @@ export function ViewToggle({
           key={v}
           type="button"
           aria-pressed={view === v}
-          className={cn(
-            "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border-0 px-2.5 font-sans text-xs font-semibold",
-            view === v ? "bg-raise text-ok" : "bg-transparent text-dim hover:text-ink",
-          )}
+          className="mc-choice text-xs font-semibold"
           onClick={() => onChange(v)}
         >
           <ViewIcon view={v} />
@@ -36,13 +33,6 @@ export function ViewToggle({
 }
 
 function ViewIcon({ view }: { view: DashboardView }) {
-  return view === "cards" ? (
-    <svg viewBox="0 0 16 16" className="size-3.5 fill-current" aria-hidden="true">
-      <path d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z" />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 16 16" className="size-3.5 fill-current" aria-hidden="true">
-      <path d="M1 2h14v3H1zm0 4.5h14v3H1zM1 11h14v3H1z" />
-    </svg>
-  );
+  const Icon = view === "cards" ? LayoutGridIcon : Table2Icon;
+  return <Icon className="size-3.5" aria-hidden="true" />;
 }

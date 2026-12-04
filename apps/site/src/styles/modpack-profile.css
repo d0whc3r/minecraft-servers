@@ -1,0 +1,78 @@
+.modpack-profile {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.modpack-profile__overview {
+  max-width: 68ch;
+  color: var(--color-ink-2);
+}
+
+.modpack-profile__specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--rule-hair);
+  margin: 0;
+  border: var(--rule-hair) solid var(--color-rule-2);
+  background: var(--color-rule-2);
+}
+
+.modpack-profile__specs div {
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-accent-wash);
+  overflow-wrap: anywhere;
+}
+
+.modpack-profile__specs dt {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+
+.modpack-profile__specs dd {
+  margin: var(--space-2xs) 0 0;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.modpack-profile__setup-title {
+  max-width: none;
+  font-size: var(--text-title);
+}
+
+.modpack-profile .well__body p {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+
+.modpack-profile a:not(.mc-button) {
+  color: var(--color-accent);
+}
+
+.modpack-profile .cmd-row pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.modpack-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+@media (max-width: 40rem) {
+  .modpack-profile__specs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .modpack-profile__specs div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-sm);
+  }
+
+  .modpack-profile__specs dd {
+    margin: 0;
+    text-align: end;
+  }
+}

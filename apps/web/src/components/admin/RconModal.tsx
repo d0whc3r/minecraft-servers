@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { ServerStatus } from "@/types";
 import { api } from "@/lib/client";
-import { Button, buttonClass, cn, inputClass, Modal, MONO } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button, buttonClass } from "@minecraft-servers/ui/button";
+import { inputClass, Modal, MONO } from "@/components/ui";
 
 const HISTORY_LIMIT = 50;
 

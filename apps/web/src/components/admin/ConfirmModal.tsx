@@ -1,6 +1,7 @@
 // Generic confirmation dialog: danger-styled confirm + cancel.
 import type { ReactNode } from "react";
-import { Button, Modal } from "@/components/ui";
+import { Button } from "@minecraft-servers/ui/button";
+import { Modal } from "@/components/ui";
 
 export function ConfirmModal({
   title,

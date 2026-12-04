@@ -1,9 +1,12 @@
 ---
+import { buttonClass } from "@minecraft-servers/ui/button";
+import { externalLinkProps } from "@minecraft-servers/ui/external-link";
+import CopyButton from "@minecraft-servers/ui/copy-button.astro";
 import PageHead from "../components/PageHead.astro";
-import PrimaryNav from "../components/PrimaryNav.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/page.css";
 import { loadProfilePresets } from "../lib/catalog";
-import { builderPath, homePath, repoUrl } from "../lib/site";
+import { builderPath, repoUrl } from "../lib/site";
 
 const presets = loadProfilePresets();
 const presetsJson = JSON.stringify(presets).replaceAll("<", "\\u003c");
@@ -12,7 +15,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <PageHead
       title="Custom .env Profile Builder | minecraft-servers"
@@ -21,34 +24,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
     />
   </head>
   <body>
-    <header class="site-header">
-      <div class="container site-header__inner">
-        <a class="wordmark" href={homePath}>
-          <span class="wordmark__mark" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14">
-              <path d="M2 2h12v12H2z" fill="currentColor" />
-              <path
-                d="M4 4h3v3H4zm5 0h3v3H9zM6 7h4v3H6zm-1 3h2v2H5zm4 0h2v2H9z"
-                fill="var(--color-paper)"
-              />
-            </svg>
-          </span>
-          <span>minecraft-servers</span>
-        </a>
-        <PrimaryNav>
-          <a href={`${homePath}#architecture`}>architecture</a>
-          <a href={`${homePath}#catalog`}>catalog</a>
-          <a href={builderPath} aria-current="page">
-            builder
-          </a>
-          <a href={`${homePath}#install`}>install</a>
-          <a href={`${homePath}panel/`}>panel</a>
-          <a href={repoUrl} target="_blank" rel="noopener noreferrer">
-            github
-          </a>
-        </PrimaryNav>
-      </div>
-    </header>
+    <SiteHeader />
 
     <main class="container band builder-page">
       <div class="builder-header">
@@ -68,7 +44,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
         <form id="profile-form" class="builder-form" autocomplete="off">
           <div class="field-group">
             <label for="preset">Start from a preset</label>
-            <select id="preset" name="preset">
+            <select class="mc-field" id="preset" name="preset">
               <option value="">Start from scratch (Paper)</option>
               {presets.map((p) => (
                 <option value={p.name}>
@@ -76,7 +52,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
                 </option>
               ))}
             </select>
-            <p class="field-hint">
+            <p class="field-note mc-field-hint">
               Loads the official profile's type, version, memory, and settings so you can tweak
               them.
             </p>
@@ -86,7 +62,9 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
             <div class="field-group">
               <label for="profile-name">Profile name</label>
               <input
+                class="mc-field"
                 id="profile-name"
+                aria-describedby="name-error"
                 name="name"
                 type="text"
                 value="my-server"
@@ -94,12 +72,12 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
                 spellcheck="false"
                 required
               />
-              <p id="name-error" class="field-error" role="alert" hidden></p>
+              <p id="name-error" class="field-note mc-field-error" role="alert" hidden></p>
             </div>
 
             <div class="field-group">
               <label for="server-type">Server type</label>
-              <select id="server-type" name="type">
+              <select class="mc-field" id="server-type" name="type">
                 <option value="PAPER" selected>
                   PAPER (Vanilla + plugins)
                 </option>
@@ -118,13 +96,15 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
               Modpack URL or slug
             </label>
             <input
+              class="mc-field"
               id="modpack"
+              aria-describedby="modpack-hint"
               name="modpack"
               type="text"
               placeholder="https://www.curseforge.com/minecraft/modpacks/..."
               spellcheck="false"
             />
-            <p id="modpack-hint" class="field-hint">
+            <p id="modpack-hint" class="field-note mc-field-hint">
               CurseForge packs require <code>CF_API_KEY</code> in <code>.mcservers/shared.env</code>
               .
             </p>
@@ -134,6 +114,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
             <div class="field-group">
               <label for="mc-version">Minecraft version</label>
               <input
+                class="mc-field"
                 id="mc-version"
                 name="version"
                 type="text"
@@ -147,7 +128,9 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
             <div class="field-group">
               <label for="memory">Memory (RAM)</label>
               <input
+                class="mc-field"
                 id="memory"
+                aria-describedby="memory-error"
                 name="memory"
                 type="text"
                 value="4G"
@@ -164,12 +147,12 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
                 <option value="12G"></option>
                 <option value="16G"></option>
               </datalist>
-              <p id="memory-error" class="field-error" role="alert" hidden></p>
+              <p id="memory-error" class="field-note mc-field-error" role="alert" hidden></p>
             </div>
 
             <div class="field-group">
               <label for="java-version">Java tag (optional)</label>
-              <select id="java-version" name="javaVersion">
+              <select class="mc-field" id="java-version" name="javaVersion">
                 <option value="">Auto (image default)</option>
                 <option value="java25">java25</option>
                 <option value="java21">java21 (MC 1.20.5+)</option>
@@ -182,7 +165,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
           <div class="field-row">
             <div class="field-group">
               <label for="difficulty">Difficulty</label>
-              <select id="difficulty" name="difficulty">
+              <select class="mc-field" id="difficulty" name="difficulty">
                 <option value="peaceful">peaceful</option>
                 <option value="easy">easy</option>
                 <option value="normal" selected>
@@ -195,6 +178,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
             <div class="field-group">
               <label for="max-players">Max players</label>
               <input
+                class="mc-field"
                 id="max-players"
                 name="maxPlayers"
                 type="number"
@@ -208,6 +192,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
           <div class="field-group">
             <label for="motd">MOTD (optional)</label>
             <input
+              class="mc-field"
               id="motd"
               name="motd"
               type="text"
@@ -219,15 +204,16 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
           <div class="field-group">
             <label for="extra-env">Extra variables (optional, one KEY=VALUE per line)</label>
             <textarea
+              class="mc-field"
               id="extra-env"
               name="extra"
               rows="4"
               placeholder={"VIEW_DISTANCE=12\nPVP=true\nUSE_AIKAR_FLAGS=true"}
               spellcheck="false"
             ></textarea>
-            <p class="field-hint">
+            <p class="field-note mc-field-hint">
               See all supported keys in the{" "}
-              <a href={envDocsUrl} target="_blank" rel="noopener noreferrer">
+              <a href={envDocsUrl} {...externalLinkProps}>
                 Environment Variables reference
               </a>
               .
@@ -242,10 +228,8 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
                 my-server.env
               </span>
               <div class="output-card__actions">
-                <button type="button" id="copy-env" class="btn">
-                  Copy .env
-                </button>
-                <button type="button" id="download-env" class="btn btn--primary">
+                <CopyButton sourceId="env-preview" label="Copy .env" />
+                <button type="button" id="download-env" class={buttonClass("primary")}>
                   Download .env
                 </button>
               </div>
@@ -255,17 +239,28 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
 
           <div class="output-card">
             <div class="output-card__bar">
-              <span class="output-card__title">Run with mcservers CLI</span>
+              <span class="output-card__title">Generate with mcservers CLI</span>
               <div class="output-card__actions">
-                <button type="button" id="copy-cli" class="btn">
-                  Copy commands
-                </button>
+                <CopyButton sourceId="cli-preview" label="Copy CLI commands" />
               </div>
             </div>
             <pre class="output-card__code"><code id="cli-preview"></code></pre>
+          </div>
+
+          <div class="output-card">
+            <div class="output-card__bar">
+              <span class="output-card__title">Use the downloaded .env</span>
+              <div class="output-card__actions">
+                <CopyButton sourceId="import-preview" label="Copy .env commands" />
+              </div>
+            </div>
+            <p class="output-card__note">
+              Run these from the folder containing the downloaded file.
+            </p>
+            <pre class="output-card__code"><code id="import-preview"></code></pre>
             <p class="output-card__note">
               Need more details? Read the{" "}
-              <a href={docsUrl} target="_blank" rel="noopener noreferrer">
+              <a href={docsUrl} {...externalLinkProps}>
                 Custom Profiles guide
               </a>
               .
@@ -277,6 +272,12 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
 
     <script is:inline id="profile-presets-data" type="application/json" set:html={presetsJson} />
     <script>
+      import {
+        profileExtraLines,
+        serializePortableProfile,
+      } from "@minecraft-servers/profiles/portable-env";
+      import { downloadText } from "@minecraft-servers/ui/download";
+
       interface ProfilePreset {
         name: string;
         title: string;
@@ -320,16 +321,11 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
       const envFilename = document.getElementById("env-filename") as HTMLElement;
       const envPreview = document.getElementById("env-preview") as HTMLElement;
       const cliPreview = document.getElementById("cli-preview") as HTMLElement;
-      const copyEnvBtn = document.getElementById("copy-env") as HTMLButtonElement;
+      const importPreview = document.getElementById("import-preview") as HTMLElement;
+      const commandCopyButtons = document.querySelectorAll<HTMLButtonElement>(
+        'button[data-copy-source="cli-preview"], button[data-copy-source="import-preview"]',
+      );
       const downloadEnvBtn = document.getElementById("download-env") as HTMLButtonElement;
-      const copyCliBtn = document.getElementById("copy-cli") as HTMLButtonElement;
-
-      function formatEnvValue(value: string): string {
-        if (/[\s#"']/.test(value)) {
-          return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
-        }
-        return value;
-      }
 
       function shellQuote(value: string): string {
         if (/^[A-Za-z0-9_./:@=-]+$/.test(value)) return value;
@@ -372,48 +368,21 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
       }
 
       function buildEnvText(): string {
-        const name = nameInput.value.trim().toLowerCase() || "my-server";
-        const type = typeSelect.value;
-        const version = versionInput.value.trim() || "LATEST";
-        const memory = memoryInput.value.trim().toUpperCase() || "4G";
-        const javaVer = javaSelect.value.trim();
-        const modpack = modpackInput.value.trim();
-        const difficulty = difficultySelect.value;
-        const maxPlayers = maxPlayersInput.value.trim();
-        const motd = motdInput.value.trim();
-        const extra = extraInput.value
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter((line) => line.length > 0 && !line.startsWith("#"));
-
-        const lines: string[] = [
-          `# ${name} - Custom Minecraft server profile`,
-          `SERVER_NAME=${name}`,
-          `TYPE=${type}`,
-          `VERSION=${version}`,
-          `MEMORY=${memory}`,
-        ];
-        if (javaVer) lines.push(`JAVA_VERSION=${javaVer}`);
-        if (modpack) {
-          if (type === "MODRINTH") {
-            lines.push(`MODRINTH_MODPACK=${modpack}`);
-          } else if (type === "AUTO_CURSEFORGE") {
-            const key = /^https?:\/\//.test(modpack) ? "CF_PAGE_URL" : "CF_SLUG";
-            lines.push(`${key}=${modpack}`);
-          }
-        }
-        lines.push("ENABLE_RCON=true");
-        if (maxPlayers) lines.push(`MAX_PLAYERS=${maxPlayers}`);
-        if (difficulty) lines.push(`DIFFICULTY=${difficulty}`);
-        if (motd) lines.push(`MOTD=${formatEnvValue(motd)}`);
-        for (const line of extra) {
-          lines.push(line);
-        }
-        return `${lines.join("\n")}\n`;
+        return serializePortableProfile({
+          name: nameInput.value,
+          type: typeSelect.value,
+          version: versionInput.value.trim() || "LATEST",
+          memory: memoryInput.value.trim().toUpperCase() || "4G",
+          javaVersion: javaSelect.value.trim(),
+          modpack: modpackInput.value,
+          difficulty: difficultySelect.value,
+          maxPlayers: maxPlayersInput.value,
+          motd: motdInput.value,
+          extraEnv: extraInput.value,
+        });
       }
 
-      function buildCliCommands(): string {
-        const name = nameInput.value.trim().toLowerCase() || "my-server";
+      function buildCliCommands(name: string) {
         const presetId = presetSelect.value;
         const type = typeSelect.value;
         const version = versionInput.value.trim() || "LATEST";
@@ -423,10 +392,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
         const difficulty = difficultySelect.value;
         const maxPlayers = maxPlayersInput.value.trim();
         const motd = motdInput.value.trim();
-        const extra = extraInput.value
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter((line) => line.length > 0 && !line.startsWith("#"));
+        const extra = profileExtraLines(extraInput.value);
 
         const parts = ["mcservers", "profile", "init", name];
         const preset = presetId ? presetMap.get(presetId) : undefined;
@@ -466,18 +432,15 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
           }
         }
 
-        return [
-          "# Option 1: generate directly with the CLI",
-          parts.join(" "),
-          "",
-          "# Option 2: save the downloaded file to your workspace",
+        const start = [`mcservers create ${name} local:${name}`, `mcservers start ${name}`];
+        const importProfile = [
           `cp ${name}.env ~/minecraft-servers/profiles/${name}.env`,
           `mcservers profile validate local:${name}`,
-          "",
-          "# Create and start your server",
-          `mcservers create ${name} local:${name}`,
-          `mcservers start ${name}`,
-        ].join("\n");
+        ];
+        return {
+          generate: [parts.join(" "), ...start].join(" &&\n"),
+          fromFile: [...importProfile, ...start].join(" &&\n"),
+        };
       }
 
       function render() {
@@ -499,6 +462,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
 
         const rawName = nameInput.value.trim().toLowerCase();
         const nameValid = NAME_RE.test(rawName);
+        nameInput.setAttribute("aria-invalid", String(!nameValid));
         nameError.hidden = nameValid;
         nameError.textContent = nameValid
           ? ""
@@ -506,26 +470,19 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
 
         const rawMem = memoryInput.value.trim().toUpperCase();
         const memValid = MEMORY_RE.test(rawMem);
+        memoryInput.setAttribute("aria-invalid", String(!memValid));
         memoryError.hidden = memValid;
         memoryError.textContent = memValid ? "" : "Use a positive number with M or G (e.g. 4G).";
 
         const fileSlug = nameValid ? rawName : "my-server";
         envFilename.textContent = `${fileSlug}.env`;
         envPreview.textContent = buildEnvText();
-        cliPreview.textContent = buildCliCommands();
-      }
-
-      async function copyWithFeedback(button: HTMLButtonElement, text: string) {
-        const original = button.textContent || "Copy";
-        try {
-          await navigator.clipboard.writeText(text);
-          button.textContent = "Copied!";
-        } catch {
-          button.textContent = "Copy failed";
-        }
-        window.setTimeout(() => {
-          button.textContent = original;
-        }, 1600);
+        const commands = nameValid && memValid ? buildCliCommands(rawName) : null;
+        cliPreview.textContent = commands?.generate ?? "";
+        importPreview.textContent = commands?.fromFile ?? "";
+        commandCopyButtons.forEach((button) => {
+          button.disabled = commands === null;
+        });
       }
 
       presetSelect.addEventListener("change", () => applyPreset(presetSelect.value));
@@ -545,22 +502,8 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
         el.addEventListener("change", render);
       }
 
-      copyEnvBtn.addEventListener("click", () =>
-        copyWithFeedback(copyEnvBtn, envPreview.textContent || ""),
-      );
-      copyCliBtn.addEventListener("click", () =>
-        copyWithFeedback(copyCliBtn, cliPreview.textContent || ""),
-      );
       downloadEnvBtn.addEventListener("click", () => {
-        const blob = new Blob([envPreview.textContent || ""], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = envFilename.textContent || "my-server.env";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+        downloadText(envFilename.textContent || "my-server.env", envPreview.textContent || "");
       });
 
       const fromParam = new URLSearchParams(window.location.search).get("from");
@@ -644,36 +587,13 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
     letter-spacing: 0.06em;
   }
 
-  .field-group input,
-  .field-group select,
-  .field-group textarea {
+  .field-group .mc-field {
     width: 100%;
-    padding: var(--space-xs) var(--space-sm);
-    font: inherit;
-    font-size: var(--text-sm);
-    color: var(--color-ink);
-    background: var(--color-paper);
-    border: var(--rule-hair) solid var(--color-rule-2);
-    border-radius: 0;
   }
 
-  .field-group input:focus,
-  .field-group select:focus,
-  .field-group textarea:focus {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 1px;
-  }
-
-  .field-hint {
+  .field-note {
     margin: 0;
     font-size: var(--text-xs);
-    color: var(--color-muted);
-  }
-
-  .field-error {
-    margin: 0;
-    font-size: var(--text-xs);
-    color: var(--color-error);
   }
 
   .builder-output {

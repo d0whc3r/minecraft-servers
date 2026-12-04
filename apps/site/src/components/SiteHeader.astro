@@ -1,0 +1,36 @@
+---
+import { externalLinkProps } from "@minecraft-servers/ui/external-link";
+import PrimaryNav from "./PrimaryNav.astro";
+import { builderPath, docsPath, homePath, repoUrl } from "../lib/site";
+
+interface Props {
+  sectionBase?: string;
+}
+
+const { sectionBase = homePath } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="wordmark" href={`${sectionBase}#top`}>
+      <span class="wordmark__mark" aria-hidden="true">
+        <span class="mc-brand-mark"></span>
+      </span>
+      <span>minecraft-servers</span>
+    </a>
+    <PrimaryNav>
+      <a href={`${sectionBase}#architecture`}>architecture</a>
+      <a href={`${sectionBase}#interfaces`}>interfaces</a>
+      <a href={`${sectionBase}#catalog`}>catalog</a>
+      <a href={builderPath} aria-current={Astro.url.pathname === builderPath ? "page" : undefined}>
+        builder
+      </a>
+      <a href={`${sectionBase}#install`}>install</a>
+      <a href={docsPath}>docs</a>
+      <a href={`${homePath}panel/`}>panel</a>
+      <a href={repoUrl} {...externalLinkProps}>
+        github
+      </a>
+    </PrimaryNav>
+  </div>
+</header>

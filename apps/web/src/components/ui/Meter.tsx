@@ -1,5 +1,5 @@
 // Meter: horizontal usage bar (memory, disk) with semantic threshold tinting.
-import { cn } from "@/components/ui/cn.js";
+import { cn } from "@minecraft-servers/ui/cn";
 
 export function Meter({ value, max = 100 }: { value: number; max?: number }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));

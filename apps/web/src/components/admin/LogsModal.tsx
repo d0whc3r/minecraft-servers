@@ -1,6 +1,7 @@
 // Live log viewer: SSE stream + tail history, text filter and follow toggle.
 import { useEffect, useRef, useState } from "react";
-import { cn, inputClass, Modal, MONO } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { inputClass, Modal, MONO } from "@/components/ui";
 import { useLogStream } from "@/hooks/useLogStream";
 
 export function LogsModal({ server, onClose }: { server: string; onClose: () => void }) {

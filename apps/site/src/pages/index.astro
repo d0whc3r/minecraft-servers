@@ -1,8 +1,12 @@
 ---
+import { buttonClass } from "@minecraft-servers/ui/button";
+import { externalLinkProps } from "@minecraft-servers/ui/external-link";
+import CopyButton from "@minecraft-servers/ui/copy-button.astro";
 import PageHead from "../components/PageHead.astro";
-import PrimaryNav from "../components/PrimaryNav.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import { CatalogDialog } from "../components/CatalogDialog";
 import "../styles/page.css";
-import { loadChartNames, loadModpacks } from "../lib/catalog";
+import { loadChartNames, loadModpacks, officialStartCommand } from "../lib/catalog";
 import {
   absoluteSiteUrl,
   builderPath,
@@ -17,8 +21,6 @@ const installer = `curl -fsSL ${repoUrl}/releases/latest/download/install-mcserv
 const standaloneGuide = `${repoUrl}/blob/master/docs/STANDALONE.md`;
 const windowsDownloadGuide = `${standaloneGuide}#download-the-executable`;
 const quickStartCommands = `mcservers init --accept-eula
-mcservers catalog list
-mcservers create vanilla official:vanilla
 mcservers start vanilla
 mcservers logs vanilla`;
 
@@ -40,7 +42,7 @@ const platformCounts = {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <PageHead
       title="Self-hosted Minecraft Servers on Docker and Kubernetes"
@@ -54,33 +56,7 @@ const platformCounts = {
     />
   </head>
   <body>
-    <header class="site-header">
-      <div class="container site-header__inner">
-        <a class="wordmark" href="#top">
-          <span class="wordmark__mark" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14">
-              <path d="M2 2h12v12H2z" fill="currentColor" />
-              <path
-                d="M4 4h3v3H4zm5 0h3v3H9zM6 7h4v3H6zm-1 3h2v2H5zm4 0h2v2H9z"
-                fill="var(--color-paper)"
-              />
-            </svg>
-          </span>
-          <span>minecraft-servers</span>
-        </a>
-        <PrimaryNav>
-          <a href="#architecture">architecture</a>
-          <a href="#interfaces">interfaces</a>
-          <a href="#catalog">catalog</a>
-          <a href={builderPath}>builder</a>
-          <a href="#install">install</a>
-          <a href="panel/">panel</a>
-          <a href={repoUrl} target="_blank" rel="noopener noreferrer">
-            github
-          </a>
-        </PrimaryNav>
-      </div>
-    </header>
+    <SiteHeader sectionBase="" />
 
     <main id="top">
       <section class="band band--hero" aria-labelledby="hero-title">
@@ -98,13 +74,13 @@ const platformCounts = {
               <span class="catalog-entry__chevron" aria-hidden="true"></span>
             </a>
             <div class="hero-actions">
-              <a class="btn btn--primary" href="#install">
+              <a class={buttonClass("primary")} href="#install">
                 Install
               </a>
-              <a class="btn" href={builderPath}>
+              <a class={buttonClass()} href={builderPath}>
                 Build custom .env
               </a>
-              <a class="btn" href={repoUrl} target="_blank" rel="noopener noreferrer">
+              <a class={buttonClass()} href={repoUrl} {...externalLinkProps}>
                 Source on GitHub
               </a>
             </div>
@@ -114,9 +90,10 @@ const platformCounts = {
             <div class="well__tabs" role="tablist" aria-label="Deployment mode">
               <button
                 type="button"
-                class="well__tab"
+                class="mc-choice well__tab"
                 role="tab"
                 aria-selected="true"
+                tabindex="0"
                 aria-controls="hero-panel-docker"
                 id="hero-tab-docker"
               >
@@ -124,9 +101,10 @@ const platformCounts = {
               </button>
               <button
                 type="button"
-                class="well__tab"
+                class="mc-choice well__tab"
                 role="tab"
                 aria-selected="false"
+                tabindex="-1"
                 aria-controls="hero-panel-k8s"
                 id="hero-tab-k8s"
               >
@@ -134,9 +112,10 @@ const platformCounts = {
               </button>
               <button
                 type="button"
-                class="well__tab"
+                class="mc-choice well__tab"
                 role="tab"
                 aria-selected="false"
+                tabindex="-1"
                 aria-controls="hero-panel-panel"
                 id="hero-tab-panel"
               >
@@ -144,9 +123,10 @@ const platformCounts = {
               </button>
               <button
                 type="button"
-                class="well__tab"
+                class="mc-choice well__tab"
                 role="tab"
                 aria-selected="false"
+                tabindex="-1"
                 aria-controls="hero-panel-tui"
                 id="hero-tab-tui"
               >
@@ -162,24 +142,7 @@ const platformCounts = {
             >
               <div class="cmd-row">
                 <pre><code><span class="prompt">$ </span>mcservers start <span class="arg">vanilla</span></code></pre>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  data-copy="mcservers start vanilla"
-                  aria-label="Copy mcservers start command"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  >
-                    <rect x="5.5" y="5.5" width="7" height="7" />
-                    <path d="M10.5 5.5V3h-7v7h2.5" />
-                  </svg>
-                </button>
+                <CopyButton text="mcservers start vanilla" label="Copy mcservers start command" />
               </div>
               <pre
                 class="diagram"
@@ -202,24 +165,10 @@ const platformCounts = {
             >
               <div class="cmd-row">
                 <pre><code><span class="prompt">$ </span>helm upgrade --install <span class="arg">mc-panel</span> charts/web-panel <span class="arg">-n minecraft</span></code></pre>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  data-copy="helm upgrade --install mc-panel charts/web-panel -n minecraft"
-                  aria-label="Copy helm install command"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  >
-                    <rect x="5.5" y="5.5" width="7" height="7" />
-                    <path d="M10.5 5.5V3h-7v7h2.5" />
-                  </svg>
-                </button>
+                <CopyButton
+                  text="helm upgrade --install mc-panel charts/web-panel -n minecraft"
+                  label="Copy helm install command"
+                />
               </div>
               <pre
                 class="diagram"
@@ -239,34 +188,20 @@ const platformCounts = {
               hidden
             >
               <div class="cmd-row">
-                <pre><code><span class="prompt">$ </span>mcservers <span class="arg">serve</span></code></pre>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  data-copy="mcservers serve"
-                  aria-label="Copy mcservers serve command"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  >
-                    <rect x="5.5" y="5.5" width="7" height="7" />
-                    <path d="M10.5 5.5V3h-7v7h2.5" />
-                  </svg>
-                </button>
+                <pre><code><span class="prompt">$ </span>mcservers <span class="arg">serve --daemon --tunnel cloudflare</span></code></pre>
+                <CopyButton
+                  text="mcservers serve --daemon --tunnel cloudflare"
+                  label="Copy mcservers serve command"
+                />
               </div>
               <pre
                 class="diagram"
                 aria-label="Web panel modes"
-              ><code>Hosted panel: <span class="hi">/panel/</span> -&gt; http://127.0.0.1:8080 (or HTTPS / SSH tunnel)
+              ><code>Hosted panel: <span class="hi">/panel/</span> -&gt; mcservers serve --daemon (local, --bind/--global, or --tunnel cloudflare)
 Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image on :3777)
    |
-   +--- /       live status, player count, copyable routes
-   +--- /admin  start/stop, SSE logs, RCON console, backups, host/k8s stats</code></pre>
+   +--- /       live overview, player count, copyable routes
+   +--- /admin  start/stop, official catalog, SSE logs, RCON console, backups, host/k8s stats</code></pre>
             </div>
 
             <div
@@ -277,32 +212,16 @@ Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image o
               hidden
             >
               <div class="cmd-row">
-                <pre><code><span class="prompt">$ </span>mcservers <span class="arg">tui</span></code></pre>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  data-copy="mcservers tui"
-                  aria-label="Copy mcservers tui command"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  >
-                    <rect x="5.5" y="5.5" width="7" height="7" />
-                    <path d="M10.5 5.5V3h-7v7h2.5" />
-                  </svg>
-                </button>
+                <pre><code><span class="prompt">$ </span>mcservers</code></pre>
+                <CopyButton text="mcservers" label="Copy mcservers command" />
               </div>
               <pre
                 class="diagram"
                 aria-label="Terminal UI keybindings"
-              ><code>mcservers tui (Go + Bubble Tea)
+              ><code>mcservers (default TUI — Go + Bubble Tea)
    |
-   +--- [s] start/stop   [r] restart   [b] backup   [l] live logs   [c] rcon</code></pre>
+   +--- [s] start  [x] stop  [r] restart  [b] backup  [l] logs  [c] rcon
+   +--- [n] official catalog  [w] workspace tools &amp; API daemon  [d] delete</code></pre>
             </div>
           </div>
         </div>
@@ -405,9 +324,10 @@ Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image o
             <div class="well__tabs" role="tablist" aria-label="Management interfaces">
               <button
                 type="button"
-                class="well__tab"
+                class="mc-choice well__tab"
                 role="tab"
                 aria-selected="true"
+                tabindex="0"
                 aria-controls="surface-panel-web"
                 id="surface-tab-web"
               >
@@ -415,9 +335,10 @@ Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image o
               </button>
               <button
                 type="button"
-                class="well__tab"
+                class="mc-choice well__tab"
                 role="tab"
                 aria-selected="false"
+                tabindex="-1"
                 aria-controls="surface-panel-k8s"
                 id="surface-tab-k8s"
               >
@@ -425,9 +346,10 @@ Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image o
               </button>
               <button
                 type="button"
-                class="well__tab"
+                class="mc-choice well__tab"
                 role="tab"
                 aria-selected="false"
+                tabindex="-1"
                 aria-controls="surface-panel-tui"
                 id="surface-tab-tui"
               >
@@ -435,13 +357,14 @@ Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image o
               </button>
               <button
                 type="button"
-                class="well__tab"
+                class="mc-choice well__tab"
                 role="tab"
                 aria-selected="false"
+                tabindex="-1"
                 aria-controls="surface-panel-cli"
                 id="surface-tab-cli"
               >
-                bash cli
+                mcservers cli
               </button>
             </div>
 
@@ -455,11 +378,14 @@ Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image o
                 <div class="surface-copy">
                   <h3>Astro + React control room</h3>
                   <p>
-                    Use the <a href="panel/">hosted web panel</a> directly with
-                    <code>mcservers serve</code> (local loopback, SSH tunnel, Tailscale, or
-                    Cloudflare Tunnel via <code>--tunnel cloudflare</code> /
+                    Use the <a href={`${homePath}panel/`}>hosted web panel</a> directly with
+                    <code>mcservers serve</code> (foreground or background via <code>--daemon</code>{" "}
+                    with <code>status</code> / <code>stop</code>; bind locally, via{" "}
+                    <code>--bind</code> / <code>--global</code>, SSH tunnel, Tailscale, or
+                    Cloudflare Tunnel via <code>--tunnel cloudflare</code> /{" "}
                     <code>--tunnel-token</code>), or self-host the full SSR container in Docker with{" "}
-                    <code>mcservers panel start</code>.
+                    <code>mcservers panel start</code>. Toggle official catalog profiles directly
+                    from Admin.
                   </p>
                   <ul class="synopsis">
                     <li>
@@ -484,7 +410,7 @@ Self-hosted:  <span class="hi">mcservers panel start</span> (Docker GHCR image o
                   class="diagram"
                   aria-label="Web admin control room layout"
                 ><code>+------------------------------------------------------------------+
-| Minecraft Panel   [k8s/minecraft]         [Dashboard] [Admin]    |
+| Minecraft Panel   [k8s/minecraft]         [Overview] [Admin]     |
 +------------------------------------------------------------------+
 | Control room                                        [Sign out]   |
 | [Servers]  Backups  System                                       |
@@ -554,30 +480,32 @@ mc-cobblemon     minecraft-server       deployed
                 <div class="surface-copy">
                   <h3>Keyboard-first Go TUI</h3>
                   <p>
-                    Full-screen Bubble Tea dashboard built right into <code>mcservers</code> for
-                    local or SSH sessions. Navigate servers, tail logs, send RCON commands, and
-                    trigger backups without opening a browser.
+                    Full-screen Bubble Tea dashboard launched by default when running{" "}
+                    <code>mcservers</code> (or <code>mcservers tui</code>) in a terminal. Includes
+                    interactive EULA onboarding, official catalog browsing, workspace tools (doctor,
+                    catalog sync, background API daemon, web panel, self-upgrade), live logs, RCON,
+                    and backups.
                   </p>
                   <ul class="synopsis">
                     <li>
-                      <code>mcservers tui</code>
-                      <span>launch the built-in interactive TUI</span>
+                      <code>mcservers</code>
+                      <span>launch the default interactive TUI</span>
                     </li>
                     <li>
                       <code>mcservers tui --dump table|json</code>
                       <span>headless snapshot for scripts and CI</span>
                     </li>
                     <li>
-                      <code>j / k</code>
-                      <span>move selection</span>
-                    </li>
-                    <li>
-                      <code>s / r / b</code>
-                      <span>start-stop, restart, backup</span>
+                      <code>s / x / r / b</code>
+                      <span>start, stop, restart, backup</span>
                     </li>
                     <li>
                       <code>l / c</code>
                       <span>stream logs or open RCON</span>
+                    </li>
+                    <li>
+                      <code>n / w / d</code>
+                      <span>official catalog, workspace tools, delete</span>
                     </li>
                   </ul>
                 </div>
@@ -585,14 +513,14 @@ mc-cobblemon     minecraft-server       deployed
                   class="diagram"
                   aria-label="Terminal UI mockup"
                 ><code>+------------------------------------------------------------------+
-| mcservers tui   running: 2/35   players: 6   router: :25565      |
+| mcservers       running: 2/35   players: 6   router: :25565      |
 +------------------------------------------------------------------+
 | &gt; vanilla           RUNNING   4/20   2G   vanilla.192.168.1.10   |
 |   cobblemon         RUNNING   2/20   6G   cobblemon.192.168.1.10 |
 |   all-the-mods-10   STOPPED   -      8G   all-the-mods-10...     |
 |   dawncraft         STOPPED   -      8G   dawncraft...           |
 +------------------------------------------------------------------+
-| [s] stop  [r] restart  [b] backup  [l] logs  [c] rcon  [q] quit  |
+| [s] start [x] stop [r] restart [b] backup [n] catalog [w] tools  |
 +------------------------------------------------------------------+</code></pre>
               </div>
             </div>
@@ -616,20 +544,22 @@ mc-cobblemon     minecraft-server       deployed
                   </p>
                   <ul class="synopsis">
                     <li>
-                      <code>mcservers create &lt;name&gt; official:&lt;id&gt;</code>
-                      <span>create a server from the built-in catalog</span>
+                      <code>mcservers</code>
+                      <span>launch the built-in interactive TUI by default</span>
                     </li>
                     <li>
-                      <code>mcservers start &lt;name&gt;</code>
-                      <span>boot server and mc-router</span>
+                      <code>mcservers start &lt;name|official:id&gt;</code>
+                      <span>auto-create official profile &amp; boot server + mc-router</span>
                     </li>
                     <li>
-                      <code>mcservers serve</code>
-                      <span>expose the API for the hosted web panel</span>
+                      <code>mcservers serve --daemon [--tunnel cloudflare]</code>
+                      <span>
+                        background API (<code>status</code> / <code>stop</code>) for hosted panel
+                      </span>
                     </li>
                     <li>
                       <code>mcservers completion install</code>
-                      <span>verify &amp; enable bash/zsh/fish autocomplete</span>
+                      <span>verify &amp; enable bash/zsh/fish/powershell autocomplete</span>
                     </li>
                     <li>
                       <code>mcservers upgrade</code>
@@ -666,18 +596,23 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
             </label>
             <input
               id="catalog-search"
-              class="catalog-search"
+              class="mc-field catalog-search"
               type="search"
               placeholder="filter by server name, modpack, or version..."
               autocomplete="off"
             />
             <div class="filter-tabs" role="group" aria-label="Filter by platform">
-              <button type="button" class="filter-tab" data-platform="all" aria-pressed="true">
+              <button
+                type="button"
+                class="mc-choice filter-tab"
+                data-platform="all"
+                aria-pressed="true"
+              >
                 all ({platformCounts.all})
               </button>
               <button
                 type="button"
-                class="filter-tab"
+                class="mc-choice filter-tab"
                 data-platform="CurseForge"
                 aria-pressed="false"
               >
@@ -685,13 +620,18 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
               </button>
               <button
                 type="button"
-                class="filter-tab"
+                class="mc-choice filter-tab"
                 data-platform="Modrinth"
                 aria-pressed="false"
               >
                 Modrinth ({platformCounts.Modrinth})
               </button>
-              <button type="button" class="filter-tab" data-platform="Other" aria-pressed="false">
+              <button
+                type="button"
+                class="mc-choice filter-tab"
+                data-platform="Other"
+                aria-pressed="false"
+              >
                 Other ({platformCounts.Other})
               </button>
             </div>
@@ -721,31 +661,19 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
                   >
                     <td class="slug">{pack.name}</td>
                     <td>
-                      <a href={modpackPath(pack.name)}>{pack.title}</a>
+                      <a href={modpackPath(pack.name)} data-modpack={pack.name}>
+                        {pack.title}
+                      </a>
                     </td>
                     <td class="num">{pack.mcVersion}</td>
                     <td class="num">{pack.memory}</td>
                     <td class="muted">{pack.platform}</td>
                     <td>
-                      <button
-                        type="button"
-                        class="copy-btn"
-                        data-copy={`mcservers create ${pack.name} official:${pack.name} && mcservers start ${pack.name}`}
-                        aria-label={`Copy mcservers command for ${pack.name}`}
-                        title={`mcservers create ${pack.name} official:${pack.name} && mcservers start ${pack.name}`}
-                      >
-                        <svg
-                          viewBox="0 0 16 16"
-                          width="14"
-                          height="14"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.6"
-                        >
-                          <rect x="5.5" y="5.5" width="7" height="7" />
-                          <path d="M10.5 5.5V3h-7v7h2.5" />
-                        </svg>
-                      </button>
+                      <CopyButton
+                        text={officialStartCommand(pack.name)}
+                        label={`Copy mcservers command for ${pack.name}`}
+                        title={officialStartCommand(pack.name)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -782,7 +710,11 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
                 <span>
                   Download <code>mcservers-windows-amd64.exe</code> (or <code>arm64</code>) +{" "}
                   <code>SHA256SUMS</code>, rename to <code>mcservers.exe</code>, and add to{" "}
-                  <code>PATH</code> (<a href={windowsDownloadGuide}>step-by-step guide</a>)
+                  <code>PATH</code> (
+                  <a href={windowsDownloadGuide} {...externalLinkProps}>
+                    step-by-step guide
+                  </a>
+                  )
                 </span>
               </li>
               <li>
@@ -805,22 +737,16 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
               </li>
             </ul>
             <div class="hero-actions">
-              <a
-                class="btn btn--primary"
-                href={releaseUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a class={buttonClass("primary")} href={releaseUrl} {...externalLinkProps}>
                 Download latest
               </a>
-              <a class="btn" href={standaloneGuide} target="_blank" rel="noopener noreferrer">
+              <a class={buttonClass()} href={standaloneGuide} {...externalLinkProps}>
                 Standalone guide
               </a>
               <a
-                class="btn"
+                class={buttonClass()}
                 href={`${repoUrl}/blob/master/docs/KUBERNETES.md`}
-                target="_blank"
-                rel="noopener noreferrer"
+                {...externalLinkProps}
               >
                 Kubernetes guide
               </a>
@@ -839,37 +765,20 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
               </p>
               <div class="cmd-row">
                 <pre class="install-command"><code><span class="prompt">$ </span>{installer}</code></pre>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  data-copy={installer}
-                  aria-label="Copy the curl installer command"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  >
-                    <rect x="5.5" y="5.5" width="7" height="7" />
-                    <path d="M10.5 5.5V3h-7v7h2.5" />
-                  </svg>
-                </button>
+                <CopyButton text={installer} label="Copy the curl installer command" />
               </div>
               <p
                 class="muted"
                 style="font-size: var(--text-sm); margin-top: var(--space-sm); margin-bottom: 0;"
               >
                 <strong>Windows:</strong> download{" "}
-                <a href={releaseUrl} target="_blank" rel="noopener noreferrer">
+                <a href={releaseUrl} {...externalLinkProps}>
                   <code>mcservers-windows-amd64.exe</code> (or <code>arm64.exe</code>)
                 </a>{" "}
                 from GitHub Releases, rename to <code>mcservers.exe</code>, add it to{" "}
                 <code>PATH</code>, and enable PowerShell completion with{" "}
                 <code>mcservers completion powershell | Out-String | Invoke-Expression</code> (
-                <a href={windowsDownloadGuide} target="_blank" rel="noopener noreferrer">
+                <a href={windowsDownloadGuide} {...externalLinkProps}>
                   Windows guide
                 </a>
                 ).
@@ -878,7 +787,7 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
               <h3 style="margin-top: var(--space-lg);">2. Initialize, create &amp; start</h3>
               <p class="muted" style="font-size: var(--text-sm); margin-bottom: var(--space-sm);">
                 Read the{" "}
-                <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">
+                <a href="https://aka.ms/MinecraftEULA" {...externalLinkProps}>
                   Minecraft EULA
                 </a>{" "}
                 before passing <code>--accept-eula</code>. Data lives in{" "}
@@ -886,28 +795,9 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
               </p>
               <div class="cmd-row">
                 <pre class="install-command"><code><span class="prompt">$ </span>mcservers init <span class="arg">--accept-eula</span>
-<span class="prompt">$ </span>mcservers catalog list
-<span class="prompt">$ </span>mcservers create <span class="arg">vanilla official:vanilla</span>
 <span class="prompt">$ </span>mcservers start <span class="arg">vanilla</span>
 <span class="prompt">$ </span>mcservers logs <span class="arg">vanilla</span></code></pre>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  data-copy={quickStartCommands}
-                  aria-label="Copy quick start commands"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  >
-                    <rect x="5.5" y="5.5" width="7" height="7" />
-                    <path d="M10.5 5.5V3h-7v7h2.5" />
-                  </svg>
-                </button>
+                <CopyButton text={quickStartCommands} label="Copy quick start commands" />
               </div>
 
               <h3 style="margin-top: var(--space-lg);">3. Connect from Minecraft Java Edition</h3>
@@ -928,35 +818,19 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
         <div class="footer-links">
           <span>MIT license, powered by itzg/docker-minecraft-server &amp; mc-router</span>
           <nav aria-label="Documentation">
-            <a href={repoUrl} target="_blank" rel="noopener noreferrer">
+            <a href={repoUrl} {...externalLinkProps}>
               repository
             </a>
-            <a
-              href={`${repoUrl}/blob/master/docs/ARCHITECTURE.md`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={`${repoUrl}/blob/master/docs/ARCHITECTURE.md`} {...externalLinkProps}>
               architecture
             </a>
-            <a
-              href={`${repoUrl}/blob/master/docs/KUBERNETES.md`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={`${repoUrl}/blob/master/docs/KUBERNETES.md`} {...externalLinkProps}>
               kubernetes
             </a>
-            <a
-              href={`${repoUrl}/blob/master/apps/web/README.md`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={`${repoUrl}/blob/master/apps/web/README.md`} {...externalLinkProps}>
               web panel
             </a>
-            <a
-              href={`${repoUrl}/blob/master/docs/TUI.md`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={`${repoUrl}/blob/master/docs/TUI.md`} {...externalLinkProps}>
               tui
             </a>
           </nav>
@@ -964,50 +838,26 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
       </div>
     </footer>
 
+    <CatalogDialog client:load />
+
     <script>
-      // Progressive enhancement: tabs, copy buttons, and live catalog filter.
+      import { handleTabKey } from "@minecraft-servers/ui/tabs";
       document.querySelectorAll("[data-tabs]").forEach((group) => {
-        const tabs = Array.from(group.querySelectorAll('[role="tab"]'));
+        const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
         const panels = Array.from(group.querySelectorAll('[role="tabpanel"]'));
         const activate = (tab) => {
           const targetId = tab.getAttribute("aria-controls");
-          tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+          tabs.forEach((candidate) => {
+            const selected = candidate === tab;
+            candidate.setAttribute("aria-selected", String(selected));
+            candidate.tabIndex = selected ? 0 : -1;
+          });
           panels.forEach((p) => {
             p.hidden = p.id !== targetId;
           });
         };
-        tabs.forEach((tab, idx) => {
-          tab.addEventListener("click", () => activate(tab));
-          tab.addEventListener("keydown", (e) => {
-            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-            e.preventDefault();
-            const next =
-              tabs[(idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
-            activate(next);
-            next.focus();
-          });
-        });
-      });
-
-      const checkSvg =
-        '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>';
-      document.querySelectorAll("[data-copy]").forEach((btn) => {
-        const orig = btn.innerHTML;
-        btn.addEventListener("click", async () => {
-          const text = btn.getAttribute("data-copy");
-          if (!text) return;
-          try {
-            await navigator.clipboard.writeText(text);
-            btn.setAttribute("data-copied", "true");
-            btn.innerHTML = checkSvg;
-            setTimeout(() => {
-              btn.removeAttribute("data-copied");
-              btn.innerHTML = orig;
-            }, 1400);
-          } catch {
-            /* clipboard unavailable */
-          }
-        });
+        group.querySelector('[role="tablist"]')?.addEventListener("keydown", handleTabKey);
+        tabs.forEach((tab) => tab.addEventListener("click", () => activate(tab)));
       });
 
       const searchInput = document.getElementById("catalog-search");

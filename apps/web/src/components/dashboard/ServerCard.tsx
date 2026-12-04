@@ -1,9 +1,12 @@
 // Server card for the dashboard grid view: identity, tags, connect address,
 // metrics and the admin quick actions.
+import { externalLinkProps } from "@minecraft-servers/ui/external-link";
 import type { ServerStatus } from "@/types";
 import { formatUptime } from "@/lib/client";
 import { adminServerHref } from "@/lib/serverLinks";
-import { Button, buttonClass, cn, CopyValue, StateBadge } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button, buttonClass } from "@minecraft-servers/ui/button";
+import { CopyValue, StateBadge } from "@/components/ui";
 
 export function ServerCard({
   server: s,
@@ -55,8 +58,7 @@ export function ServerCard({
         {s.modUrl ? (
           <a
             href={s.modUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...externalLinkProps}
             title={`Open the official ${s.platform} page`}
             className="py-1 font-semibold text-dim underline decoration-edge-hover hover:text-ink"
           >

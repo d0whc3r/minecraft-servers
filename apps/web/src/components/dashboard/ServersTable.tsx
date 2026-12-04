@@ -1,4 +1,5 @@
 // Table view of the dashboard: sortable columns over the filtered servers.
+import { externalLinkProps } from "@minecraft-servers/ui/external-link";
 import { useMemo } from "react";
 import type { ServerStatus } from "@/types";
 import { formatUptime } from "@/lib/client";
@@ -131,8 +132,7 @@ export function ServersTable({
           return s.modUrl ? (
             <a
               href={s.modUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...externalLinkProps}
               title={`Open the official ${s.platform} page to verify the modpack against your client`}
               className="whitespace-nowrap text-ok hover:underline underline-offset-3"
             >

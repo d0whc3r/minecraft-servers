@@ -2,10 +2,6 @@
 // One module per family (Button.tsx, Status.tsx, …); import from here so call
 // sites stay stable across internal reorganizations.
 // Styling is Tailwind; tokens live in src/styles/global.css (@theme).
-export { cn } from "@/components/ui/cn.js";
-
-export { Button, buttonClass } from "@/components/ui/Button.js";
-export type { ButtonSize, ButtonVariant } from "@/components/ui/Button.js";
 
 export { StateBadge, StateBar, StatusDot, STATE_LABELS } from "@/components/ui/Status.js";
 

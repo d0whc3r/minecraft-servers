@@ -4,7 +4,8 @@ import type { ColumnOrderState, RowData } from "@tanstack/react-table";
 import type { SetStateAction } from "react";
 import { type DataTableInstance, type TableFilter } from "@/components/data-table/features.js";
 import { ColumnSettings } from "@/components/data-table/ColumnSettings.js";
-import { cn, inputClass } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { inputClass } from "@/components/ui";
 
 interface TableToolbarProps<TData extends RowData> {
   table: DataTableInstance<TData>;

@@ -2,14 +2,14 @@ import { defineConfig } from "@playwright/test";
 
 // E2E tests run the REAL built panel on port 4599 with throwaway credentials
 // and an isolated data dir, so the production instance and its data dir are
-// never touched. Requires a prior `pnpm build` (the test:e2e script does it).
+// never touched. Requires a prior `pnpm build`.
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 60_000,
   fullyParallel: false,
   use: {
     baseURL: "http://127.0.0.1:4599",
-    channel: "chrome",
+    ...(process.env.CI ? {} : { channel: "chrome" }),
     screenshot: "only-on-failure",
   },
   webServer: {

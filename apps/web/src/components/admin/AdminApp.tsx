@@ -1,5 +1,5 @@
 // Admin area root: login gate, then the tabbed control room.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AuthMe } from "@/types";
 import { api, getApiBase, setApiToken, subscribeApiBase } from "@/lib/client";
 import { useToasts } from "@/components/ui";
@@ -9,27 +9,30 @@ import { AdminTabs } from "@/components/admin/AdminTabs";
 export default function AdminApp() {
   const [me, setMe] = useState<AuthMe | null>(null);
   const [apiBase, setApiBaseState] = useState(getApiBase);
+  const authCheck = useRef<AbortController | null>(null);
   const { push, list: toasts } = useToasts();
 
   useEffect(() => {
     return subscribeApiBase(() => {
+      authCheck.current?.abort();
       setMe(null);
       setApiBaseState(getApiBase());
     });
   }, []);
 
   useEffect(() => {
-    let active = true;
-    api<AuthMe>("/api/auth/me")
+    const request = new AbortController();
+    authCheck.current = request;
+    api<AuthMe>("/api/auth/me", { signal: request.signal })
       .then((res) => {
-        if (active) setMe(res);
+        if (!request.signal.aborted) setMe(res);
       })
-      .catch(() => {
-        if (active) setMe({ authed: false, user: null, publicView: true });
+      .catch((error) => {
+        if (request.signal.aborted) return;
+        console.error("Could not check the admin session", error);
+        setMe({ authed: false, user: null, publicView: true });
       });
-    return () => {
-      active = false;
-    };
+    return () => request.abort();
   }, [apiBase]);
 
   if (!me) {
@@ -48,7 +51,14 @@ export default function AdminApp() {
     );
   }
   if (!me.authed)
-    return <Login onDone={() => setMe({ authed: true, user: "admin", publicView: true })} />;
+    return (
+      <Login
+        onDone={() => {
+          authCheck.current?.abort();
+          setMe({ authed: true, user: "admin", publicView: true });
+        }}
+      />
+    );
   return (
     <>
       <AdminTabs

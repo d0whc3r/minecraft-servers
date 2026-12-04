@@ -1,6 +1,9 @@
+import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkButton } from "@minecraft-servers/ui/external-link-button";
 import type { ReactNode } from "react";
 import type { ServerStatus } from "@/types";
-import { buttonClass, Chip, CopyValue, InfoField, Modal, MONO, StateBadge } from "@/components/ui";
+import { buttonClass } from "@minecraft-servers/ui/button";
+import { Chip, CopyValue, InfoField, Modal, MONO, StateBadge } from "@/components/ui";
 
 interface ServerDetailsModalProps {
   server: ServerStatus;
@@ -29,16 +32,14 @@ export function ServerDetailsModal({
           {s.description ? <p className="text-dim">{s.description}</p> : null}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {s.modUrl ? (
-              <a
+              <ExternalLinkButton
                 href={s.modUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 title="Open the official modpack page to verify the version your client needs"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ok/50 bg-ok/10 px-3.5 py-2 text-sm font-semibold text-ok transition-colors hover:bg-ok/25"
               >
-                Official {s.platform} page <span aria-hidden="true">↗</span>
+                Official {s.platform} page{" "}
+                <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
                 <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              </ExternalLinkButton>
             ) : (
               <Chip>{s.platform}</Chip>
             )}

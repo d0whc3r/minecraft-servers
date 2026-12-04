@@ -1,5 +1,5 @@
 // Server-state indicators: dot and semantic status badge.
-import { cn } from "@/components/ui/cn.js";
+import { cn } from "@minecraft-servers/ui/cn";
 
 export const STATE_LABELS: Record<string, string> = {
   running: "Running",

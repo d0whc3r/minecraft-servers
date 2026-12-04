@@ -14,7 +14,7 @@ import {
 import { features, moveToTarget } from "@/components/data-table/features.js";
 import type { DataTableColumn, TableFilter } from "@/components/data-table/features.js";
 import { TableToolbar } from "@/components/data-table/TableToolbar.js";
-import { cn } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
 
 interface DataTableProps<TData extends RowData> {
   data: TData[];

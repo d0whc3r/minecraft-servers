@@ -1,7 +1,7 @@
 // Form fields and filter controls: labels, the shared input class, the search
 // box and the counted segmented filter group.
 import type { ReactNode } from "react";
-import { cn } from "@/components/ui/cn.js";
+import { cn } from "@minecraft-servers/ui/cn";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -22,8 +22,7 @@ export function InfoField({ label, children }: { label: string; children: ReactN
   );
 }
 
-export const inputClass =
-  "min-h-10 rounded-md border border-edge bg-base px-3 py-2 font-sans text-sm text-ink placeholder:text-dim transition-colors duration-150 hover:border-edge-hover focus:border-ok";
+export const inputClass = "mc-field";
 
 export function FilterSearch({
   value,
@@ -58,7 +57,7 @@ export function FilterSearch({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-label={label}
-        className={cn(inputClass, "w-full pl-9")}
+        className={cn(inputClass, "w-full [--mc-field-start:2.25rem]")}
       />
     </div>
   );
@@ -88,12 +87,7 @@ export function CountedFilterGroup<T extends string>({
             key={option.value}
             type="button"
             aria-pressed={active}
-            className={cn(
-              "inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md border-0 px-1.5 font-sans text-xs font-semibold transition-colors duration-150 sm:gap-1.5 sm:px-2.5",
-              active
-                ? "bg-raise text-ink ring-1 ring-inset ring-edge"
-                : "bg-transparent text-dim hover:text-ink",
-            )}
+            className="mc-choice text-xs font-semibold [--mc-choice-padding:0.5rem]"
             onClick={() => onChange(option.value)}
           >
             {option.label}

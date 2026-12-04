@@ -1,5 +1,6 @@
 // Official catalog modal: browse official server profiles and enable or disable
 // them with one click so they appear in both Admin and the Overview dashboard.
+import { externalLinkProps } from "@minecraft-servers/ui/external-link";
 import { useEffect, useMemo, useState } from "react";
 import type { CatalogProfile, ServerStatus } from "@/types";
 import { api } from "@/lib/client";
@@ -11,9 +12,9 @@ import {
   profilePlatformLabel,
   type CatalogStatusFilter,
 } from "@/lib/catalogFilters";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button } from "@minecraft-servers/ui/button";
 import {
-  Button,
-  cn,
   CountedFilterGroup,
   FilterSearch,
   inputClass,
@@ -259,11 +260,11 @@ export function CatalogModal({
                           {profile.modUrl && (
                             <a
                               href={profile.modUrl}
-                              target="_blank"
-                              rel="noreferrer"
+                              {...externalLinkProps}
                               className="text-dim underline underline-offset-2 hover:text-ink"
                             >
                               Modpack page
+                              <span className="sr-only"> (opens in a new tab)</span>
                             </a>
                           )}
                         </div>

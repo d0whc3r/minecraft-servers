@@ -13,11 +13,15 @@ WORKDIR /mono
 # Workspace manifests first: the dependency layer only rebuilds when they do.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
+COPY packages/ui/package.json packages/ui/
+COPY packages/profiles/package.json packages/profiles/
 RUN npm install --global "pnpm@$(node -p 'require("./package.json").devEngines.packageManager.version')" \
   && pnpm install --frozen-lockfile
 
 # Panel sources + compile (Tailwind/Astro/React bundle).
 COPY apps/web/ apps/web/
+COPY packages/ui/ packages/ui/
+COPY packages/profiles/ packages/profiles/
 RUN pnpm --filter @minecraft-servers/web build
 
 # ---------------------------------------------------------------------------

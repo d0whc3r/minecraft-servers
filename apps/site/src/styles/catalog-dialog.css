@@ -1,0 +1,59 @@
+html:has(.catalog-dialog) {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* Locking the body instead makes it the sticky header's scroll container. */
+body[data-scroll-locked]:has(.catalog-dialog) {
+  overflow: clip !important;
+  margin-right: 0 !important;
+}
+
+.catalog-overlay,
+.catalog-dialog {
+  --mc-dialog-layer: var(--z-modal);
+  --mc-dialog-top: var(--site-header-height);
+}
+
+.catalog-dialog {
+  --mc-dialog-gutter: var(--space-lg);
+  --mc-dialog-width: 52rem;
+  --mc-dialog-inline-gap: var(--space-xl);
+  --mc-dialog-max-height: calc(100dvh - var(--site-header-height) - var(--space-xl));
+  border-top: 3px solid var(--mc-accent);
+}
+
+.catalog-dialog .mc-dialog__header {
+  padding: var(--mc-dialog-gutter);
+  background: var(--mc-raised);
+}
+
+.catalog-dialog .mc-dialog__title {
+  max-width: none;
+  font-size: clamp(1.25rem, 3.2vw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+.catalog-dialog .mc-dialog__close {
+  width: 44px;
+  min-height: 44px;
+}
+
+.catalog-dialog__fallback {
+  display: inline-block;
+  margin-top: var(--space-sm);
+  color: var(--mc-accent);
+}
+
+@media (max-width: 40rem) {
+  .catalog-overlay,
+  .catalog-dialog {
+    --mc-dialog-top: 0px;
+  }
+
+  .catalog-dialog {
+    --mc-dialog-gutter: var(--space-md);
+    --mc-dialog-inline-gap: var(--space-md);
+    --mc-dialog-max-height: calc(100dvh - var(--space-md));
+  }
+}

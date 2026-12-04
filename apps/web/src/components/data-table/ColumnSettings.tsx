@@ -3,7 +3,7 @@ import type { ColumnOrderState } from "@tanstack/react-table";
 import type { SetStateAction } from "react";
 import type { RowData } from "@tanstack/react-table";
 import { columnLabel, shiftOne, type DataTableInstance } from "@/components/data-table/features.js";
-import { cn } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
 
 export function ColumnSettings<TData extends RowData>({
   table,

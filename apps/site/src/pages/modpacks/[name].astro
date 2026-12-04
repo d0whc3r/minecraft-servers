@@ -1,9 +1,14 @@
 ---
+import { buttonClass } from "@minecraft-servers/ui/button";
+import { ExternalLinkButton } from "@minecraft-servers/ui/external-link-button";
 import type { GetStaticPaths } from "astro";
+import CopyButton from "@minecraft-servers/ui/copy-button.astro";
 import PageHead from "../../components/PageHead.astro";
-import { loadModpackOverview, loadModpacks } from "../../lib/catalog";
-import { builderPath, homePath, modpackPath, repoUrl } from "../../lib/site";
+import SiteHeader from "../../components/SiteHeader.astro";
+import { loadModpackOverview, loadModpacks, officialStartCommand } from "../../lib/catalog";
+import { builderPath, homePath, modpackDocPath, modpackPath } from "../../lib/site";
 import "../../styles/page.css";
+import "../../styles/modpack-profile.css";
 
 export const getStaticPaths = (() =>
   loadModpacks().map((pack) => ({
@@ -12,96 +17,82 @@ export const getStaticPaths = (() =>
   }))) satisfies GetStaticPaths;
 
 const { pack } = Astro.props;
+const startCommand = officialStartCommand(pack.name);
 const overview = loadModpackOverview(pack.name);
-const guideUrl = `${repoUrl}/blob/master/docs/modpacks/${pack.name}.md`;
+const guideUrl = modpackDocPath(pack.name);
 const title = `${pack.title} | Minecraft Server Setup`;
 const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} with Docker Compose. See default RAM, profile requirements, and the start command.`;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <PageHead title={title} description={description} path={modpackPath(pack.name)} />
   </head>
   <body>
-    <main class="container band profile">
+    <SiteHeader />
+    <main class="container profile-page">
       <nav aria-label="Breadcrumb">
-        <a href={`${homePath}#catalog`}>Minecraft server catalog</a>
+        <a href={`${homePath}#catalog`}>Back to catalog</a>
       </nav>
-      <h1>{pack.title}</h1>
-      <p class="lead">{overview}</p>
-      <dl class="profile__details">
-        <div>
-          <dt>Minecraft Java version</dt>
-          <dd>{pack.mcVersion}</dd>
-        </div>
-        <div>
-          <dt>Default server RAM</dt>
-          <dd>{pack.memory}</dd>
-        </div>
-        <div>
-          <dt>Profile platform</dt>
-          <dd>{pack.platform}</dd>
-        </div>
-      </dl>
-      <section aria-labelledby="setup-title">
-        <h2 id="setup-title">Run the server with mcservers</h2>
-        <p>
-          <a href={`${homePath}#install`}>
-            Install <code>mcservers</code>
-          </a>{" "}
-          and check the <a href={guideUrl}>profile guide on GitHub</a> for required downloads,
-          settings, and the matching client version. Then create and start the server:
-        </p>
-        <pre><code>mcservers create {pack.name} official:{pack.name}
-mcservers start {pack.name}</code></pre>
-        <p>
-          Want to tweak RAM, version, or extra settings?{" "}
-          <a href={`${builderPath}?from=${encodeURIComponent(pack.name)}`}>
-            Customize this profile in the .env builder
+      <h1 class="profile-page__title">{pack.title}</h1>
+      <article class="modpack-profile" data-modpack-profile>
+        <p class="modpack-profile__overview">{overview}</p>
+        <dl class="modpack-profile__specs">
+          <div>
+            <dt>Minecraft Java</dt>
+            <dd>{pack.mcVersion}</dd>
+          </div>
+          <div>
+            <dt>Default RAM</dt>
+            <dd>{pack.memory}</dd>
+          </div>
+          <div>
+            <dt>Platform</dt>
+            <dd>{pack.platform}</dd>
+          </div>
+        </dl>
+        <section class="well" aria-labelledby="modpack-setup-title">
+          <div class="well__body">
+            <h2 class="modpack-profile__setup-title" id="modpack-setup-title">
+              Run with mcservers
+            </h2>
+            <p>
+              <a href={`${homePath}#install`}>
+                Install <code>mcservers</code>
+              </a>{" "}
+              and check the profile guide for required downloads, settings, and the matching client
+              version. Official profiles are auto-created on first start.
+            </p>
+            <div class="cmd-row">
+              <pre><code>{startCommand}</code></pre>
+              <CopyButton text={startCommand} label={`Copy mcservers command for ${pack.name}`} />
+            </div>
+          </div>
+        </section>
+        <div class="modpack-profile__actions">
+          <a class={buttonClass("primary")} href={guideUrl}>
+            Profile guide
           </a>
-          .
-        </p>
-        {pack.url && <a href={pack.url}>Upstream project on {pack.platform}</a>}
-      </section>
+          <a class={buttonClass()} href={`${builderPath}?from=${encodeURIComponent(pack.name)}`}>
+            Customize .env
+          </a>
+          {pack.url && <ExternalLinkButton href={pack.url}>Upstream project</ExternalLinkButton>}
+        </div>
+      </article>
     </main>
   </body>
 </html>
 
 <style>
-  .profile {
+  .profile-page {
+    max-width: 64rem;
     display: grid;
     gap: var(--space-lg);
+    padding-block: var(--space-xl) var(--space-2xl);
   }
 
-  .profile__details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-lg);
-    margin: 0;
-  }
-
-  dt {
-    color: var(--color-ink-2);
-  }
-
-  dd {
-    margin-inline-start: 0;
-    font-weight: 700;
-  }
-
-  section {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-md);
-  }
-
-  pre {
-    max-width: 100%;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    margin: 0;
-    padding: var(--space-md);
-    border: var(--rule-hair) solid var(--color-rule);
+  .profile-page__title {
+    max-width: none;
   }
 </style>

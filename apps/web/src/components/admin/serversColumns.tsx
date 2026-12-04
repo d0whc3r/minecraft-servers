@@ -2,7 +2,8 @@
 // players and the start/stop/details quick actions).
 import type { ServerStatus } from "@/types";
 import type { DataTableColumn } from "@/components/data-table";
-import { Button, MONO, StateBadge } from "@/components/ui";
+import { Button } from "@minecraft-servers/ui/button";
+import { MONO, StateBadge } from "@/components/ui";
 
 export function buildServersColumns({
   disabled,

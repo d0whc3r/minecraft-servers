@@ -11,15 +11,9 @@ import {
 } from "@/lib/client";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import type { ToastPush } from "@/components/ui";
-import {
-  Button,
-  buttonClass,
-  cn,
-  CountedFilterGroup,
-  FilterSearch,
-  inputClass,
-  MONO,
-} from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button, buttonClass } from "@minecraft-servers/ui/button";
+import { CountedFilterGroup, FilterSearch, inputClass, MONO } from "@/components/ui";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 
 type BackupFilter = "all" | "checksum" | "unchecked";

@@ -1,34 +1,31 @@
 /* Hallmark · redesign: full · shape: app screen · theme: Minecraft Panel · v2.0.0 */
 /* The catalogue leads with connection details, and admin leads with its work table. */
 @import "tailwindcss";
+@import "@minecraft-servers/ui/theme.css";
+@import "@minecraft-servers/ui/controls.css";
 
 /* Operations console design tokens: restrained obsidian-forest palette,
    fixed rem hierarchy, and semantic status colors. */
 @theme {
-  --color-base: #0b110f;
-  --color-panel: #121b17;
-  --color-raise: #1a2821;
-  --color-raise-hover: #22352a;
-  --color-edge: #2b3c33;
-  --color-edge-hover: #3d5248;
-  --color-edge2: #1b2621;
-  --color-ink: #eef5f0;
-  --color-ink-on-ok: #06110b;
-  --color-ink-on-bad: #1c0b09;
-  --color-dim: #a4b7aa;
+  --color-base: var(--mc-canvas);
+  --color-panel: var(--mc-surface);
+  --color-raise: var(--mc-raised);
+  --color-raise-hover: var(--mc-raised-hover);
+  --color-edge: var(--mc-border);
+  --color-edge-hover: var(--mc-border-strong);
+  --color-edge2: var(--mc-raised);
+  --color-ink: var(--mc-text);
+  --color-ink-on-ok: var(--mc-success-ink);
+  --color-dim: var(--mc-text-soft);
 
-  --color-ok: #5ee09a;
-  --color-ok-hover: #7ae9ad;
-  --color-warn: #f0b45c;
-  --color-bad: #f27464;
-  --color-bad-hover: #f68c7f;
+  --color-ok: var(--mc-success);
+  --color-warn: var(--mc-warning);
+  --color-bad: var(--mc-danger);
   --color-idle: #6e8078;
-  --color-backdrop: rgba(5, 9, 8, 0.76);
   --color-tap: rgba(94, 224, 154, 0.12);
 
-  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono:
-    "JetBrains Mono", ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+  --font-sans: var(--mc-font-body);
+  --font-mono: var(--mc-font-code);
 }
 
 :root {
@@ -38,7 +35,6 @@
 
 @layer base {
   html {
-    color-scheme: dark;
     overflow-x: clip;
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
@@ -81,22 +77,14 @@
   h1,
   h2,
   h3 {
+    font-family: var(--mc-font-display);
+    letter-spacing: var(--mc-heading-tracking);
     text-wrap: balance;
     scroll-margin-top: 5rem;
   }
 
   table {
     font-variant-numeric: tabular-nums;
-  }
-
-  button:focus-visible,
-  a:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible,
-  summary:focus-visible {
-    outline: 2px solid var(--color-ok);
-    outline-offset: 2px;
   }
 }
 
@@ -138,8 +126,9 @@
     @apply grid size-8 shrink-0 place-items-center rounded-md bg-ok p-1.5 text-ink-on-ok;
   }
 
-  .brand__mark svg {
-    @apply size-full;
+  .brand__mark .mc-brand-mark {
+    width: 100%;
+    height: 100%;
     image-rendering: pixelated;
   }
 
@@ -148,7 +137,9 @@
   }
 
   .brand__copy strong {
-    @apply text-[0.95rem] font-bold tracking-[-0.015em];
+    @apply text-[0.95rem] font-semibold;
+    font-family: var(--mc-font-display);
+    letter-spacing: var(--mc-heading-tracking);
   }
 
   .brand__copy small {
@@ -184,7 +175,7 @@
   }
 
   .app-nav svg {
-    @apply size-4 fill-current;
+    @apply size-4 fill-none;
   }
 
   .app-footer {
@@ -254,4 +245,8 @@
   html {
     scroll-behavior: auto;
   }
+}
+
+.panel-dialog--wide {
+  --mc-dialog-width: 53.75rem;
 }

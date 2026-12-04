@@ -1,6 +1,6 @@
 // Summary tiles above the server list: totals, live player sparkline.
 import type { ReactNode } from "react";
-import { cn } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
 
 export function Stat({
   value,

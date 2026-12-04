@@ -7,7 +7,9 @@ import {
   setApiBase,
   subscribeApiBase,
 } from "@/lib/client";
-import { Button, cn, Field, inputClass, Modal, MONO } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button } from "@minecraft-servers/ui/button";
+import { Field, inputClass, Modal, MONO } from "@/components/ui";
 
 export function ApiEndpointControl({
   triggerLabel,

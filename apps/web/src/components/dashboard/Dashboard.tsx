@@ -13,7 +13,9 @@ import {
 } from "@/lib/serverFilters";
 import { adminServerHref } from "@/lib/serverLinks";
 import { ServerDetailsModal } from "@/components/ServerDetailsModal";
-import { Button, cn, CountedFilterGroup, FilterSearch } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button } from "@minecraft-servers/ui/button";
+import { CountedFilterGroup, FilterSearch } from "@/components/ui";
 import { useStatusPolling } from "@/hooks/useStatusPolling";
 import { ServerCard } from "@/components/dashboard/ServerCard";
 import { ServersTable } from "@/components/dashboard/ServersTable";

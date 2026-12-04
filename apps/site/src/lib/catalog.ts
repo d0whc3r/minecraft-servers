@@ -140,6 +140,10 @@ export function loadChartNames(): string[] {
     .sort((a, b) => a.localeCompare(b));
 }
 
+export function officialStartCommand(name: string): string {
+  return `mcservers start ${name}`;
+}
+
 export function loadModpackOverview(name: string): string {
   const markdown = fs.readFileSync(path.join(GUIDES_DIR, `${name}.md`), "utf8");
   const intro = markdown.split(/^## Overview\s*$/m)[1] ?? markdown.replace(/^# .+\r?\n/, "");

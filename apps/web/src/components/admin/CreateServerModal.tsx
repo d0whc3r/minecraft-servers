@@ -1,7 +1,12 @@
+import { profileEnvName, serializePortableProfile } from "@minecraft-servers/profiles/portable-env";
+import { CopyButton } from "@minecraft-servers/ui/copy-button";
+import { downloadText } from "@minecraft-servers/ui/download";
 import { useEffect, useState, type FormEvent } from "react";
 import type { CatalogProfile } from "@/types";
 import { api } from "@/lib/client";
-import { Button, cn, Field, inputClass, Modal, type useToasts } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button } from "@minecraft-servers/ui/button";
+import { Field, inputClass, Modal, type useToasts } from "@/components/ui";
 
 interface ServerTypeOption {
   id: string;
@@ -31,13 +36,6 @@ function resolveEnvType(typeId: string): string {
   const upper = typeId.toUpperCase();
   if (upper === "CURSEFORGE") return "AUTO_CURSEFORGE";
   return upper;
-}
-
-function formatEnvValue(value: string): string {
-  if (/[\s#"']/.test(value)) {
-    return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
-  }
-  return value;
 }
 
 export function CreateServerModal({
@@ -110,56 +108,18 @@ export function CreateServerModal({
     setMotd(preset.motd ?? "");
   };
 
-  const buildEnvPreview = () => {
-    const serverName = name.trim().toLowerCase() || "my-server";
-    const envType = resolveEnvType(type);
-    const lines = [
-      `# ${serverName} - Custom Minecraft server profile`,
-      `SERVER_NAME=${serverName}`,
-      `TYPE=${envType}`,
-      `VERSION=${version.trim() || typeSpec?.defaultVersion || "LATEST"}`,
-      `MEMORY=${memory}`,
-    ];
-    if (modpack.trim()) {
-      if (envType === "MODRINTH") {
-        lines.push(`MODRINTH_MODPACK=${modpack.trim()}`);
-      } else if (envType === "AUTO_CURSEFORGE") {
-        const key = /^https?:\/\//.test(modpack.trim()) ? "CF_PAGE_URL" : "CF_SLUG";
-        lines.push(`${key}=${modpack.trim()}`);
-      }
-    }
-    lines.push("ENABLE_RCON=true");
-    if (maxPlayers.trim()) lines.push(`MAX_PLAYERS=${maxPlayers.trim()}`);
-    if (difficulty) lines.push(`DIFFICULTY=${difficulty}`);
-    if (motd.trim()) lines.push(`MOTD=${formatEnvValue(motd.trim())}`);
-    for (const line of extraEnv.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (trimmed && !trimmed.startsWith("#")) lines.push(trimmed);
-    }
-    return `${lines.join("\n")}\n`;
-  };
-
-  const copyEnv = async () => {
-    try {
-      await navigator.clipboard.writeText(buildEnvPreview());
-      push("ok", "Copied .env", "Profile copied to clipboard.");
-    } catch {
-      push("err", "Copy failed", "Could not access the clipboard.");
-    }
-  };
-
-  const downloadEnv = () => {
-    const serverName = name.trim().toLowerCase() || "my-server";
-    const blob = new Blob([buildEnvPreview()], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${serverName}.env`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  };
+  const buildEnvPreview = () =>
+    serializePortableProfile({
+      name,
+      type: resolveEnvType(type),
+      version: version.trim() || typeSpec?.defaultVersion || "LATEST",
+      memory,
+      modpack,
+      difficulty,
+      maxPlayers,
+      motd,
+      extraEnv,
+    });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -387,11 +347,13 @@ export function CreateServerModal({
             <Button onClick={() => setShowEnvPreview((v) => !v)}>
               {showEnvPreview ? "Hide .env preview" : "Preview .env"}
             </Button>
-            <Button onClick={copyEnv}>Copy .env</Button>
-            <Button onClick={downloadEnv}>Download .env</Button>
+            <CopyButton readText={buildEnvPreview}>Copy .env</CopyButton>
+            <Button onClick={() => downloadText(`${profileEnvName(name)}.env`, buildEnvPreview())}>
+              Download .env
+            </Button>
           </div>
           {showEnvPreview && (
-            <pre className="m-0 max-h-48 overflow-auto rounded-lg border border-border bg-black/30 p-3 font-mono text-[0.8rem] leading-relaxed">
+            <pre className="m-0 max-h-48 overflow-auto rounded-lg border border-edge bg-base p-3 font-mono text-[0.8rem] leading-relaxed">
               {buildEnvPreview()}
             </pre>
           )}

@@ -11,7 +11,9 @@ import {
   subscribeApiBase,
 } from "@/lib/client";
 import { ApiEndpointControl } from "@/components/ApiEndpointControl";
-import { Button, cn, Field, inputClass } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Button } from "@minecraft-servers/ui/button";
+import { Field, inputClass } from "@/components/ui";
 
 export function Login({ onDone }: { onDone: () => void }) {
   const staticMode = isStaticPanel();

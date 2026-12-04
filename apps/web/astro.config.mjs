@@ -61,6 +61,8 @@ export default defineConfig({
     },
   },
   vite: {
+    // Serve even small font subsets as files so the same-origin CSP can load them.
+    build: { assetsInlineLimit: 0 },
     plugins: [tailwindcss()],
     define: {
       "import.meta.env.PUBLIC_PANEL_STATIC": JSON.stringify(isStatic ? "1" : "0"),

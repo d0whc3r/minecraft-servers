@@ -177,3 +177,28 @@ test("sign out returns to the login form", async ({ page }) => {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
 });
+
+test("admin tabs keep valid panels and one keyboard stop", async ({ page }) => {
+  await signIn(page);
+  const tabs = page.getByRole("tablist", { name: "Admin sections" }).getByRole("tab");
+  const servers = page.getByRole("tab", { name: "Servers", exact: true });
+  const backups = page.getByRole("tab", { name: "Backups", exact: true });
+  const system = page.getByRole("tab", { name: "System", exact: true });
+
+  await expect(tabs).toHaveCount(3);
+  for (const tab of await tabs.all()) {
+    const panelId = await tab.getAttribute("aria-controls");
+    await expect(page.locator(`[id="${panelId}"][role="tabpanel"]`)).toHaveCount(1);
+  }
+  await expect(servers).toHaveAttribute("tabindex", "0");
+  await expect(backups).toHaveAttribute("tabindex", "-1");
+  await servers.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(backups).toBeFocused();
+  await expect(backups).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/#backups$/);
+  await page.keyboard.press("End");
+  await expect(system).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(servers).toBeFocused();
+});

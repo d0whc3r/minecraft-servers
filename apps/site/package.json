@@ -7,9 +7,20 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "astro": "7.4.14"
+    "@astrojs/react": "7.1.9",
+    "@minecraft-servers/profiles": "workspace:*",
+    "@minecraft-servers/ui": "workspace:*",
+    "astro": "7.4.14",
+    "lucide-react": "^1.87.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
   }
 }

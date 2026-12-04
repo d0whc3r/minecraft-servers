@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 // Shared API endpoint control across Overview (Dashboard) and Admin (Login + AdminTabs).
 import { createElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { getApiBase, setApiBase } from "@/lib/client";
 import { ApiEndpointControl } from "@/components/ApiEndpointControl";
 import Dashboard from "@/components/dashboard/Dashboard";
 import { Login } from "@/components/admin/Login";
 import { AdminTabs } from "@/components/admin/AdminTabs";
+import AdminApp from "@/components/admin/AdminApp";
 
 const emptyStatus = {
   now: Date.now(),
@@ -25,11 +26,11 @@ const emptyStatus = {
 };
 
 describe("ApiEndpointControl shared between Overview and Admin", () => {
-  let fetchMock: ReturnType<typeof vi.fn>;
+  let fetchMock: Mock<typeof fetch>;
 
   beforeEach(() => {
     window.localStorage.clear();
-    fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    fetchMock = vi.fn<typeof fetch>(async (input) => {
       const url = String(input);
       if (url.endsWith("/api/auth/me")) {
         return new Response(JSON.stringify({ authed: false, user: null, publicView: true }), {
@@ -48,6 +49,7 @@ describe("ApiEndpointControl shared between Overview and Admin", () => {
     cleanup();
     window.localStorage.clear();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it("validates invalid URLs, saves valid URLs, and resets to default", () => {
@@ -113,5 +115,34 @@ describe("ApiEndpointControl shared between Overview and Admin", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save URL" }));
 
     expect(getApiBase()).toBe("https://remote.example.com");
+  });
+
+  it("keeps the admin signed in when an earlier session check finishes after login", async () => {
+    vi.stubEnv("PUBLIC_PANEL_STATIC", "1");
+    const newBase = "https://mc-api.example.test";
+    const sessionCheck = Promise.withResolvers<Response>();
+    const defaultFetch = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      if (String(input) === `${newBase}/api/auth/me`) return sessionCheck.promise;
+      if (String(input) === `${newBase}/api/auth/login`) {
+        return Promise.resolve(Response.json({ ok: true, token: "test-token" }));
+      }
+      return defaultFetch(input);
+    });
+
+    render(createElement(AdminApp));
+    fireEvent.change(await screen.findByLabelText("Management API URL"), {
+      target: { value: newBase },
+    });
+    fireEvent.change(screen.getByLabelText("API Token"), { target: { value: "test-token" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+
+    await screen.findByRole("heading", { name: "Control room" });
+    expect(fetchMock).toHaveBeenCalledWith(`${newBase}/api/auth/me`, expect.any(Object));
+
+    await act(async () => {
+      sessionCheck.resolve(Response.json({ authed: false, user: null, publicView: true }));
+    });
+    expect(screen.getByRole("heading", { name: "Control room" })).toBeTruthy();
   });
 });

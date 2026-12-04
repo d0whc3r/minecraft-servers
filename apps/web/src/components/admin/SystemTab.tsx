@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import type { SystemInfo } from "@/types";
 import { api, formatBytes, formatUptime, startPolling } from "@/lib/client";
-import { cn, Meter, MONO } from "@/components/ui";
+import { cn } from "@minecraft-servers/ui/cn";
+import { Meter, MONO } from "@/components/ui";
 
 const RESOURCE_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 const RESOURCE_PANEL = "flex flex-col gap-3 rounded-xl border border-edge bg-panel p-4";

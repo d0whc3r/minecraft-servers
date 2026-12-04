@@ -1,5 +1,12 @@
 {
   "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@minecraft-servers/ui": ["../../packages/ui/src"]
+    }
+  },
   "include": [".astro/types.d.ts", "src/**/*"],
   "exclude": ["dist"]
 }
