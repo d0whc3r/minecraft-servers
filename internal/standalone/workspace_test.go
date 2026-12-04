@@ -109,7 +109,7 @@ func TestRejectsInvalidProfileAndNames(t *testing.T) {
 	}
 }
 
-func TestChecksLocalPackAndInternetAuthentication(t *testing.T) {
+func TestChecksLocalPackAndAllowsOfflineModeOnLAN(t *testing.T) {
 	ws := testWorkspace(t)
 	profile := catalog.Profile{ID: "forge", Env: []byte(
 		"TYPE=FORGE\nVERSION=1.21.1\nMEMORY=2G\nGENERIC_PACK=/mods/server.zip\nONLINE_MODE=false\n",
@@ -128,8 +128,8 @@ func TestChecksLocalPackAndInternetAuthentication(t *testing.T) {
 		t.Fatal(err)
 	}
 	ws.settings.BindAddress = "0.0.0.0"
-	if err := ws.checkRequirements("local-forge"); err == nil || !strings.Contains(err.Error(), "ONLINE_MODE=true") {
-		t.Fatalf("expected to block LAN access without authentication, got %v", err)
+	if err := ws.checkRequirements("local-forge"); err != nil {
+		t.Fatalf("ONLINE_MODE=false must be allowed on a LAN bind: %v", err)
 	}
 }
 
@@ -297,13 +297,8 @@ func TestDefaultsEnvPrecedenceAndValidation(t *testing.T) {
 		t.Fatalf("expected defaults.env fallback for JAVA_VERSION and DOCKER_MEM_LIMIT, got %+v", env)
 	}
 
-	// Non-loopback check sees ONLINE_MODE=false from defaults.env when profile omits it.
 	lanWS := ws
 	lanWS.settings.BindAddress = "0.0.0.0"
-	if err := lanWS.checkRequirements("curse"); err == nil || !strings.Contains(err.Error(), "ONLINE_MODE=true") {
-		t.Fatalf("expected defaults.env ONLINE_MODE=false to apply on non-loopback, got %v", err)
-	}
-
 	// Server defining its own JAVA_VERSION, DOCKER_MEM_LIMIT, and ONLINE_MODE overrides defaults.env.
 	overridden := catalog.Profile{ID: "custom", Env: []byte(
 		"TYPE=PAPER\nVERSION=1.21.4\nMEMORY=2G\nJAVA_VERSION=java17\nDOCKER_MEM_LIMIT=3g\nONLINE_MODE=true\n",
@@ -312,7 +307,7 @@ func TestDefaultsEnvPrecedenceAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := lanWS.checkRequirements("custom"); err != nil {
-		t.Fatalf("expected profile ONLINE_MODE=true to override defaults.env: %v", err)
+		t.Fatal(err)
 	}
 	customEnv, err := ws.serverEnv("custom")
 	if err != nil {

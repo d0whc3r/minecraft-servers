@@ -102,8 +102,8 @@ func RenderProfile(spec ProfileSpec) ([]byte, error) {
 	if difficulty != "" && !slices.Contains([]string{"peaceful", "easy", "normal", "hard"}, difficulty) {
 		return nil, fmt.Errorf("invalid difficulty %q (use peaceful, easy, normal, or hard)", difficulty)
 	}
-	if spec.MaxPlayers < 0 || spec.MaxPlayers > 1000 {
-		return nil, errors.New("max players must be between 1 and 1000")
+	if spec.MaxPlayers < 0 {
+		return nil, errors.New("max players must be a positive number")
 	}
 
 	var b strings.Builder

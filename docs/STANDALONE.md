@@ -219,7 +219,7 @@ curl -fsSL https://github.com/d0whc3r/minecraft-servers/releases/latest/download
 
 Pass `--purge-workspace --yes` to `mcservers uninstall` if you also want to delete the workspace directory.
 
-Additional servers share the router and are addressed as `NAME.<routeDomain>`. Set `routeDomain`, `bindAddress`, and `port` in `.mcservers/workspace.json` for the network you intend to use. Configure DNS or a hosts entry for each name. Use one auto-discovering mc-router stack per Docker daemon, including any stack started from a repository checkout. For LAN access, keep `ONLINE_MODE=true` in `defaults.env` before changing the bind address. An explicit workspace path keeps instances and credentials separate from a repository checkout.
+Additional servers share the router and are addressed as `NAME.<routeDomain>`. Set `routeDomain`, `bindAddress`, and `port` in `.mcservers/workspace.json` for the network you intend to use. Configure DNS or a hosts entry for each name. Use one auto-discovering mc-router stack per Docker daemon, including any stack started from a repository checkout. `ONLINE_MODE` is your choice on any bind address: with `ONLINE_MODE=false`, any player who reaches the port can join with any name. An explicit workspace path keeps instances and credentials separate from a repository checkout.
 
 The [repository quick start](QUICKSTART.md) covers the Bash scripts, terminal dashboard, web panel, and advanced management. The [Kubernetes guide](KUBERNETES.md) covers Helm installs.
 

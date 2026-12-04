@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -270,11 +269,6 @@ func (w Workspace) startRouter(ctx context.Context, out io.Writer) error {
 			return err
 		}
 	}
-	if !w.isLoopback() {
-		if err := w.checkRunningAuthentication(ctx); err != nil {
-			return err
-		}
-	}
 	// Rootless Podman mounts its socket as 0600 for the namespace root, which
 	// the non-root mc-router user cannot open. Root in a rootless container is
 	// the host user, so this gains no privileges.
@@ -366,26 +360,6 @@ func (w Workspace) checkOtherStacks(ctx context.Context) error {
 
 func (w Workspace) isLoopback() bool { return net.ParseIP(w.settings.BindAddress).IsLoopback() }
 
-func (w Workspace) checkRunningAuthentication(ctx context.Context) error {
-	ids, err := w.runningServers(ctx)
-	if err != nil {
-		return err
-	}
-	for _, id := range ids {
-		// Print only the authentication setting. Container environment variables also contain secrets.
-		const onlineMode = `{{range .Config.Env}}{{if eq (index (split . "=") 0) "ONLINE_MODE"}}{{json .}}{{end}}{{end}}`
-		output, err := dockerOutput(ctx, "inspect", "--format", onlineMode, id)
-		if err != nil {
-			return err
-		}
-		var entry string
-		if err := json.Unmarshal([]byte(output), &entry); err != nil || !strings.EqualFold(entry, "ONLINE_MODE=true") {
-			return fmt.Errorf("container %s is running without ONLINE_MODE=true; stop it before publishing the router", id)
-		}
-	}
-	return nil
-}
-
 // Defaults returns the values of the workspace defaults.env.
 func (w Workspace) Defaults() (map[string]string, error) {
 	return w.mergedEnv(nil)
@@ -418,9 +392,6 @@ func (w Workspace) checkRequirements(name string) error {
 	}
 	if !strings.EqualFold(merged["EULA"], "true") {
 		return fmt.Errorf("%w: the Minecraft EULA must be accepted in %s", ErrRequirement, w.DefaultsEnvPath())
-	}
-	if !w.isLoopback() && !strings.EqualFold(merged["ONLINE_MODE"], "true") {
-		return fmt.Errorf("%w: serving outside loopback requires ONLINE_MODE=true in the instance profile", ErrRequirement)
 	}
 	for _, key := range []string{"GENERIC_PACK", "CF_MODPACK_ZIP"} {
 		if err := checkLocalPack(dir, key, values); err != nil {
