@@ -5,6 +5,22 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.6.0...v1.7.0) (2026-12-04)
+
+
+### Features
+
+* **docs:** add Starlight documentation portal and workspace scripts ([dfff912](https://github.com/d0whc3r/minecraft-servers/commit/dfff912ed447e8a4f07c83302274b764a8bcb9b7))
+* **mcservers:** add catalog diff/apply, network config, tunnel persistence, and forced dir cleanup ([dbcd920](https://github.com/d0whc3r/minecraft-servers/commit/dbcd920a5eb44faa8330d689bd232d3819960c97))
+* **packages:** add shared @minecraft-servers/ui and @minecraft-servers/profiles packages ([9293fa5](https://github.com/d0whc3r/minecraft-servers/commit/9293fa54fff47b9cddf651349ca1019257c33463))
+* **tui:** add server editor, official updates modal, and serve/network forms ([61e8b28](https://github.com/d0whc3r/minecraft-servers/commit/61e8b28e06c18c492a484876e27d5835b3232647))
+
+
+### Bug Fixes
+
+* **panel:** respect BASE_URL in panel links and surface serve action errors ([009db05](https://github.com/d0whc3r/minecraft-servers/commit/009db05c0857885d6576165a509feb8260a88647))
+* **web,ci:** run astro sync before tsc and fix create-server modal focus and e2e status locator ([d00eb07](https://github.com/d0whc3r/minecraft-servers/commit/d00eb075ca95282d6845229961ff035bb761f76c))
+
 ## [1.6.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.5.0...v1.6.0) (2026-12-04)
 
 
