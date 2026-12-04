@@ -5,6 +5,14 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.4](https://github.com/d0whc3r/minecraft-servers/compare/v1.11.3...v1.11.4) (2026-12-04)
+
+
+### Bug Fixes
+
+* **serve:** read MCSERVERS_API_TOKEN from defaults.env ([dbcbfbc](https://github.com/d0whc3r/minecraft-servers/commit/dbcbfbc5d85253dcdf60bafda9cc10b62c23d993))
+* **standalone:** stop forcing ONLINE_MODE=true on LAN binds ([5c26a65](https://github.com/d0whc3r/minecraft-servers/commit/5c26a65cdc1baf72a3afea41cfd154cf79601a87))
+
 ## [1.11.3](https://github.com/d0whc3r/minecraft-servers/compare/v1.11.2...v1.11.3) (2026-12-04)
 
 
