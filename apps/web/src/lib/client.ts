@@ -1,22 +1,107 @@
 // Client-side helpers shared by the React islands.
 
+const API_BASE_KEY = "mcpanel:apiBase";
+const API_TOKEN_KEY = "mcpanel:apiToken";
+export const DEFAULT_REMOTE_API_BASE = "http://127.0.0.1:8080";
+
+export function isStaticPanel(): boolean {
+  return import.meta.env.PUBLIC_PANEL_STATIC === "1";
+}
+
+function safeStorage(): Storage | null {
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getApiBase(): string {
+  const stored = safeStorage()?.getItem(API_BASE_KEY)?.trim() ?? "";
+  if (stored) return stored.replace(/\/+$/, "");
+  return isStaticPanel() ? DEFAULT_REMOTE_API_BASE : "";
+}
+
+export function setApiBase(url: string): void {
+  const storage = safeStorage();
+  if (!storage) return;
+  const normalized = url.trim().replace(/\/+$/, "");
+  if (normalized) {
+    storage.setItem(API_BASE_KEY, normalized);
+  } else {
+    storage.removeItem(API_BASE_KEY);
+  }
+}
+
+export function getApiToken(): string {
+  return safeStorage()?.getItem(API_TOKEN_KEY)?.trim() ?? "";
+}
+
+export function setApiToken(token: string): void {
+  const storage = safeStorage();
+  if (!storage) return;
+  const trimmed = token.trim();
+  if (trimmed) {
+    storage.setItem(API_TOKEN_KEY, trimmed);
+  } else {
+    storage.removeItem(API_TOKEN_KEY);
+  }
+}
+
+export function resolveApiUrl(path: string): string {
+  const base = getApiBase();
+  return base ? `${base}${path}` : path;
+}
+
+export function authHeaders(): Record<string, string> {
+  const token = getApiToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("x-mcpanel", "1"); // CSRF marker required by mutating endpoints
+  const token = getApiToken();
+  if (token && !headers.has("authorization")) {
+    headers.set("authorization", `Bearer ${token}`);
+  }
   let body = init?.body;
   if (init?.json !== undefined) {
     headers.set("content-type", "application/json");
     body = JSON.stringify(init.json);
   }
-  const res = await fetch(url, {
+  const base = getApiBase();
+  const res = await fetch(resolveApiUrl(url), {
     ...init,
     headers,
     body,
-    credentials: "same-origin",
+    credentials: base ? "omit" : "same-origin",
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw new Error(data.error ?? `Error ${res.status}`);
   return data;
+}
+
+export async function downloadBackupFile(server: string, file: string): Promise<void> {
+  const path = `/api/backups/${server}/file?name=${encodeURIComponent(file)}`;
+  const base = getApiBase();
+  const res = await fetch(resolveApiUrl(path), {
+    headers: authHeaders(),
+    credentials: base ? "omit" : "same-origin",
+  });
+  if (!res.ok) throw new Error(`Download failed (${res.status})`);
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = file;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export function formatBytes(bytes: number): string {

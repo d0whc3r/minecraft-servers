@@ -10,10 +10,14 @@ const mocks = vi.hoisted(() => ({
   startPolling: vi.fn(),
 }));
 
-vi.mock("@/lib/client", () => ({
-  api: mocks.api,
-  startPolling: mocks.startPolling,
-}));
+vi.mock("@/lib/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/client")>();
+  return {
+    ...actual,
+    api: mocks.api,
+    startPolling: mocks.startPolling,
+  };
+});
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { StatusResponse } from "@/types";

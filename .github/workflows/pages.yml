@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - 'apps/site/**'
+      - 'apps/web/**'
       - 'config/modpacks/**'
       - 'docs/modpacks/**'
       - 'docs/STANDALONE.md'
@@ -28,7 +29,7 @@ jobs:
   build:
     name: Build presentation site
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -64,6 +65,16 @@ jobs:
           MCSERVERS_RELEASE_TAG: ${{ steps.mcservers.outputs.tag }}
         run: pnpm run site:build
 
+      - name: Build static web panel for /panel
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+          PANEL_STATIC: '1'
+          PANEL_BASE: ${{ steps.pages.outputs.base_path }}/panel
+        run: |
+          pnpm --filter @minecraft-servers/web build
+          mkdir -p apps/site/dist/panel
+          command cp -R -f apps/web/dist/. apps/site/dist/panel/
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
@@ -75,7 +86,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     needs: build
     steps:
       - name: Deploy to GitHub Pages

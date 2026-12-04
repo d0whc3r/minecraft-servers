@@ -1,7 +1,7 @@
 // Admin area root: login gate, then the tabbed control room.
 import { useEffect, useState } from "react";
 import type { AuthMe } from "@/types";
-import { api } from "@/lib/client";
+import { api, setApiToken } from "@/lib/client";
 import { useToasts } from "@/components/ui";
 import { Login } from "@/components/admin/Login";
 import { AdminTabs } from "@/components/admin/AdminTabs";
@@ -37,7 +37,8 @@ export default function AdminApp() {
     <>
       <AdminTabs
         onLogout={async () => {
-          await api("/api/auth/logout", { method: "POST", json: {} });
+          await api("/api/auth/logout", { method: "POST", json: {} }).catch(() => undefined);
+          setApiToken("");
           setMe({ authed: false, user: null, publicView: true });
         }}
         push={push}

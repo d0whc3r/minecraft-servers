@@ -1,7 +1,14 @@
 // Backups tab: per-server backup library with create, download and restore.
 import { useEffect, useMemo, useState } from "react";
 import type { BackupFile, ServerStatus, StatusResponse } from "@/types";
-import { api, formatBytes, timeAgo } from "@/lib/client";
+import {
+  api,
+  downloadBackupFile,
+  formatBytes,
+  getApiBase,
+  getApiToken,
+  timeAgo,
+} from "@/lib/client";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import type { ToastPush } from "@/components/ui";
 import {
@@ -139,12 +146,26 @@ export function BackupsTab({ push }: { push: ToastPush }) {
           const f = row.original;
           return (
             <div className="flex flex-wrap gap-1.5">
-              <a
-                className={buttonClass("default", "sm")}
-                href={`/api/backups/${selected}/file?name=${encodeURIComponent(f.file)}`}
-              >
-                Download
-              </a>
+              {getApiBase() || getApiToken() ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    if (!selected) return;
+                    void downloadBackupFile(selected, f.file).catch((err: Error) =>
+                      push("err", err.message),
+                    );
+                  }}
+                >
+                  Download
+                </Button>
+              ) : (
+                <a
+                  className={buttonClass("default", "sm")}
+                  href={`/api/backups/${selected}/file?name=${encodeURIComponent(f.file)}`}
+                >
+                  Download
+                </a>
+              )}
               <Button size="sm" variant="danger" onClick={() => setConfirming(f)}>
                 Restore
               </Button>

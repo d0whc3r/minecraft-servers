@@ -16,8 +16,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/d0whc3r/minecraft-servers/apps/tui/internal/app"
-	"github.com/d0whc3r/minecraft-servers/apps/tui/internal/ui"
+	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/app"
+	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/ui"
 )
 
 func main() {

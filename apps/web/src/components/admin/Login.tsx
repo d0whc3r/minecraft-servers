@@ -1,9 +1,19 @@
-// Admin sign-in screen: credentials form with show/hide password toggle.
+// Admin sign-in screen: credentials form with show/hide toggle and optional
+// remote management API endpoint when hosted statically (e.g. GitHub Pages).
 import { useState, type FormEvent } from "react";
-import { api } from "@/lib/client";
+import {
+  api,
+  DEFAULT_REMOTE_API_BASE,
+  getApiBase,
+  isStaticPanel,
+  setApiBase,
+  setApiToken,
+} from "@/lib/client";
 import { Button, cn, Field, inputClass } from "@/components/ui";
 
 export function Login({ onDone }: { onDone: () => void }) {
+  const staticMode = isStaticPanel();
+  const [apiUrl, setApiUrl] = useState(() => getApiBase() || DEFAULT_REMOTE_API_BASE);
   const [user, setUser] = useState("admin");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -15,10 +25,18 @@ export function Login({ onDone }: { onDone: () => void }) {
     setSending(true);
     setError(null);
     try {
-      await api("/api/auth/login", {
+      if (staticMode) {
+        setApiBase(apiUrl);
+      }
+      const res = await api<{ ok?: boolean; token?: string }>("/api/auth/login", {
         method: "POST",
-        json: { user, password },
+        json: staticMode ? { token: password } : { user, password },
       });
+      if (res.token) {
+        setApiToken(res.token);
+      } else if (staticMode) {
+        setApiToken(password);
+      }
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -45,15 +63,22 @@ export function Login({ onDone }: { onDone: () => void }) {
             Your control room is protected.
           </h1>
           <p className="mt-3 mb-0 max-w-sm text-[0.92rem] leading-relaxed text-dim">
-            Sign in to start and stop servers, inspect live logs, run RCON commands, and manage
-            world backups.
+            {staticMode
+              ? "Run `mcservers serve` on your host and connect to http://127.0.0.1:8080 (or your HTTPS endpoint) with the Bearer token."
+              : "Sign in to start and stop servers, inspect live logs, run RCON commands, and manage world backups."}
           </p>
         </div>
       </div>
       <form className="flex flex-col justify-center gap-4 p-8 max-sm:p-5" onSubmit={submit}>
         <div className="mb-1">
-          <h2 className="m-0 text-[1.2rem] font-bold tracking-[-0.02em]">Admin sign in</h2>
-          <p className="mt-1 mb-0 text-sm text-dim">Use your panel credentials to continue.</p>
+          <h2 className="m-0 text-[1.2rem] font-bold tracking-[-0.02em]">
+            {staticMode ? "Connect to mcservers" : "Admin sign in"}
+          </h2>
+          <p className="mt-1 mb-0 text-sm text-dim">
+            {staticMode
+              ? "Enter your local or HTTPS management API URL and token."
+              : "Use your panel credentials to continue."}
+          </p>
         </div>
         {error && (
           <p
@@ -63,21 +88,36 @@ export function Login({ onDone }: { onDone: () => void }) {
             {error}
           </p>
         )}
-        <Field label="Username">
-          <input
-            className={inputClass}
-            name="username"
-            spellCheck={false}
-            value={user}
-            onChange={(e) => setUser(e.target.value)}
-            autoComplete="username"
-            required
-          />
-        </Field>
+        {staticMode ? (
+          <Field label="Management API URL">
+            <input
+              className={inputClass}
+              name="apiUrl"
+              type="url"
+              spellCheck={false}
+              placeholder={DEFAULT_REMOTE_API_BASE}
+              value={apiUrl}
+              onChange={(e) => setApiUrl(e.target.value)}
+              required
+            />
+          </Field>
+        ) : (
+          <Field label="Username">
+            <input
+              className={inputClass}
+              name="username"
+              spellCheck={false}
+              value={user}
+              onChange={(e) => setUser(e.target.value)}
+              autoComplete="username"
+              required
+            />
+          </Field>
+        )}
         {/* Not Field(): a <label> cannot wrap the show-password button. */}
         <div className="flex flex-col gap-1.5 text-[0.84rem] text-dim">
           <label htmlFor="admin-password" className="font-medium">
-            Password
+            {staticMode ? "API Token" : "Password"}
           </label>
           <div className="relative">
             <input
@@ -102,7 +142,7 @@ export function Login({ onDone }: { onDone: () => void }) {
           </div>
         </div>
         <Button className="mt-1 w-full" variant="primary" type="submit" disabled={sending}>
-          {sending ? "Checking…" : "Sign in"}
+          {sending ? "Checking…" : staticMode ? "Connect" : "Sign in"}
         </Button>
       </form>
     </section>

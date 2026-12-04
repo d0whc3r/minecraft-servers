@@ -28,11 +28,33 @@ for (const [key, value] of Object.entries(dotenv)) {
   if (value !== "" && process.env[key] === undefined) process.env[key] = value;
 }
 
-// SSR everywhere: the panel is a live dashboard backed by docker/RCON APIs.
+const isStatic = process.env.PANEL_STATIC === "1";
+
+// In static mode (GitHub Pages), Astro still sees `prerender = false` on src/pages/api/*,
+// so we keep the node adapter during build and promote dist/client/ to dist/ on completion.
+const promoteStaticClient = {
+  name: "promote-static-client",
+  hooks: {
+    "astro:build:done": () => {
+      const distDir = path.resolve(process.cwd(), "dist");
+      const clientDir = path.join(distDir, "client");
+      const serverDir = path.join(distDir, "server");
+      if (!fs.existsSync(clientDir)) return;
+      fs.rmSync(serverDir, { recursive: true, force: true });
+      for (const entry of fs.readdirSync(clientDir)) {
+        fs.renameSync(path.join(clientDir, entry), path.join(distDir, entry));
+      }
+      fs.rmdirSync(clientDir);
+    },
+  },
+};
+
+// SSR by default for Docker/Node; static SPA build when PANEL_STATIC=1 (GitHub Pages).
 export default defineConfig({
-  output: "server",
+  output: isStatic ? "static" : "server",
+  ...(isStatic ? { base: process.env.PANEL_BASE ?? "/minecraft-servers/panel" } : {}),
   adapter: node({ mode: "standalone" }),
-  integrations: [react()],
+  integrations: isStatic ? [react(), promoteStaticClient] : [react()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -40,6 +62,9 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    define: {
+      "import.meta.env.PUBLIC_PANEL_STATIC": JSON.stringify(isStatic ? "1" : "0"),
+    },
   },
   server: {
     // Never expose the dev toolbar/provenance in a management panel

@@ -3,17 +3,26 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
+	"time"
 
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/ui"
 	"github.com/d0whc3r/minecraft-servers/internal/catalog"
+	"github.com/d0whc3r/minecraft-servers/internal/panelapi"
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
+	"github.com/d0whc3r/minecraft-servers/internal/tuiadapter"
 )
 
 var version = "dev"
@@ -30,6 +39,8 @@ const usage = `Usage: mcservers [--dir PATH] <command>
   restart NAME           Restart the server
   status NAME            Show server status
   logs NAME              Follow server logs
+  tui [--dump table|json] Launch the interactive terminal UI for this workspace
+  serve [flags]          Start the management HTTP API for the web panel
   version                Print the CLI version
 
 The default workspace is ~/minecraft-servers.
@@ -94,6 +105,10 @@ func runWorkspace(ctx context.Context, dir, command string, args []string, out, 
 		return initialize(dir, args, out, stderr)
 	case "catalog":
 		return runCatalog(ctx, dir, args, out)
+	case "tui":
+		return runTUI(dir, args, out, stderr)
+	case "serve":
+		return runServe(ctx, dir, args, out, stderr)
 	case "create":
 		if len(args) != 2 {
 			return errors.New("usage: mcservers create NAME PROFILE")
@@ -193,5 +208,138 @@ func runCatalog(ctx context.Context, dir string, args []string, out io.Writer) e
 		return nil
 	default:
 		return errors.New("usage: mcservers catalog list|sync")
+	}
+}
+
+func runTUI(dir string, args []string, out, stderr io.Writer) error {
+	flags := flag.NewFlagSet("tui", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	dump := flags.String("dump", "", "print server state as table|json and exit (no TTY)")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if flags.NArg() != 0 {
+		return errors.New("usage: mcservers tui [--dump table|json]")
+	}
+	workspace, err := standalone.Open(dir)
+	if err != nil {
+		return err
+	}
+	svc := tuiadapter.New(workspace)
+	if *dump != "" {
+		if *dump != "table" && *dump != "json" {
+			return fmt.Errorf("unknown --dump format %q (use table|json)", *dump)
+		}
+		servers, err := svc.Snapshot()
+		if err != nil {
+			return err
+		}
+		if *dump == "json" {
+			enc := json.NewEncoder(out)
+			enc.SetIndent("", "  ")
+			return enc.Encode(servers)
+		}
+		for _, s := range servers {
+			state := s.StateLabel()
+			if s.Health != "" {
+				state += "/" + s.Health
+			}
+			fmt.Fprintf(out, "%-28s %-20s %-32s %-6s %-7s %s\n",
+				s.Name, state, orDash(s.Route), orDash(s.Memory), orDash(s.Version), orDash(s.Status))
+		}
+		return nil
+	}
+	p := tea.NewProgram(ui.New(svc))
+	_, err = p.Run()
+	return err
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "—"
+	}
+	return s
+}
+
+func runServe(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
+	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	listen := flags.String("listen", "127.0.0.1:8080", "address to listen on")
+	token := flags.String("token", "", "Bearer API token (default: MCSERVERS_API_TOKEN or random)")
+	cors := flags.String("cors-origin", panelapi.DefaultCORSOrigin, "comma-separated allowed CORS origins")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if flags.NArg() != 0 {
+		return errors.New("usage: mcservers serve [--listen ADDR] [--token TOKEN] [--cors-origin URL]")
+	}
+	workspace, err := standalone.Open(dir)
+	if err != nil {
+		return err
+	}
+
+	apiToken := strings.TrimSpace(*token)
+	if apiToken == "" {
+		apiToken = strings.TrimSpace(os.Getenv("MCSERVERS_API_TOKEN"))
+	}
+	generated := false
+	if apiToken == "" {
+		apiToken, err = panelapi.GenerateToken()
+		if err != nil {
+			return err
+		}
+		generated = true
+	}
+
+	var origins []string
+	for part := range strings.SplitSeq(*cors, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			origins = append(origins, trimmed)
+		}
+	}
+
+	handler, err := panelapi.New(panelapi.Config{
+		Workspace:      workspace,
+		Version:        version,
+		Token:          apiToken,
+		AllowedOrigins: origins,
+	})
+	if err != nil {
+		return err
+	}
+
+	httpServer := &http.Server{
+		Addr:              *listen,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- httpServer.ListenAndServe()
+	}()
+
+	fmt.Fprintf(out, "Management API listening on http://%s\n", *listen)
+	if generated {
+		fmt.Fprintf(out, "Bearer token (generated): %s\n", apiToken)
+	}
+	fmt.Fprintf(out, "Web panel: %s/minecraft-servers/panel/\n", panelapi.DefaultCORSOrigin)
+
+	select {
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return httpServer.Shutdown(shutdownCtx)
+	case err := <-errCh:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
 	}
 }
