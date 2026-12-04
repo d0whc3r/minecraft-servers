@@ -11,3 +11,8 @@ var ServerCompose string
 //
 //go:embed docker-compose.router.yml
 var RouterCompose string
+
+// PanelCompose is the Compose template for the self-hosted web panel container.
+//
+//go:embed docker-compose.panel.yml
+var PanelCompose string

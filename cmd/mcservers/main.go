@@ -41,6 +41,7 @@ const usage = `Usage: mcservers [--dir PATH] <command>
   logs NAME              Follow server logs
   tui [--dump table|json] Launch the interactive terminal UI for this workspace
   serve [flags]          Start the management HTTP API for the web panel
+  panel <action> [flags] Deploy/manage the self-hosted web panel in Docker (start|stop|restart|status|logs)
   version                Print the CLI version
 
 The default workspace is ~/minecraft-servers.
@@ -109,6 +110,8 @@ func runWorkspace(ctx context.Context, dir, command string, args []string, out, 
 		return runTUI(dir, args, out, stderr)
 	case "serve":
 		return runServe(ctx, dir, args, out, stderr)
+	case "panel":
+		return runPanel(ctx, dir, args, out, stderr)
 	case "create":
 		if len(args) != 2 {
 			return errors.New("usage: mcservers create NAME PROFILE")
@@ -341,5 +344,73 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 			return nil
 		}
 		return err
+	}
+}
+
+func runPanel(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
+	if len(args) == 0 {
+		return errors.New("usage: mcservers panel <start|stop|restart|status|logs> [flags]")
+	}
+	action, rest := args[0], args[1:]
+	workspace, err := standalone.Open(dir)
+	if err != nil {
+		return err
+	}
+	switch action {
+	case "start", "restart":
+		flags := flag.NewFlagSet("panel "+action, flag.ContinueOnError)
+		flags.SetOutput(stderr)
+		port := flags.Int("port", standalone.DefaultPanelPort, "host port to publish the web panel on")
+		bind := flags.String("bind", "", "host IP to bind the web panel to (default: workspace bindAddress)")
+		image := flags.String("image", standalone.DefaultPanelImage, "panel container image")
+		user := flags.String("user", "admin", "admin username")
+		password := flags.String("password", "", "admin password (default: MCPANEL_PASSWORD or auto-generated)")
+		publicView := flags.Bool("public-view", true, "allow unauthenticated access to the public server dashboard")
+		if err := flags.Parse(rest); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return nil
+			}
+			return err
+		}
+		if flags.NArg() != 0 {
+			return fmt.Errorf("usage: mcservers panel %s [--port PORT] [--bind IP] [--image IMAGE] [--user USER] [--password PASS]", action)
+		}
+		pass := *password
+		if pass == "" {
+			pass = os.Getenv("MCPANEL_PASSWORD")
+		}
+		opts := standalone.PanelOptions{
+			Port:        *port,
+			BindAddress: *bind,
+			Image:       *image,
+			User:        *user,
+			Password:    pass,
+			PublicView:  *publicView,
+		}
+		if action == "start" {
+			return workspace.PanelStart(ctx, opts, out)
+		}
+		return workspace.PanelRestart(ctx, opts, out)
+	case "stop":
+		if len(rest) != 0 {
+			return errors.New("usage: mcservers panel stop")
+		}
+		return workspace.PanelStop(ctx, out)
+	case "status":
+		if len(rest) != 0 {
+			return errors.New("usage: mcservers panel status")
+		}
+		return workspace.PanelStatus(ctx, out)
+	case "logs":
+		if len(rest) != 0 {
+			return errors.New("usage: mcservers panel logs")
+		}
+		err := workspace.PanelLogs(ctx, out)
+		if ctx.Err() != nil {
+			return nil
+		}
+		return err
+	default:
+		return errors.New("usage: mcservers panel <start|stop|restart|status|logs> [flags]")
 	}
 }

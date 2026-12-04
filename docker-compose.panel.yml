@@ -1,0 +1,30 @@
+# Self-hosted web panel container managed by `mcservers panel`.
+services:
+  panel:
+    image: ${PANEL_IMAGE:-ghcr.io/d0whc3r/minecraft-servers/panel:latest}
+    container_name: ${PANEL_CONTAINER_NAME}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - minecraft-network
+    ports:
+      - '${PANEL_BIND_PREFIX}${PANEL_PORT:-3777}:4321'
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4321
+      MCPANEL_DATA_DIR: /data
+      MCPANEL_USER: ${MCPANEL_USER:-admin}
+      MCPANEL_PASSWORD: ${MCPANEL_PASSWORD:-}
+      MCPANEL_PUBLIC_VIEW: ${MCPANEL_PUBLIC_VIEW:-true}
+      MCPANEL_ROUTER_HOST: ${ROUTER_CONTAINER_NAME}
+      MCPANEL_RCON_HOST: container
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${PANEL_DATA_DIR}:/data
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro
+
+networks:
+  minecraft-network:
+    external: true
+    name: ${MC_NETWORK_NAME}
