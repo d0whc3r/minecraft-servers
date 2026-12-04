@@ -16,6 +16,7 @@ import type { ToastPush } from "@/components/ui";
 import { Button, cn, CountedFilterGroup, FilterSearch, inputClass, MONO } from "@/components/ui";
 import { useStatusPolling } from "@/hooks/useStatusPolling";
 import { ServerDetailsModal } from "@/components/ServerDetailsModal";
+import { CatalogModal } from "@/components/admin/CatalogModal";
 import { CreateServerModal } from "@/components/admin/CreateServerModal";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { LogsModal } from "@/components/admin/LogsModal";
@@ -27,7 +28,7 @@ type AdminServerFilter = ServerStateFilter;
 type ConfirmAction = "stop" | "restart" | "backup" | "delete";
 
 export function ServersTab({ push }: { push: ToastPush }) {
-  const { status } = useStatusPolling();
+  const { status, refresh } = useStatusPolling();
   const [targetServer, setTargetServer] = useState<string | null>(() => {
     if (typeof location === "undefined") return null;
     return new URLSearchParams(location.search).get("server");
@@ -41,6 +42,7 @@ export function ServersTab({ push }: { push: ToastPush }) {
   const [rconOf, setRconOf] = useState<ServerStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [browsingCatalog, setBrowsingCatalog] = useState(false);
   const [confirming, setConfirming] = useState<{
     name: string;
     action: ConfirmAction;
@@ -160,21 +162,36 @@ export function ServersTab({ push }: { push: ToastPush }) {
           <h2>Server management</h2>
           <p>Configurations are stored on disk and survive panel restarts.</p>
         </div>
-        <Button
-          aria-label="+ New server"
-          variant="primary"
-          disabled={busy !== null}
-          onClick={() => setCreating(true)}
-        >
-          <svg
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-            className="size-4 fill-none stroke-current stroke-2"
+        <div className="flex flex-wrap items-center gap-2">
+          <Button disabled={busy !== null} onClick={() => setBrowsingCatalog(true)}>
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="size-4 fill-none stroke-current stroke-[1.75]"
+            >
+              <rect x="2" y="2" width="5" height="5" rx="1" />
+              <rect x="9" y="2" width="5" height="5" rx="1" />
+              <rect x="2" y="9" width="5" height="5" rx="1" />
+              <rect x="9" y="9" width="5" height="5" rx="1" />
+            </svg>
+            Official catalog
+          </Button>
+          <Button
+            aria-label="+ New server"
+            variant="primary"
+            disabled={busy !== null}
+            onClick={() => setCreating(true)}
           >
-            <path strokeLinecap="round" d="M8 3.5v9M3.5 8h9" />
-          </svg>
-          New server
-        </Button>
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="size-4 fill-none stroke-current stroke-2"
+            >
+              <path strokeLinecap="round" d="M8 3.5v9M3.5 8h9" />
+            </svg>
+            New server
+          </Button>
+        </div>
       </div>
 
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-edge py-2.5">
@@ -342,6 +359,15 @@ export function ServersTab({ push }: { push: ToastPush }) {
 
       {creating && (
         <CreateServerModal onClose={() => setCreating(false)} onCreated={created} push={push} />
+      )}
+
+      {browsingCatalog && (
+        <CatalogModal
+          servers={allServers}
+          onClose={() => setBrowsingCatalog(false)}
+          onChanged={refresh}
+          push={push}
+        />
       )}
 
       {logsOf && <LogsModal server={logsOf.name} onClose={() => setLogsOf(null)} />}

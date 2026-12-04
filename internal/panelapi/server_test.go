@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/d0whc3r/minecraft-servers/internal/catalog"
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
 )
 
@@ -335,5 +336,133 @@ func TestLogsStreamKeepAlive(t *testing.T) {
 	}
 	if !strings.Contains(body, "event: end\n") {
 		t.Fatalf("expected end event in stream, got:\n%s", body)
+	}
+}
+
+func TestOfficialCatalogProfiles(t *testing.T) {
+	srv, ws := newTestServer(t)
+
+	do := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer secret-test-token")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// GET /api/servers returns official profiles with platform and title metadata.
+	rec := do(http.MethodGet, "/api/servers", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 /api/servers, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var listResp struct {
+		Profiles []struct {
+			Selector string  `json:"selector"`
+			ID       string  `json:"id"`
+			Title    string  `json:"title"`
+			Source   string  `json:"source"`
+			Platform string  `json:"platform"`
+			ModURL   *string `json:"modUrl"`
+		} `json:"profiles"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &listResp); err != nil {
+		t.Fatalf("decode /api/servers: %v", err)
+	}
+	var foundATM, foundVanilla bool
+	for _, p := range listResp.Profiles {
+		if p.Selector == "official:all-the-mods-10" {
+			foundATM = true
+			if p.Platform != "CurseForge" {
+				t.Fatalf("expected CurseForge platform for all-the-mods-10, got %q", p.Platform)
+			}
+			if p.Title != "All The Mods 10" {
+				t.Fatalf("expected prettified title for all-the-mods-10, got %q", p.Title)
+			}
+			if p.ModURL == nil || !strings.Contains(*p.ModURL, "curseforge.com") {
+				t.Fatalf("expected CurseForge modUrl for all-the-mods-10, got %v", p.ModURL)
+			}
+		}
+		if p.Selector == "official:vanilla" {
+			foundVanilla = true
+			if p.Platform != "Paper" {
+				t.Fatalf("expected Paper platform for vanilla, got %q", p.Platform)
+			}
+		}
+	}
+	if !foundATM || !foundVanilla {
+		t.Fatalf("expected official:all-the-mods-10 and official:vanilla in profiles (foundATM=%v, foundVanilla=%v)", foundATM, foundVanilla)
+	}
+
+	// Enable an official profile and verify its full .env is preserved verbatim.
+	rec = do(http.MethodPost, "/api/servers", `{"name":"all-the-mods-10","profile":"official:all-the-mods-10"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201 enabling official profile, got %d: %s", rec.Code, rec.Body.String())
+	}
+	cat, err := catalog.Open(ws.Dir(), "v1.0.0-test")
+	if err != nil {
+		t.Fatalf("open catalog: %v", err)
+	}
+	expectedProfile, err := cat.Resolve("official:all-the-mods-10")
+	if err != nil {
+		t.Fatalf("resolve official profile: %v", err)
+	}
+	writtenEnv, err := os.ReadFile(filepath.Join(ws.Dir(), "servers", "all-the-mods-10", "profile.env"))
+	if err != nil {
+		t.Fatalf("read written profile.env: %v", err)
+	}
+	if !bytes.Equal(writtenEnv, expectedProfile.Env) {
+		t.Fatalf("expected written profile.env to match official catalog profile verbatim")
+	}
+
+	// Status exposes formatted title, platform, modUrl, and tags for the Overview page.
+	rec = do(http.MethodGet, "/api/status", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 /api/status, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var statusResp struct {
+		Servers []struct {
+			Name     string   `json:"name"`
+			Title    string   `json:"title"`
+			Platform string   `json:"platform"`
+			ModURL   *string  `json:"modUrl"`
+			Tags     []string `json:"tags"`
+		} `json:"servers"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &statusResp); err != nil {
+		t.Fatalf("decode /api/status: %v", err)
+	}
+	if len(statusResp.Servers) != 1 {
+		t.Fatalf("expected 1 enabled server in status, got %d", len(statusResp.Servers))
+	}
+	got := statusResp.Servers[0]
+	if got.Name != "all-the-mods-10" || got.Title != "All The Mods 10" || got.Platform != "CurseForge" {
+		t.Fatalf("unexpected formatted status server: %+v", got)
+	}
+	if got.ModURL == nil || !strings.Contains(*got.ModURL, "curseforge.com") {
+		t.Fatalf("expected CurseForge modUrl in status, got %v", got.ModURL)
+	}
+
+	// Error cases: duplicate enable and unknown official profile return 400.
+	dupRec := do(http.MethodPost, "/api/servers", `{"name":"all-the-mods-10","profile":"official:all-the-mods-10"}`)
+	if dupRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for duplicate official server, got %d: %s", dupRec.Code, dupRec.Body.String())
+	}
+	unknownRec := do(http.MethodPost, "/api/servers", `{"name":"ghost","profile":"official:does-not-exist"}`)
+	if unknownRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for unknown official profile, got %d: %s", unknownRec.Code, unknownRec.Body.String())
+	}
+
+	// Disable the official profile and confirm it is removed from status.
+	delRec := do(http.MethodDelete, "/api/servers/all-the-mods-10", "")
+	if delRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 disabling official server, got %d: %s", delRec.Code, delRec.Body.String())
+	}
+	rec = do(http.MethodGet, "/api/status", "")
+	if err := json.Unmarshal(rec.Body.Bytes(), &statusResp); err != nil {
+		t.Fatalf("decode /api/status after delete: %v", err)
+	}
+	if len(statusResp.Servers) != 0 {
+		t.Fatalf("expected 0 servers after disable, got %d", len(statusResp.Servers))
 	}
 }

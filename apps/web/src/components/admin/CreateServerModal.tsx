@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import type { CatalogProfile } from "@/types";
 import { api } from "@/lib/client";
 import { Button, cn, Field, inputClass, Modal, type useToasts } from "@/components/ui";
 
@@ -9,23 +10,10 @@ interface ServerTypeOption {
   modpackRequired: boolean;
 }
 
-interface ProfilePresetOption {
-  selector: string;
-  id: string;
-  source: string;
-  type: string;
-  version: string;
-  memory: string;
-  modpack?: string;
-  difficulty?: string;
-  maxPlayers?: string;
-  motd?: string;
-}
-
 type TypeCatalog =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; types: ServerTypeOption[]; profiles: ProfilePresetOption[] };
+  | { status: "ready"; types: ServerTypeOption[]; profiles: CatalogProfile[] };
 
 const MEMORY_OPTIONS = ["2G", "4G", "6G", "8G", "12G", "16G"];
 
@@ -80,7 +68,7 @@ export function CreateServerModal({
 
   useEffect(() => {
     const controller = new AbortController();
-    api<{ types: ServerTypeOption[]; profiles?: ProfilePresetOption[] }>("/api/servers", {
+    api<{ types: ServerTypeOption[]; profiles?: CatalogProfile[] }>("/api/servers", {
       signal: controller.signal,
     })
       .then(({ types, profiles = [] }) => {

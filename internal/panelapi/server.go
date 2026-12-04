@@ -384,14 +384,11 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		if ci.Route != "" {
 			connect = ci.Route
 		}
-		tags := []string{}
-		if inst.ProfileID != "" {
-			tags = append(tags, inst.ProfileID)
-		}
+		tags := collectServerTags(inst.Env["TAGS"], inst.ProfileID)
 		servers = append(servers, serverStatusDTO{
 			Name:        inst.Name,
-			Title:       inst.Name,
-			Platform:    inst.Type,
+			Title:       prettifyServerName(inst.Name),
+			Platform:    detectPlatform(inst.Env, inst.Type),
 			MCVersion:   inst.Version,
 			Memory:      inst.Memory,
 			Connect:     connect,
@@ -399,6 +396,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 			MaxPlayers:  inst.MaxPlayers,
 			Description: inst.MOTD,
 			Tags:        tags,
+			ModURL:      resolveModpackURL(inst.Env),
 			Custom:      true,
 			State:       state,
 			StatusText:  statusText,
@@ -428,6 +426,98 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 			"playersMax":    0,
 		},
 	})
+}
+
+func detectPlatform(env map[string]string, rawType string) string {
+	if strings.TrimSpace(env["MODRINTH_MODPACK"]) != "" {
+		return "Modrinth"
+	}
+	upper := strings.ToUpper(strings.TrimSpace(rawType))
+	if strings.TrimSpace(env["AUTO_CURSEFORGE"]) != "" || strings.Contains(upper, "CURSEFORGE") {
+		return "CurseForge"
+	}
+	switch {
+	case strings.Contains(upper, "PAPER"):
+		return "Paper"
+	case strings.Contains(upper, "FABRIC"):
+		return "Fabric"
+	case strings.Contains(upper, "VANILLA"):
+		return "Vanilla"
+	case strings.Contains(upper, "SPIGOT"):
+		return "Spigot"
+	case strings.Contains(upper, "NEOFORGE"):
+		return "NeoForge"
+	case strings.Contains(upper, "FORGE"):
+		return "Forge"
+	case upper == "":
+		return "Unknown"
+	default:
+		return upper[:1] + strings.ToLower(upper[1:])
+	}
+}
+
+func prettifyServerName(name string) string {
+	parts := strings.Split(name, "-")
+	for i, part := range parts {
+		if part == "" {
+			continue
+		}
+		parts[i] = strings.ToUpper(part[:1]) + part[1:]
+	}
+	return strings.Join(parts, " ")
+}
+
+func resolveModpackURL(env map[string]string) *string {
+	asURL := func(val, base string) *string {
+		v := strings.TrimSpace(val)
+		if v == "" {
+			return nil
+		}
+		if strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://") {
+			return &v
+		}
+		full := base + v
+		return &full
+	}
+	if u := strings.TrimSpace(env["MODPACK_URL"]); strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") {
+		return &u
+	}
+	if u := asURL(env["MODRINTH_MODPACK"], "https://modrinth.com/modpack/"); u != nil {
+		return u
+	}
+	if u := strings.TrimSpace(env["CF_PAGE_URL"]); u != "" {
+		return &u
+	}
+	if u := asURL(env["CF_SLUG"], "https://www.curseforge.com/minecraft/modpacks/"); u != nil {
+		return u
+	}
+	if u := asURL(env["AUTO_CURSEFORGE"], "https://www.curseforge.com/minecraft/modpacks/"); u != nil {
+		return u
+	}
+	return nil
+}
+
+func collectServerTags(rawTags, profileID string) []string {
+	seen := make(map[string]struct{})
+	tags := []string{}
+	add := func(t string) {
+		t = strings.ToLower(strings.TrimSpace(t))
+		if t == "" {
+			return
+		}
+		if _, dup := seen[t]; dup {
+			return
+		}
+		seen[t] = struct{}{}
+		tags = append(tags, t)
+	}
+	for _, field := range strings.FieldsFunc(rawTags, func(r rune) bool {
+		return r == ',' || r == ' ' || r == '\t' || r == '\n' || r == '\r'
+	}) {
+		add(field)
+	}
+	add(profileID)
+	return tags
 }
 
 func mapServerState(ci standalone.ContainerInfo, exists bool) string {
@@ -508,11 +598,14 @@ func (s *Server) handleServersList(w http.ResponseWriter, _ *http.Request) {
 			profiles = append(profiles, map[string]any{
 				"selector":   p.Source + ":" + p.ID,
 				"id":         p.ID,
+				"title":      prettifyServerName(p.ID),
 				"source":     p.Source,
 				"type":       strings.ToUpper(env["TYPE"]),
+				"platform":   detectPlatform(env, env["TYPE"]),
 				"version":    env["VERSION"],
 				"memory":     env["MEMORY"],
 				"modpack":    modpack,
+				"modUrl":     resolveModpackURL(env),
 				"difficulty": strings.ToLower(env["DIFFICULTY"]),
 				"maxPlayers": env["MAX_PLAYERS"],
 				"motd":       env["MOTD"],

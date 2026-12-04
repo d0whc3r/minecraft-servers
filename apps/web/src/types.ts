@@ -89,3 +89,19 @@ export interface AuthMe {
   user: string | null;
   publicView: boolean;
 }
+
+export interface CatalogProfile {
+  selector: string;
+  id: string;
+  title?: string;
+  source: string;
+  type: string;
+  platform?: string;
+  version: string;
+  memory: string;
+  modpack?: string;
+  modUrl?: string | null;
+  difficulty?: string;
+  maxPlayers?: string;
+  motd?: string;
+}
