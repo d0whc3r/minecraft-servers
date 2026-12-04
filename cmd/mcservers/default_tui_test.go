@@ -15,7 +15,6 @@ import (
 	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/ui"
 	"github.com/d0whc3r/minecraft-servers/internal/catalog"
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
-	"github.com/d0whc3r/minecraft-servers/internal/upgrade"
 )
 
 func TestDefaultCommandBehavior(t *testing.T) {
@@ -372,58 +371,4 @@ func TestServeDaemonLifecycle(t *testing.T) {
 	if _, err := os.Stat(ws.ServeStatePath()); !os.IsNotExist(err) {
 		t.Fatalf("expected serve.json removed after stop, err=%v", err)
 	}
-}
-
-func TestUpgradeEnsuresDefaultsEnv(t *testing.T) {
-	origUpgrade := upgradeRunner
-	t.Cleanup(func() { upgradeRunner = origUpgrade })
-	upgradeRunner = func(_ context.Context, _ upgrade.Options) (upgrade.Result, error) {
-		return upgrade.Result{Tag: "v9.9.9", Updated: false}, nil
-	}
-
-	t.Run("creates missing defaults.env in initialized workspace without overwriting", func(t *testing.T) {
-		dir := t.TempDir()
-		if err := standalone.Init(dir); err != nil {
-			t.Fatal(err)
-		}
-		defaultsPath := filepath.Join(dir, "defaults.env")
-		if err := os.Remove(defaultsPath); err != nil {
-			t.Fatal(err)
-		}
-
-		var out, stderr bytes.Buffer
-		if err := runWithInput(context.Background(), []string{"--dir", dir, "upgrade", "--no-completion"}, strings.NewReader(""), &out, &stderr); err != nil {
-			t.Fatalf("upgrade failed: %v", err)
-		}
-		if _, err := os.Stat(defaultsPath); err != nil {
-			t.Fatalf("expected upgrade to create defaults.env: %v", err)
-		}
-		if !strings.Contains(out.String(), "defaults.env") {
-			t.Fatalf("expected upgrade output to mention defaults.env, got %q", out.String())
-		}
-
-		custom := []byte("TZ=UTC\n")
-		if err := os.WriteFile(defaultsPath, custom, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		out.Reset()
-		if err := runWithInput(context.Background(), []string{"--dir", dir, "upgrade", "--no-completion"}, strings.NewReader(""), &out, &stderr); err != nil {
-			t.Fatalf("second upgrade failed: %v", err)
-		}
-		got, err := os.ReadFile(defaultsPath)
-		if err != nil || !bytes.Equal(got, custom) {
-			t.Fatalf("upgrade overwrote existing defaults.env: got %q", string(got))
-		}
-	})
-
-	t.Run("skips defaults.env when workspace is not initialized", func(t *testing.T) {
-		dir := t.TempDir()
-		var out, stderr bytes.Buffer
-		if err := runWithInput(context.Background(), []string{"--dir", dir, "upgrade", "--no-completion"}, strings.NewReader(""), &out, &stderr); err != nil {
-			t.Fatalf("upgrade on uninitialized dir failed: %v", err)
-		}
-		if _, err := os.Stat(filepath.Join(dir, "defaults.env")); !os.IsNotExist(err) {
-			t.Fatalf("expected no defaults.env in uninitialized dir, stat err=%v", err)
-		}
-	})
 }

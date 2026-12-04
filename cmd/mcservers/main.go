@@ -60,7 +60,6 @@ Minecraft EULA: https://aka.ms/MinecraftEULA`
 var (
 	isInteractive = defaultIsInteractive
 	launchTUI     = defaultLaunchTUI
-	upgradeRunner = upgrade.Run
 )
 
 func defaultIsInteractive(in io.Reader, out io.Writer) bool {
@@ -172,7 +171,7 @@ func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr 
 		return runCompletion(operands, out, stderr)
 	}
 	if command == "upgrade" {
-		return runUpgrade(ctx, *dir, operands, out, stderr)
+		return runUpgrade(ctx, operands, out, stderr)
 	}
 	if command == "version" || command == "doctor" {
 		if len(operands) != 0 {
@@ -971,7 +970,7 @@ func runPanel(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	}
 }
 
-func runUpgrade(ctx context.Context, flagDir string, args []string, out, stderr io.Writer) error {
+func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error {
 	flags := flag.NewFlagSet("upgrade", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	force := flags.Bool("force", false, "re-download and replace even if already on the target version")
@@ -986,7 +985,7 @@ func runUpgrade(ctx context.Context, flagDir string, args []string, out, stderr 
 	if flags.NArg() != 0 {
 		return errors.New("usage: mcservers upgrade [--force] [--version TAG] [--no-completion]")
 	}
-	res, err := upgradeRunner(ctx, upgrade.Options{
+	res, err := upgrade.Run(ctx, upgrade.Options{
 		CurrentVersion: version,
 		TargetVersion:  *target,
 		Force:          *force,
@@ -1002,30 +1001,5 @@ func runUpgrade(ctx context.Context, flagDir string, args []string, out, stderr 
 	if !*noCompletion {
 		ensureShellCompletionAfterUpgrade(out, stderr)
 	}
-	ensureDefaultsEnvAfterUpgrade(flagDir, out, stderr)
 	return nil
-}
-
-func ensureDefaultsEnvAfterUpgrade(flagDir string, out, stderr io.Writer) {
-	workspaceDir, err := resolveWorkspaceDir(flagDir)
-	if err != nil {
-		fmt.Fprintf(stderr, "warning: could not resolve workspace for defaults.env: %v\n", err)
-		return
-	}
-	ws, err := standalone.Open(workspaceDir)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return
-		}
-		fmt.Fprintf(stderr, "warning: could not open workspace %s for defaults.env: %v\n", workspaceDir, err)
-		return
-	}
-	created, err := ws.EnsureDefaultsEnv()
-	if err != nil {
-		fmt.Fprintf(stderr, "warning: could not create %s: %v\n", ws.DefaultsEnvPath(), err)
-		return
-	}
-	if created {
-		fmt.Fprintf(out, "Created general defaults file at %s.\n", ws.DefaultsEnvPath())
-	}
 }

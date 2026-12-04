@@ -27,14 +27,18 @@ func testWorkspace(t *testing.T) Workspace {
 
 func TestInitKeepsSettingsAndSecrets(t *testing.T) {
 	ws := testWorkspace(t)
-	config := filepath.Join(ws.dir, workspaceDir, sharedEnv)
+	config := ws.DefaultsEnvPath()
 	original, err := os.ReadFile(config)
 	if err != nil {
 		t.Fatal(err)
 	}
 	values, err := catalog.ParseEnv(original)
-	if err != nil || values["EULA"] != "TRUE" || len(values["RCON_PASSWORD"]) != 48 {
-		t.Fatal("expected accepted EULA and generated RCON secret", err)
+	if err != nil || values["EULA"] != "TRUE" || values["ONLINE_MODE"] != "true" || len(values["RCON_PASSWORD"]) != 48 {
+		t.Fatal("expected accepted EULA, online mode, and generated RCON secret in defaults.env", err)
+	}
+	entries, err := os.ReadDir(filepath.Join(ws.dir, workspaceDir))
+	if err != nil || len(entries) != 1 || entries[0].Name() != workspaceConfig {
+		t.Fatalf("init must write only %s in %s, got %v (err %v)", workspaceConfig, workspaceDir, entries, err)
 	}
 	if ws.settings.BindAddress != localAddress || ws.settings.Port != defaultPort {
 		t.Fatalf("unsafe or unexpected default router settings: %+v", ws.settings)
@@ -202,65 +206,71 @@ func TestDeleteReadOnlyFiles(t *testing.T) {
 	}
 }
 
-func TestDefaultsEnvCreationAndPreservation(t *testing.T) {
+func TestDefaultsEnvTemplate(t *testing.T) {
 	ws := testWorkspace(t)
-	defaultsPath := ws.DefaultsEnvPath()
-
-	raw, err := os.ReadFile(defaultsPath)
+	raw, err := os.ReadFile(ws.DefaultsEnvPath())
 	if err != nil {
 		t.Fatalf("expected Init to create defaults.env: %v", err)
 	}
-	parsed, err := catalog.ParseEnv(raw)
+	values, err := catalog.ParseEnv(raw)
 	if err != nil {
-		t.Fatalf("defaults.env template must be valid dotenv: %v", err)
+		t.Fatalf("defaults.env must be valid dotenv: %v", err)
 	}
-	if len(parsed) != 0 {
-		t.Fatalf("defaults.env template should have all defaults commented out, got %v", parsed)
+	for _, key := range []string{"TZ", "MEMORY", "CF_API_KEY"} {
+		if _, ok := values[key]; ok {
+			t.Fatalf("optional default %s must stay commented out, got %v", key, values)
+		}
+		if !strings.Contains(string(raw), "#"+key+"=") {
+			t.Fatalf("defaults.env must document optional %s", key)
+		}
 	}
 
-	custom := []byte("TZ=Europe/Madrid\nDIFFICULTY=hard\n")
-	if err := os.WriteFile(defaultsPath, custom, 0o600); err != nil {
+	custom := []byte("EULA=TRUE\nRCON_PASSWORD=mine\n")
+	if err := os.WriteFile(ws.DefaultsEnvPath(), custom, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := Init(ws.dir); err != nil {
 		t.Fatalf("re-init failed: %v", err)
 	}
-	if created, err := ws.EnsureDefaultsEnv(); err != nil || created {
-		t.Fatalf("EnsureDefaultsEnv should not recreate existing file: created=%v err=%v", created, err)
-	}
-	after, err := os.ReadFile(defaultsPath)
+	after, err := os.ReadFile(ws.DefaultsEnvPath())
 	if err != nil || !bytes.Equal(after, custom) {
-		t.Fatalf("existing defaults.env was overwritten: got %q", string(after))
+		t.Fatalf("re-init overwrote defaults.env: got %q", string(after))
 	}
+}
 
-	// Removing defaults.env and starting a server recreates it before compose runs.
-	if err := os.Remove(defaultsPath); err != nil {
+func TestStartFailsWithoutDefaultsEnv(t *testing.T) {
+	ws := testWorkspace(t)
+	if err := ws.Create("paper", catalog.Profile{ID: "paper", Env: []byte("TYPE=PAPER\nVERSION=1.21.1\nMEMORY=2G\n")}); err != nil {
 		t.Fatal(err)
 	}
-	var out bytes.Buffer
-	_ = ws.Start(t.Context(), "nonexistent-server", &out)
-	if _, err := os.Stat(defaultsPath); err != nil {
-		t.Fatalf("expected Start to recreate missing defaults.env: %v", err)
+	if err := os.Remove(ws.DefaultsEnvPath()); err != nil {
+		t.Fatal(err)
+	}
+	err := ws.Start(t.Context(), "paper", &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), defaultsEnv) || !strings.Contains(err.Error(), "mcservers init") {
+		t.Fatalf("expected an error naming %s and mcservers init, got %v", defaultsEnv, err)
+	}
+	if _, statErr := os.Stat(ws.DefaultsEnvPath()); !os.IsNotExist(statErr) {
+		t.Fatalf("Start must not recreate defaults.env, stat err = %v", statErr)
 	}
 }
 
 func TestDefaultsEnvPrecedenceAndValidation(t *testing.T) {
 	ws := testWorkspace(t)
 
-	// Verify docker-compose.yml loads shared.env -> defaults.env -> profile.env in order.
+	// Verify docker-compose.yml loads the workspace env file, then profile.env.
 	envBlockStart := strings.Index(minecraftservers.ServerCompose, "env_file:")
 	if envBlockStart < 0 {
 		t.Fatal("docker-compose.yml missing env_file section")
 	}
 	envBlock := minecraftservers.ServerCompose[envBlockStart:]
-	sharedIdx := strings.Index(envBlock, "MC_SHARED_ENV_FILE")
-	defaultsIdx := strings.Index(envBlock, "MC_DEFAULTS_ENV_FILE")
+	envIdx := strings.Index(envBlock, "${MC_ENV_FILE:-.env}")
 	profileIdx := strings.Index(envBlock, "SERVER_CONFIG_FILE")
-	if sharedIdx < 0 || defaultsIdx < 0 || profileIdx < 0 || !(sharedIdx < defaultsIdx && defaultsIdx < profileIdx) {
-		t.Fatalf("docker-compose.yml env_file order must be shared -> defaults -> profile (got %d, %d, %d)", sharedIdx, defaultsIdx, profileIdx)
+	if envIdx < 0 || profileIdx < 0 || envIdx > profileIdx {
+		t.Fatalf("docker-compose.yml env_file order must be MC_ENV_FILE -> profile (got %d, %d)", envIdx, profileIdx)
 	}
 
-	defaults := []byte("JAVA_VERSION=java21\nCF_API_KEY=secret-from-defaults\nONLINE_MODE=false\nDOCKER_MEM_LIMIT=5g\n")
+	defaults := []byte("EULA=TRUE\nJAVA_VERSION=java21\nCF_API_KEY=secret-from-defaults\nONLINE_MODE=false\nDOCKER_MEM_LIMIT=5g\n")
 	if err := os.WriteFile(ws.DefaultsEnvPath(), defaults, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -277,8 +287,8 @@ func TestDefaultsEnvPrecedenceAndValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if env["MC_DEFAULTS_ENV_FILE"] != ws.DefaultsEnvPath() {
-		t.Fatalf("MC_DEFAULTS_ENV_FILE = %q, want %q", env["MC_DEFAULTS_ENV_FILE"], ws.DefaultsEnvPath())
+	if env["MC_ENV_FILE"] != ws.DefaultsEnvPath() {
+		t.Fatalf("MC_ENV_FILE = %q, want %q", env["MC_ENV_FILE"], ws.DefaultsEnvPath())
 	}
 	if env["JAVA_VERSION"] != "java21" || env["DOCKER_MEM_LIMIT"] != "5g" {
 		t.Fatalf("expected defaults.env fallback for JAVA_VERSION and DOCKER_MEM_LIMIT, got %+v", env)
@@ -288,7 +298,7 @@ func TestDefaultsEnvPrecedenceAndValidation(t *testing.T) {
 	lanWS := ws
 	lanWS.settings.BindAddress = "0.0.0.0"
 	if err := lanWS.checkRequirements("curse"); err == nil || !strings.Contains(err.Error(), "ONLINE_MODE=true") {
-		t.Fatalf("expected defaults.env ONLINE_MODE=false to override shared.env on non-loopback, got %v", err)
+		t.Fatalf("expected defaults.env ONLINE_MODE=false to apply on non-loopback, got %v", err)
 	}
 
 	// Server defining its own JAVA_VERSION, DOCKER_MEM_LIMIT, and ONLINE_MODE overrides defaults.env.
