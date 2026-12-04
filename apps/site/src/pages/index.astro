@@ -4,13 +4,7 @@ import "../styles/page.css";
 import { loadChartNames, loadModpacks } from "../lib/catalog";
 import { absoluteSiteUrl, homePath, modpackPath, repoUrl, siteName } from "../lib/site";
 
-const releaseTag = process.env.MCSERVERS_RELEASE_TAG;
-if (releaseTag && !/^v\d+\.\d+\.\d+$/.test(releaseTag)) {
-  throw new Error("MCSERVERS_RELEASE_TAG must be a stable mcservers release tag.");
-}
-const releaseUrl = releaseTag
-  ? `${repoUrl}/releases/tag/${releaseTag}`
-  : `${repoUrl}/releases/latest`;
+const releaseUrl = `${repoUrl}/releases/latest`;
 const installer = `curl -fsSL ${repoUrl}/releases/latest/download/install-mcservers.sh | sh`;
 const standaloneGuide = `${repoUrl}/blob/master/docs/STANDALONE.md`;
 const windowsDownloadGuide = `${standaloneGuide}#download-the-executable`;
@@ -791,7 +785,7 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {releaseTag ? `Download ${releaseTag}` : "Latest GitHub Release"}
+                Download latest
               </a>
               <a class="btn" href={standaloneGuide} target="_blank" rel="noopener noreferrer">
                 Standalone guide

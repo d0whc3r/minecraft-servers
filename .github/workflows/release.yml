@@ -23,7 +23,7 @@ env:
 
 jobs:
   release-please:
-    name: Release Please
+    name: Release Please (create draft release)
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -34,12 +34,30 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - name: Run release-please
+      - name: Run release-please (releases only)
         id: release
         uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          skip-github-pull-request: true
+
+  release-please-pr:
+    name: Release Please (update release PR)
+    needs: release-please
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.release-please.outputs.release_created != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Run release-please (PRs only)
+        uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-release: true
 
   publish:
     name: Build, verify, and publish release
@@ -100,20 +118,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$RELEASE_TAG" == *-* ]]; then
-            gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false --target "$GITHUB_SHA"
           else
-            gh release edit "$RELEASE_TAG" --draft=false --latest
+            gh release edit "$RELEASE_TAG" --draft=false --latest --target "$GITHUB_SHA"
           fi
-
-  deploy-pages:
-    name: Deploy GitHub Pages for new release
-    needs: publish
-    if: success()
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/pages.yml
 
   snapshot:
     name: Verify GoReleaser snapshot with Docker
