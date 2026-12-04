@@ -2,7 +2,7 @@
 import type { GetStaticPaths } from "astro";
 import PageHead from "../../components/PageHead.astro";
 import { loadModpackOverview, loadModpacks } from "../../lib/catalog";
-import { homePath, modpackPath, repoUrl } from "../../lib/site";
+import { builderPath, homePath, modpackPath, repoUrl } from "../../lib/site";
 import "../../styles/page.css";
 
 export const getStaticPaths = (() =>
@@ -55,6 +55,13 @@ const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} w
         </p>
         <pre><code>mcservers create {pack.name} official:{pack.name}
 mcservers start {pack.name}</code></pre>
+        <p>
+          Want to tweak RAM, version, or extra settings?{" "}
+          <a href={`${builderPath}?from=${encodeURIComponent(pack.name)}`}>
+            Customize this profile in the .env builder
+          </a>
+          .
+        </p>
         {pack.url && <a href={pack.url}>Upstream project on {pack.platform}</a>}
       </section>
     </main>

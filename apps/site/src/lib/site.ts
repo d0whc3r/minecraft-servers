@@ -1,6 +1,7 @@
 export const siteName = "minecraft-servers";
 export const repoUrl = "https://github.com/d0whc3r/minecraft-servers";
 export const homePath = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
+export const builderPath = `${homePath}builder/`;
 
 export function modpackPath(name: string): string {
   return `${homePath}modpacks/${encodeURIComponent(name)}/`;

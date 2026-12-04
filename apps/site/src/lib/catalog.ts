@@ -12,6 +12,36 @@ export interface ModpackEntry {
   url: string | null;
 }
 
+export interface ProfilePreset {
+  name: string;
+  title: string;
+  type: string;
+  version: string;
+  memory: string;
+  javaVersion: string;
+  modpack: string;
+  difficulty: string;
+  maxPlayers: string;
+  motd: string;
+  extra: string;
+}
+
+const CORE_PRESET_KEYS = new Set([
+  "SERVER_NAME",
+  "TYPE",
+  "VERSION",
+  "MEMORY",
+  "JAVA_VERSION",
+  "CF_PAGE_URL",
+  "CF_SLUG",
+  "MODRINTH_MODPACK",
+  "DIFFICULTY",
+  "MAX_PLAYERS",
+  "MOTD",
+  "ENABLE_RCON",
+  "RCON_PORT",
+]);
+
 const REPO_ROOT = path.resolve(process.cwd(), "../..");
 const MODPACKS_DIR = path.join(REPO_ROOT, "config", "modpacks");
 const GUIDES_DIR = path.join(REPO_ROOT, "docs", "modpacks");
@@ -67,6 +97,36 @@ export function loadModpacks(): ModpackEntry[] {
       memory: env.MEMORY || "4G",
       platform: detectPlatform(env, raw),
       url: extractUrl(env, raw),
+    };
+  });
+}
+
+export function loadProfilePresets(): ProfilePreset[] {
+  const files = fs
+    .readdirSync(MODPACKS_DIR)
+    .filter((f) => f.endsWith(".env"))
+    .sort((a, b) => a.localeCompare(b));
+
+  return files.map((file) => {
+    const raw = fs.readFileSync(path.join(MODPACKS_DIR, file), "utf8");
+    const env = parseEnv(raw);
+    const name = path.basename(file, ".env");
+    const extraLines = Object.entries(env)
+      .filter(([key, value]) => !CORE_PRESET_KEYS.has(key) && value !== undefined && value !== "")
+      .map(([key, value]) => `${key}=${value}`);
+
+    return {
+      name,
+      title: extractTitle(raw, name),
+      type: (env.TYPE || "PAPER").toUpperCase(),
+      version: env.VERSION || "LATEST",
+      memory: env.MEMORY || "4G",
+      javaVersion: env.JAVA_VERSION || "",
+      modpack: env.MODRINTH_MODPACK || env.CF_PAGE_URL || env.CF_SLUG || "",
+      difficulty: (env.DIFFICULTY || "normal").toLowerCase(),
+      maxPlayers: env.MAX_PLAYERS || "20",
+      motd: env.MOTD || "",
+      extra: extraLines.join("\n"),
     };
   });
 }

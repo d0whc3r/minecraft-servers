@@ -1,9 +1,9 @@
 import type { APIRoute } from "astro";
 import { loadModpacks } from "../lib/catalog";
-import { absoluteSiteUrl, homePath, modpackPath } from "../lib/site";
+import { absoluteSiteUrl, builderPath, homePath, modpackPath } from "../lib/site";
 
 export const GET: APIRoute = ({ site }) => {
-  const paths = [homePath, ...loadModpacks().map(({ name }) => modpackPath(name))];
+  const paths = [homePath, builderPath, ...loadModpacks().map(({ name }) => modpackPath(name))];
   const entries = paths.map((path) => {
     const url = absoluteSiteUrl(path, site)
       .replaceAll("&", "&amp;")

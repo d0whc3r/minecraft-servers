@@ -1,0 +1,731 @@
+---
+import PageHead from "../components/PageHead.astro";
+import "../styles/page.css";
+import { loadProfilePresets } from "../lib/catalog";
+import { builderPath, homePath, repoUrl } from "../lib/site";
+
+const presets = loadProfilePresets();
+const presetsJson = JSON.stringify(presets).replaceAll("<", "\\u003c");
+const docsUrl = `${repoUrl}/blob/master/docs/CUSTOM_PROFILES.md`;
+const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <PageHead
+      title="Custom .env Profile Builder | minecraft-servers"
+      description="Create, customize, validate, and download a Minecraft server .env profile for mcservers, Docker Compose, or Kubernetes."
+      path={builderPath}
+    />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="wordmark" href={homePath}>
+          <span class="wordmark__mark" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14">
+              <path d="M2 2h12v12H2z" fill="currentColor" />
+              <path
+                d="M4 4h3v3H4zm5 0h3v3H9zM6 7h4v3H6zm-1 3h2v2H5zm4 0h2v2H9z"
+                fill="var(--color-paper)"
+              />
+            </svg>
+          </span>
+          <span>minecraft-servers</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href={`${homePath}#architecture`}>architecture</a>
+          <a href={`${homePath}#catalog`}>catalog</a>
+          <a href={builderPath} aria-current="page">
+            builder
+          </a>
+          <a href={`${homePath}#install`}>install</a>
+          <a href={`${homePath}panel/`}>panel</a>
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer">
+            github
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container band builder-page">
+      <div class="builder-header">
+        <p class="eyebrow">CUSTOM PROFILE GENERATOR</p>
+        <h1>
+          Build your own server <code>.env</code>
+        </h1>
+        <p class="lead">
+          Configure a custom Minecraft server profile from scratch or start from any of the{" "}
+          {presets.length} official profiles. Download the <code>.env</code> file into{" "}
+          <code>~/minecraft-servers/profiles/</code> or run the generated <code>mcservers</code>{" "}
+          command directly.
+        </p>
+      </div>
+
+      <div class="builder-grid">
+        <form id="profile-form" class="builder-form" autocomplete="off">
+          <div class="field-group">
+            <label for="preset">Start from a preset</label>
+            <select id="preset" name="preset">
+              <option value="">Start from scratch (Paper)</option>
+              {presets.map((p) => (
+                <option value={p.name}>
+                  official:{p.name} — {p.title} ({p.type}, {p.memory})
+                </option>
+              ))}
+            </select>
+            <p class="field-hint">
+              Loads the official profile's type, version, memory, and settings so you can tweak
+              them.
+            </p>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="profile-name">Profile name</label>
+              <input
+                id="profile-name"
+                name="name"
+                type="text"
+                value="my-server"
+                placeholder="my-server"
+                spellcheck="false"
+                required
+              />
+              <p id="name-error" class="field-error" role="alert" hidden></p>
+            </div>
+
+            <div class="field-group">
+              <label for="server-type">Server type</label>
+              <select id="server-type" name="type">
+                <option value="PAPER" selected>
+                  PAPER (Vanilla + plugins)
+                </option>
+                <option value="VANILLA">VANILLA (Plain Minecraft)</option>
+                <option value="FABRIC">FABRIC (Fabric mods)</option>
+                <option value="FORGE">FORGE (Forge mods)</option>
+                <option value="NEOFORGE">NEOFORGE (NeoForge mods)</option>
+                <option value="AUTO_CURSEFORGE">AUTO_CURSEFORGE (CurseForge modpack)</option>
+                <option value="MODRINTH">MODRINTH (Modrinth modpack)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="modpack-row" class="field-group" hidden>
+            <label id="modpack-label" for="modpack">
+              Modpack URL or slug
+            </label>
+            <input
+              id="modpack"
+              name="modpack"
+              type="text"
+              placeholder="https://www.curseforge.com/minecraft/modpacks/..."
+              spellcheck="false"
+            />
+            <p id="modpack-hint" class="field-hint">
+              CurseForge packs require <code>CF_API_KEY</code> in <code>.mcservers/shared.env</code>
+              .
+            </p>
+          </div>
+
+          <div class="field-row field-row--three">
+            <div class="field-group">
+              <label for="mc-version">Minecraft version</label>
+              <input
+                id="mc-version"
+                name="version"
+                type="text"
+                value="1.21.4"
+                placeholder="LATEST"
+                spellcheck="false"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="memory">Memory (RAM)</label>
+              <input
+                id="memory"
+                name="memory"
+                type="text"
+                value="4G"
+                placeholder="4G"
+                list="memory-presets"
+                spellcheck="false"
+                required
+              />
+              <datalist id="memory-presets">
+                <option value="2G"></option>
+                <option value="4G"></option>
+                <option value="6G"></option>
+                <option value="8G"></option>
+                <option value="12G"></option>
+                <option value="16G"></option>
+              </datalist>
+              <p id="memory-error" class="field-error" role="alert" hidden></p>
+            </div>
+
+            <div class="field-group">
+              <label for="java-version">Java tag (optional)</label>
+              <select id="java-version" name="javaVersion">
+                <option value="">Auto (image default)</option>
+                <option value="java25">java25</option>
+                <option value="java21">java21 (MC 1.20.5+)</option>
+                <option value="java17">java17 (MC 1.18–1.20.4)</option>
+                <option value="java8">java8 (MC 1.12.2)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="difficulty">Difficulty</label>
+              <select id="difficulty" name="difficulty">
+                <option value="peaceful">peaceful</option>
+                <option value="easy">easy</option>
+                <option value="normal" selected>
+                  normal
+                </option>
+                <option value="hard">hard</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="max-players">Max players</label>
+              <input
+                id="max-players"
+                name="maxPlayers"
+                type="number"
+                min="1"
+                max="1000"
+                value="20"
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="motd">MOTD (optional)</label>
+            <input
+              id="motd"
+              name="motd"
+              type="text"
+              maxlength="120"
+              placeholder="Welcome to my Minecraft server!"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="extra-env">Extra variables (optional, one KEY=VALUE per line)</label>
+            <textarea
+              id="extra-env"
+              name="extra"
+              rows="4"
+              placeholder={"VIEW_DISTANCE=12\nPVP=true\nUSE_AIKAR_FLAGS=true"}
+              spellcheck="false"
+            ></textarea>
+            <p class="field-hint">
+              See all supported keys in the{" "}
+              <a href={envDocsUrl} target="_blank" rel="noopener noreferrer">
+                Environment Variables reference
+              </a>
+              .
+            </p>
+          </div>
+        </form>
+
+        <aside class="builder-output" aria-label="Generated profile output">
+          <div class="output-card">
+            <div class="output-card__bar">
+              <span id="env-filename" class="output-card__title">
+                my-server.env
+              </span>
+              <div class="output-card__actions">
+                <button type="button" id="copy-env" class="btn">
+                  Copy .env
+                </button>
+                <button type="button" id="download-env" class="btn btn--primary">
+                  Download .env
+                </button>
+              </div>
+            </div>
+            <pre class="output-card__code"><code id="env-preview"></code></pre>
+          </div>
+
+          <div class="output-card">
+            <div class="output-card__bar">
+              <span class="output-card__title">Run with mcservers CLI</span>
+              <div class="output-card__actions">
+                <button type="button" id="copy-cli" class="btn">
+                  Copy commands
+                </button>
+              </div>
+            </div>
+            <pre class="output-card__code"><code id="cli-preview"></code></pre>
+            <p class="output-card__note">
+              Need more details? Read the{" "}
+              <a href={docsUrl} target="_blank" rel="noopener noreferrer">
+                Custom Profiles guide
+              </a>
+              .
+            </p>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script is:inline id="profile-presets-data" type="application/json" set:html={presetsJson} />
+    <script>
+      interface ProfilePreset {
+        name: string;
+        title: string;
+        type: string;
+        version: string;
+        memory: string;
+        javaVersion: string;
+        modpack: string;
+        difficulty: string;
+        maxPlayers: string;
+        motd: string;
+        extra: string;
+      }
+
+      const NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+      const MEMORY_RE = /^[1-9]\d*[MG]$/i;
+
+      const presetsEl = document.getElementById("profile-presets-data");
+      const presets: ProfilePreset[] = presetsEl?.textContent
+        ? JSON.parse(presetsEl.textContent)
+        : [];
+      const presetMap = new Map(presets.map((p) => [p.name, p]));
+
+      const presetSelect = document.getElementById("preset") as HTMLSelectElement;
+      const nameInput = document.getElementById("profile-name") as HTMLInputElement;
+      const typeSelect = document.getElementById("server-type") as HTMLSelectElement;
+      const modpackRow = document.getElementById("modpack-row") as HTMLElement;
+      const modpackLabel = document.getElementById("modpack-label") as HTMLLabelElement;
+      const modpackInput = document.getElementById("modpack") as HTMLInputElement;
+      const modpackHint = document.getElementById("modpack-hint") as HTMLElement;
+      const versionInput = document.getElementById("mc-version") as HTMLInputElement;
+      const memoryInput = document.getElementById("memory") as HTMLInputElement;
+      const javaSelect = document.getElementById("java-version") as HTMLSelectElement;
+      const difficultySelect = document.getElementById("difficulty") as HTMLSelectElement;
+      const maxPlayersInput = document.getElementById("max-players") as HTMLInputElement;
+      const motdInput = document.getElementById("motd") as HTMLInputElement;
+      const extraInput = document.getElementById("extra-env") as HTMLTextAreaElement;
+
+      const nameError = document.getElementById("name-error") as HTMLElement;
+      const memoryError = document.getElementById("memory-error") as HTMLElement;
+      const envFilename = document.getElementById("env-filename") as HTMLElement;
+      const envPreview = document.getElementById("env-preview") as HTMLElement;
+      const cliPreview = document.getElementById("cli-preview") as HTMLElement;
+      const copyEnvBtn = document.getElementById("copy-env") as HTMLButtonElement;
+      const downloadEnvBtn = document.getElementById("download-env") as HTMLButtonElement;
+      const copyCliBtn = document.getElementById("copy-cli") as HTMLButtonElement;
+
+      function formatEnvValue(value: string): string {
+        if (/[\s#"']/.test(value)) {
+          return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+        }
+        return value;
+      }
+
+      function shellQuote(value: string): string {
+        if (/^[A-Za-z0-9_./:@=-]+$/.test(value)) return value;
+        return `'${value.replaceAll("'", "'\\''")}'`;
+      }
+
+      function applyPreset(presetId: string) {
+        const preset = presetMap.get(presetId);
+        if (!preset) {
+          nameInput.value = "my-server";
+          typeSelect.value = "PAPER";
+          modpackInput.value = "";
+          versionInput.value = "1.21.4";
+          memoryInput.value = "4G";
+          javaSelect.value = "";
+          difficultySelect.value = "normal";
+          maxPlayersInput.value = "20";
+          motdInput.value = "";
+          extraInput.value = "";
+          render();
+          return;
+        }
+        nameInput.value = `my-${preset.name}`.slice(0, 63).replace(/-+$/, "");
+        const hasType = Array.from(typeSelect.options).some((opt) => opt.value === preset.type);
+        typeSelect.value = hasType ? preset.type : "PAPER";
+        modpackInput.value = preset.modpack;
+        versionInput.value = preset.version || "LATEST";
+        memoryInput.value = preset.memory || "4G";
+        const hasJava = Array.from(javaSelect.options).some(
+          (opt) => opt.value === preset.javaVersion,
+        );
+        javaSelect.value = hasJava ? preset.javaVersion : "";
+        difficultySelect.value = ["peaceful", "easy", "normal", "hard"].includes(preset.difficulty)
+          ? preset.difficulty
+          : "normal";
+        maxPlayersInput.value = preset.maxPlayers || "20";
+        motdInput.value = preset.motd;
+        extraInput.value = preset.extra;
+        render();
+      }
+
+      function buildEnvText(): string {
+        const name = nameInput.value.trim().toLowerCase() || "my-server";
+        const type = typeSelect.value;
+        const version = versionInput.value.trim() || "LATEST";
+        const memory = memoryInput.value.trim().toUpperCase() || "4G";
+        const javaVer = javaSelect.value.trim();
+        const modpack = modpackInput.value.trim();
+        const difficulty = difficultySelect.value;
+        const maxPlayers = maxPlayersInput.value.trim();
+        const motd = motdInput.value.trim();
+        const extra = extraInput.value
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0 && !line.startsWith("#"));
+
+        const lines: string[] = [
+          `# ${name} - Custom Minecraft server profile`,
+          `SERVER_NAME=${name}`,
+          `TYPE=${type}`,
+          `VERSION=${version}`,
+          `MEMORY=${memory}`,
+        ];
+        if (javaVer) lines.push(`JAVA_VERSION=${javaVer}`);
+        if (modpack) {
+          if (type === "MODRINTH") {
+            lines.push(`MODRINTH_MODPACK=${modpack}`);
+          } else if (type === "AUTO_CURSEFORGE") {
+            const key = /^https?:\/\//.test(modpack) ? "CF_PAGE_URL" : "CF_SLUG";
+            lines.push(`${key}=${modpack}`);
+          }
+        }
+        lines.push("ENABLE_RCON=true");
+        if (maxPlayers) lines.push(`MAX_PLAYERS=${maxPlayers}`);
+        if (difficulty) lines.push(`DIFFICULTY=${difficulty}`);
+        if (motd) lines.push(`MOTD=${formatEnvValue(motd)}`);
+        for (const line of extra) {
+          lines.push(line);
+        }
+        return `${lines.join("\n")}\n`;
+      }
+
+      function buildCliCommands(): string {
+        const name = nameInput.value.trim().toLowerCase() || "my-server";
+        const presetId = presetSelect.value;
+        const type = typeSelect.value;
+        const version = versionInput.value.trim() || "LATEST";
+        const memory = memoryInput.value.trim().toUpperCase() || "4G";
+        const javaVer = javaSelect.value.trim();
+        const modpack = modpackInput.value.trim();
+        const difficulty = difficultySelect.value;
+        const maxPlayers = maxPlayersInput.value.trim();
+        const motd = motdInput.value.trim();
+        const extra = extraInput.value
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0 && !line.startsWith("#"));
+
+        const parts = ["mcservers", "profile", "init", name];
+        const preset = presetId ? presetMap.get(presetId) : undefined;
+        if (preset) {
+          parts.push("--from", `official:${presetId}`);
+          if (type !== preset.type) parts.push("--type", type);
+          if (version !== (preset.version || "LATEST"))
+            parts.push("--version", shellQuote(version));
+          if (memory !== (preset.memory || "4G").toUpperCase()) parts.push("--memory", memory);
+          if (javaVer && javaVer !== preset.javaVersion) parts.push("--java", javaVer);
+          if (modpack && modpack !== preset.modpack) parts.push("--modpack", shellQuote(modpack));
+          if (difficulty && difficulty !== (preset.difficulty || "normal")) {
+            parts.push("--difficulty", difficulty);
+          }
+          if (maxPlayers && maxPlayers !== (preset.maxPlayers || "20")) {
+            parts.push("--max-players", maxPlayers);
+          }
+          if (motd && motd !== preset.motd) parts.push("--motd", shellQuote(motd));
+          const presetExtras = new Set(
+            preset.extra
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean),
+          );
+          for (const line of extra) {
+            if (!presetExtras.has(line)) parts.push("--extra", shellQuote(line));
+          }
+        } else {
+          parts.push("--type", type, "--version", shellQuote(version), "--memory", memory);
+          if (javaVer) parts.push("--java", javaVer);
+          if (modpack) parts.push("--modpack", shellQuote(modpack));
+          if (difficulty && difficulty !== "normal") parts.push("--difficulty", difficulty);
+          if (maxPlayers && maxPlayers !== "20") parts.push("--max-players", maxPlayers);
+          if (motd) parts.push("--motd", shellQuote(motd));
+          for (const line of extra) {
+            parts.push("--extra", shellQuote(line));
+          }
+        }
+
+        return [
+          "# Option 1: generate directly with the CLI",
+          parts.join(" "),
+          "",
+          "# Option 2: save the downloaded file to your workspace",
+          `cp ${name}.env ~/minecraft-servers/profiles/${name}.env`,
+          `mcservers profile validate local:${name}`,
+          "",
+          "# Create and start your server",
+          `mcservers create ${name} local:${name}`,
+          `mcservers start ${name}`,
+        ].join("\n");
+      }
+
+      function render() {
+        const type = typeSelect.value;
+        const isModpack = type === "AUTO_CURSEFORGE" || type === "MODRINTH";
+        modpackRow.hidden = !isModpack;
+        if (type === "MODRINTH") {
+          modpackLabel.textContent = "Modrinth modpack slug or URL";
+          modpackInput.placeholder = "cobbleverse";
+          modpackHint.textContent =
+            "Enter the Modrinth project slug (for example cobbleverse or fabulously-optimized).";
+        } else if (type === "AUTO_CURSEFORGE") {
+          modpackLabel.textContent = "CurseForge modpack URL or slug";
+          modpackInput.placeholder =
+            "https://www.curseforge.com/minecraft/modpacks/all-the-mods-10";
+          modpackHint.innerHTML =
+            "CurseForge packs require <code>CF_API_KEY</code> in <code>.mcservers/shared.env</code>.";
+        }
+
+        const rawName = nameInput.value.trim().toLowerCase();
+        const nameValid = NAME_RE.test(rawName);
+        nameError.hidden = nameValid;
+        nameError.textContent = nameValid
+          ? ""
+          : "Use lowercase letters, digits, and hyphens (must start and end with a letter or digit).";
+
+        const rawMem = memoryInput.value.trim().toUpperCase();
+        const memValid = MEMORY_RE.test(rawMem);
+        memoryError.hidden = memValid;
+        memoryError.textContent = memValid ? "" : "Use a positive number with M or G (e.g. 4G).";
+
+        const fileSlug = nameValid ? rawName : "my-server";
+        envFilename.textContent = `${fileSlug}.env`;
+        envPreview.textContent = buildEnvText();
+        cliPreview.textContent = buildCliCommands();
+      }
+
+      async function copyWithFeedback(button: HTMLButtonElement, text: string) {
+        const original = button.textContent || "Copy";
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = "Copied!";
+        } catch {
+          button.textContent = "Copy failed";
+        }
+        window.setTimeout(() => {
+          button.textContent = original;
+        }, 1600);
+      }
+
+      presetSelect.addEventListener("change", () => applyPreset(presetSelect.value));
+      for (const el of [
+        nameInput,
+        typeSelect,
+        modpackInput,
+        versionInput,
+        memoryInput,
+        javaSelect,
+        difficultySelect,
+        maxPlayersInput,
+        motdInput,
+        extraInput,
+      ]) {
+        el.addEventListener("input", render);
+        el.addEventListener("change", render);
+      }
+
+      copyEnvBtn.addEventListener("click", () =>
+        copyWithFeedback(copyEnvBtn, envPreview.textContent || ""),
+      );
+      copyCliBtn.addEventListener("click", () =>
+        copyWithFeedback(copyCliBtn, cliPreview.textContent || ""),
+      );
+      downloadEnvBtn.addEventListener("click", () => {
+        const blob = new Blob([envPreview.textContent || ""], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = envFilename.textContent || "my-server.env";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      const fromParam = new URLSearchParams(window.location.search).get("from");
+      if (fromParam && presetMap.has(fromParam)) {
+        presetSelect.value = fromParam;
+        applyPreset(fromParam);
+      } else {
+        render();
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  .builder-page {
+    display: grid;
+    gap: var(--space-xl);
+    padding-block: var(--space-xl) var(--space-3xl);
+  }
+
+  .builder-header {
+    display: grid;
+    gap: var(--space-sm);
+    max-width: 72ch;
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+    color: var(--color-accent);
+  }
+
+  .builder-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: var(--space-xl);
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .builder-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .builder-form {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    background: var(--color-paper-2);
+    border: var(--rule-hair) solid var(--color-rule);
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+
+  .field-row--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 640px) {
+    .field-row,
+    .field-row--three {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .field-group {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .field-group label {
+    font-size: var(--text-xs);
+    color: var(--color-ink-2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .field-group input,
+  .field-group select,
+  .field-group textarea {
+    width: 100%;
+    padding: var(--space-xs) var(--space-sm);
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+    background: var(--color-paper);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: 0;
+  }
+
+  .field-group input:focus,
+  .field-group select:focus,
+  .field-group textarea:focus {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  .field-hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+
+  .field-error {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-error);
+  }
+
+  .builder-output {
+    display: grid;
+    gap: var(--space-lg);
+    position: sticky;
+    top: var(--space-lg);
+  }
+
+  .output-card {
+    display: grid;
+    background: var(--color-paper-2);
+    border: var(--rule-hair) solid var(--color-rule);
+  }
+
+  .output-card__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    background: var(--color-paper-3);
+  }
+
+  .output-card__title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .output-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .output-card__code {
+    margin: 0;
+    padding: var(--space-md);
+    overflow-x: auto;
+    font-size: var(--text-xs);
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .output-card__note {
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-top: var(--rule-hair) solid var(--color-rule);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+</style>

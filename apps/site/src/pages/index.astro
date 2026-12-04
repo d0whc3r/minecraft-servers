@@ -2,7 +2,14 @@
 import PageHead from "../components/PageHead.astro";
 import "../styles/page.css";
 import { loadChartNames, loadModpacks } from "../lib/catalog";
-import { absoluteSiteUrl, homePath, modpackPath, repoUrl, siteName } from "../lib/site";
+import {
+  absoluteSiteUrl,
+  builderPath,
+  homePath,
+  modpackPath,
+  repoUrl,
+  siteName,
+} from "../lib/site";
 
 const releaseUrl = `${repoUrl}/releases/latest`;
 const installer = `curl -fsSL ${repoUrl}/releases/latest/download/install-mcservers.sh | sh`;
@@ -64,6 +71,7 @@ const platformCounts = {
           <a href="#architecture">architecture</a>
           <a href="#interfaces">interfaces</a>
           <a href="#catalog">catalog</a>
+          <a href={builderPath}>builder</a>
           <a href="#install">install</a>
           <a href="panel/">panel</a>
           <a href={repoUrl} target="_blank" rel="noopener noreferrer">
@@ -85,6 +93,9 @@ const platformCounts = {
             <div class="hero-actions">
               <a class="btn btn--primary" href="#install">
                 Install
+              </a>
+              <a class="btn" href={builderPath}>
+                Build custom .env
               </a>
               <a class="btn" href={repoUrl} target="_blank" rel="noopener noreferrer">
                 Source on GitHub
