@@ -4,10 +4,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -69,5 +73,45 @@ func TestTailWriterKeepsLastBytesAndLines(t *testing.T) {
 	_, _ = tail.Write([]byte("a\nb\nc\nd\n"))
 	if got := tail.lastLines(2); got != "c\nd" {
 		t.Fatalf("lastLines = %q", got)
+	}
+}
+
+func TestRouterPortInUse(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	port := ln.Addr().(*net.TCPAddr).Port
+
+	err = checkRouterPort("127.0.0.1", port)
+	if !errors.Is(err, ErrConflict) || !strings.Contains(err.Error(), net.JoinHostPort("127.0.0.1", strconv.Itoa(port))) ||
+		!strings.Contains(err.Error(), "Network & Routing") {
+		t.Fatalf("expected a conflict that names the address and the fix, got %v", err)
+	}
+
+	ln.Close()
+	if err := checkRouterPort("127.0.0.1", port); err != nil {
+		t.Fatalf("expected a free port to pass, got %v", err)
+	}
+}
+
+func TestRouterNameFilter(t *testing.T) {
+	pattern := regexp.MustCompile(strings.TrimPrefix(routerNameFilter("mcservers-abc-router"), "name="))
+	for _, name := range []string{"/mcservers-abc-router", "mcservers-abc-router"} {
+		if !pattern.MatchString(name) {
+			t.Fatalf("filter must match %q (Docker and Podman names)", name)
+		}
+	}
+	if pattern.MatchString("mcservers-abc-router-old") {
+		t.Fatal("filter must match the exact name only")
+	}
+}
+
+func TestComposeEnvHidesPodmanBanner(t *testing.T) {
+	env := composeEnv([]string{"PATH=/bin"}, map[string]string{"SERVER_NAME": "vanilla"})
+	if !slices.Contains(env, "PODMAN_COMPOSE_WARNING_LOGS=false") || !slices.Contains(env, "SERVER_NAME=vanilla") ||
+		!slices.Contains(env, "PATH=/bin") {
+		t.Fatalf("unexpected compose env: %v", env)
 	}
 }

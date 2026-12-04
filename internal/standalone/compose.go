@@ -161,6 +161,15 @@ func (w Workspace) startRouter(ctx context.Context, out io.Writer) error {
 	if err := w.checkOtherStacks(ctx); err != nil {
 		return err
 	}
+	running, err := dockerOutput(ctx, "ps", "--quiet", "--filter", routerNameFilter(w.routerProject()))
+	if err != nil {
+		return err
+	}
+	if running == "" {
+		if err := checkRouterPort(w.settings.BindAddress, w.settings.Port); err != nil {
+			return err
+		}
+	}
 	rt, bin, err := ResolveRuntime()
 	if err != nil {
 		return err
@@ -193,8 +202,31 @@ func (w Workspace) startRouter(ctx context.Context, out io.Writer) error {
 	return w.compose(ctx, minecraftservers.RouterCompose, project, env, out, "up", "-d")
 }
 
+// routerNameFilter matches the router container by its exact name: Docker
+// reports names with a leading slash and Podman without it.
+func routerNameFilter(project string) string {
+	return "name=^/?" + project + "$"
+}
+
+// checkRouterPort fails before compose runs when another process holds the
+// router address, because compose then reports only "address already in use".
+func checkRouterPort(bindAddress string, port int) error {
+	addr := net.JoinHostPort(bindAddress, strconv.Itoa(port))
+	ln, err := net.Listen("tcp", addr)
+	if errors.Is(err, os.ErrPermission) {
+		return nil // a privileged port: let the container runtime bind it
+	}
+	if err != nil {
+		return fmt.Errorf("%w: the router address %s is already in use by another process: "+
+			"stop that process (find it with `lsof -iTCP:%d -sTCP:LISTEN` or `ss -ltnp 'sport = :%d'`), "+
+			"or change the port in mcservers tui > Network & Routing (.mcservers/workspace.json)",
+			ErrConflict, addr, port, port)
+	}
+	return ln.Close()
+}
+
 func (w Workspace) stopRouter(ctx context.Context, out io.Writer) error {
-	stopped, err := dockerOutput(ctx, "ps", "--quiet", "--filter", "name=^/"+w.routerProject()+"$")
+	stopped, err := dockerOutput(ctx, "ps", "--quiet", "--filter", routerNameFilter(w.routerProject()))
 	if err != nil || stopped == "" {
 		return err
 	}
@@ -401,10 +433,7 @@ func (w Workspace) compose(
 	}
 	cmd := exec.CommandContext(ctx, bin, append(base, args...)...)
 	cmd.Dir = w.dir
-	cmd.Env = cmd.Environ()
-	for key, value := range env {
-		cmd.Env = append(cmd.Env, key+"="+value)
-	}
+	cmd.Env = composeEnv(cmd.Environ(), env)
 	cmd.Stdin = strings.NewReader(template)
 	tail := &tailWriter{max: composeTailBytes}
 	sink := io.MultiWriter(out, tail)
@@ -421,6 +450,17 @@ func (w Workspace) compose(
 			filepath.Base(bin), args[0], err, detail)
 	}
 	return nil
+}
+
+// composeEnv adds the template variables to the environment of a compose call.
+func composeEnv(base []string, env map[string]string) []string {
+	// podman compose prints a banner about its external compose provider on
+	// every call, which hides the real error in the output tail.
+	out := append(base, "PODMAN_COMPOSE_WARNING_LOGS=false")
+	for key, value := range env {
+		out = append(out, key+"="+value)
+	}
+	return out
 }
 
 // The compose output tail keeps the cause of a failure without unbounded memory,

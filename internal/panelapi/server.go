@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -163,11 +164,29 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) originAllowed(origin string) bool {
+	if isLoopbackOrigin(origin) {
+		return true
+	}
 	for _, allowed := range s.cfg.AllowedOrigins {
 		allowed = strings.TrimSpace(allowed)
 		if allowed == "*" || strings.EqualFold(allowed, origin) {
 			return true
 		}
+	}
+	return false
+}
+
+// isLoopbackOrigin accepts a panel served from this machine on any port, such
+// as pnpm dev or a local static build. Every request still needs the token.
+func isLoopbackOrigin(origin string) bool {
+	u, err := url.Parse(origin)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	if host := u.Hostname(); host == "localhost" {
+		return true
+	} else if ip := net.ParseIP(host); ip != nil {
+		return ip.IsLoopback()
 	}
 	return false
 }
@@ -775,25 +794,9 @@ func (s *Server) handleAction(w http.ResponseWriter, r *http.Request) {
 
 	durationMs := time.Since(started).Milliseconds()
 	if err != nil {
-		out := strings.TrimSpace(buf.String())
-		if out == "" {
-			out = err.Error()
-		}
-		status := http.StatusInternalServerError
-		switch {
-		case errors.Is(err, standalone.ErrRequirement):
-			status = http.StatusBadRequest
-		case errors.Is(err, standalone.ErrConflict):
-			status = http.StatusConflict
-		}
-		writeJSON(w, status, map[string]any{
-			"ok":         false,
-			"error":      out,
-			"action":     action,
-			"server":     name,
-			"output":     out,
-			"durationMs": durationMs,
-		})
+		status, body := actionFailure(err, strings.TrimSpace(buf.String()))
+		body["action"], body["server"], body["durationMs"] = action, name, durationMs
+		writeJSON(w, status, body)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -1054,6 +1057,20 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+// actionFailure keeps the cause of a failed action in "error" and the command
+// output in "output", so the panel can show both: compose output alone often
+// ends before the line that explains the failure.
+func actionFailure(err error, output string) (int, map[string]any) {
+	status := http.StatusInternalServerError
+	switch {
+	case errors.Is(err, standalone.ErrRequirement):
+		status = http.StatusBadRequest
+	case errors.Is(err, standalone.ErrConflict):
+		status = http.StatusConflict
+	}
+	return status, map[string]any{"ok": false, "error": err.Error(), "output": output}
 }
 
 func writeError(w http.ResponseWriter, status int, message string) {

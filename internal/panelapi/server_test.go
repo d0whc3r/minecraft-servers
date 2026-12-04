@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -467,7 +469,7 @@ func TestOfficialCatalogProfiles(t *testing.T) {
 	}
 }
 
-func TestActionStartRequirementErrorReturns400WithErrorField(t *testing.T) {
+func TestActionErrorKeepsCause(t *testing.T) {
 	srv, _ := newTestServer(t)
 
 	do := func(method, path, body string) *httptest.ResponseRecorder {
@@ -500,7 +502,42 @@ func TestActionStartRequirementErrorReturns400WithErrorField(t *testing.T) {
 	if payload.OK {
 		t.Fatalf("expected ok=false, got true")
 	}
-	if !strings.Contains(payload.Error, "CF_MODPACK_ZIP") || payload.Error != payload.Output {
-		t.Fatalf("expected error and output to mention CF_MODPACK_ZIP, got error=%q output=%q", payload.Error, payload.Output)
+	if !strings.Contains(payload.Error, "unmet server requirement") || !strings.Contains(payload.Error, "CF_MODPACK_ZIP") {
+		t.Fatalf("expected the requirement cause in error, got error=%q output=%q", payload.Error, payload.Output)
+	}
+
+	// Compose output must not replace the cause of the failure.
+	cause := fmt.Errorf("%w: the router address 127.0.0.1:25565 is already in use", standalone.ErrConflict)
+	status, body := actionFailure(cause, "Container router Starting")
+	if status != http.StatusConflict || body["error"] != cause.Error() || body["output"] != "Container router Starting" {
+		t.Fatalf("expected 409 with cause and output kept apart, got %d %v", status, body)
+	}
+	if status, _ := actionFailure(errors.New("exit status 1"), ""); status != http.StatusInternalServerError {
+		t.Fatalf("expected 500 for an unknown failure, got %d", status)
+	}
+}
+
+func TestCORSAllowsLoopbackOrigins(t *testing.T) {
+	srv, _ := newTestServer(t)
+	for origin, allowed := range map[string]bool{
+		"http://localhost:4321":       true,
+		"http://127.0.0.1:3777":       true,
+		"http://[::1]:8080":           true,
+		DefaultCORSOrigin:             true,
+		"https://evil.example":        false,
+		"http://localhost.evil.com":   false,
+		"file://localhost/panel.html": false,
+	} {
+		req := httptest.NewRequest(http.MethodOptions, "/api/status", nil)
+		req.Header.Set("Origin", origin)
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		got := rec.Header().Get("Access-Control-Allow-Origin")
+		if allowed && got != origin {
+			t.Fatalf("expected CORS for %q, got %q", origin, got)
+		}
+		if !allowed && got != "" {
+			t.Fatalf("expected no CORS for %q, got %q", origin, got)
+		}
 	}
 }
