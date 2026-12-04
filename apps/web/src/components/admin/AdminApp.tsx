@@ -10,7 +10,7 @@ export default function AdminApp() {
   const [me, setMe] = useState<AuthMe | null>(null);
   const [apiBase, setApiBaseState] = useState(getApiBase);
   const authCheck = useRef<AbortController | null>(null);
-  const { push, list: toasts } = useToasts();
+  const { toasts, list: toastList } = useToasts();
 
   useEffect(() => {
     return subscribeApiBase(() => {
@@ -67,9 +67,9 @@ export default function AdminApp() {
           setApiToken("");
           setMe({ authed: false, user: null, publicView: true });
         }}
-        push={push}
+        toasts={toasts}
       />
-      {toasts}
+      {toastList}
     </>
   );
 }

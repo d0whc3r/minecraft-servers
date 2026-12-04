@@ -1,6 +1,7 @@
 // Table view of the dashboard: sortable columns over the filtered servers.
 import { externalLinkProps } from "@minecraft-servers/ui/external-link";
 import { useMemo } from "react";
+import { busyLabel } from "@/lib/operations";
 import type { ServerStatus } from "@/types";
 import { formatUptime } from "@/lib/client";
 import { adminServerHref } from "@/lib/serverLinks";
@@ -11,11 +12,14 @@ import { CopyValue, MONO, StateBadge } from "@/components/ui";
 export function ServersTable({
   servers,
   isAdmin,
+  busy,
   onOpen,
   emptyMessage,
 }: {
   servers: ServerStatus[];
   isAdmin: boolean;
+  /** The running operation key ("<server>:<operation>"), shown in the status column. */
+  busy: string | null;
   onOpen: (s: ServerStatus) => void;
   emptyMessage: string;
 }) {
@@ -74,7 +78,9 @@ export function ServersTable({
         meta: { label: "Status" },
         accessorKey: "state",
         filterFn: "equalsString",
-        cell: ({ row }) => <StateBadge state={row.original.state} />,
+        cell: ({ row }) => (
+          <StateBadge state={row.original.state} operation={busyLabel(busy, row.original.name)} />
+        ),
       },
       {
         id: "tags",
@@ -145,7 +151,7 @@ export function ServersTable({
         },
       },
     ],
-    [isAdmin, onOpen],
+    [busy, isAdmin, onOpen],
   );
 
   return (

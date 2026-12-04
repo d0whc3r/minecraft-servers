@@ -118,25 +118,55 @@ export async function api<T>(url: string, init?: RequestInit & { json?: unknown 
     headers.set("content-type", "application/json");
     body = JSON.stringify(init.json);
   }
-  const base = getApiBase();
-  const res = await fetch(resolveApiUrl(url), {
-    ...init,
-    headers,
-    body,
-    credentials: base ? "omit" : "same-origin",
-  });
+  const res = await apiFetch(url, { ...init, headers, body });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string; output?: string };
-  if (!res.ok) throw new Error(data.error || data.output || `Error ${res.status}`);
+  if (!res.ok) {
+    const message = data.error || data.output || `Error ${res.status}`;
+    throw new ApiError(message, res.status, data.error ? (data.output ?? "") : "");
+  }
   return data;
+}
+
+/** An API error response: the cause in `message`, the command output in `output`. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly output = "",
+  ) {
+    super(message);
+  }
+}
+
+/** The message and the optional command output of a failed request, for a toast. */
+export function errorDetail(err: unknown): string {
+  if (err instanceof ApiError && err.output) return `${err.message}\n\n${err.output}`;
+  return (err as Error).message;
+}
+
+/**
+ * fetch for the panel API. A network failure has no response at all; browsers
+ * report it as a failed CORS request ("status null"), so name the likely cause.
+ */
+async function apiFetch(path: string, init: RequestInit): Promise<Response> {
+  const base = getApiBase();
+  try {
+    return await fetch(resolveApiUrl(path), {
+      ...init,
+      credentials: base ? "omit" : "same-origin",
+    });
+  } catch {
+    throw new Error(
+      base
+        ? `Cannot reach the API at ${base}. The tunnel or \`mcservers serve\` may be down, or its URL changed: run \`mcservers serve status\` and update the API URL.`
+        : "Cannot reach the panel server. Check that it is running.",
+    );
+  }
 }
 
 export async function downloadBackupFile(server: string, file: string): Promise<void> {
   const path = `/api/backups/${server}/file?name=${encodeURIComponent(file)}`;
-  const base = getApiBase();
-  const res = await fetch(resolveApiUrl(path), {
-    headers: authHeaders(),
-    credentials: base ? "omit" : "same-origin",
-  });
+  const res = await apiFetch(path, { headers: authHeaders() });
   if (!res.ok) throw new Error(`Download failed (${res.status})`);
   const blob = await res.blob();
   const objectUrl = URL.createObjectURL(blob);

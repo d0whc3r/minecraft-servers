@@ -10,7 +10,8 @@ import {
   timeAgo,
 } from "@/lib/client";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
-import type { ToastPush } from "@/components/ui";
+import { trackOperation, type ToastApi } from "@/components/ui";
+import { busyKey, busyLabel, operationPending } from "@/lib/operations";
 import { cn } from "@minecraft-servers/ui/cn";
 import { Button, buttonClass } from "@minecraft-servers/ui/button";
 import { CountedFilterGroup, FilterSearch, inputClass, MONO } from "@/components/ui";
@@ -24,7 +25,9 @@ const BACKUP_FILTERS: Array<[BackupFilter, string]> = [
   ["unchecked", "No checksum"],
 ];
 
-export function BackupsTab({ push }: { push: ToastPush }) {
+export function BackupsTab({ toasts }: { toasts: ToastApi }) {
+  const { push } = toasts;
+  const [busy, setBusy] = useState<string | null>(null);
   const [servers, setServers] = useState<ServerStatus[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [files, setFiles] = useState<BackupFile[]>([]);
@@ -46,40 +49,45 @@ export function BackupsTab({ push }: { push: ToastPush }) {
 
   const createBackup = async () => {
     if (!selected) return;
-    push(
-      "info",
-      "Backup started",
-      `Creating a backup of ${selected}; this can take several minutes.`,
+    const server = selected;
+    setBusy(busyKey(server, "backup"));
+    const res = await trackOperation(
+      toasts,
+      `${operationPending("backup", server)} This can take several minutes.`,
+      () =>
+        api<{ ok: boolean; output: string }>(`/api/action/${server}/backup`, {
+          method: "POST",
+          json: {},
+        }),
+      (r) => [r.ok ? "ok" : "err", `Backup of ${server}: ${r.ok ? "done" : "failed"}`, r.output],
+      `Backup of ${server}: failed`,
     );
-    try {
-      const res = await api<{ ok: boolean; output: string }>(`/api/action/${selected}/backup`, {
-        method: "POST",
-        json: {},
-      });
-      push(
-        res.ok ? "ok" : "err",
-        `Backup of ${selected}: ${res.ok ? "done" : "failed"}`,
-        res.output,
+    setBusy(null);
+    if (res?.ok) {
+      const listing = await api<{ files: BackupFile[] }>(`/api/backups/${server}`).catch(
+        () => null,
       );
-      const listing = await api<{ files: BackupFile[] }>(`/api/backups/${selected}`);
-      setFiles(listing.files);
-    } catch (err) {
-      push("err", "Backup error", (err as Error).message);
+      if (listing) setFiles(listing.files);
     }
   };
 
   const restore = async (file: BackupFile) => {
     if (!selected) return;
+    const server = selected;
     setConfirming(null);
-    try {
-      const res = await api<{ ok: boolean; output: string }>(`/api/backups/${selected}/restore`, {
-        method: "POST",
-        json: { file: file.file },
-      });
-      push(res.ok ? "ok" : "err", `Restore: ${res.ok ? "done" : "failed"}`, res.output);
-    } catch (err) {
-      push("err", "Restore error", (err as Error).message);
-    }
+    setBusy(busyKey(server, "restore"));
+    await trackOperation(
+      toasts,
+      `${operationPending("restore", server)} (${file.file})`,
+      () =>
+        api<{ ok: boolean; output: string }>(`/api/backups/${server}/restore`, {
+          method: "POST",
+          json: { file: file.file },
+        }),
+      (r) => [r.ok ? "ok" : "err", `Restore of ${server}: ${r.ok ? "done" : "failed"}`, r.output],
+      `Restore of ${server}: failed`,
+    );
+    setBusy(null);
   };
 
   const columns = useMemo<DataTableColumn<BackupFile>[]>(
@@ -160,7 +168,12 @@ export function BackupsTab({ push }: { push: ToastPush }) {
                   Download
                 </a>
               )}
-              <Button size="sm" variant="danger" onClick={() => setConfirming(f)}>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={busy !== null}
+                onClick={() => setConfirming(f)}
+              >
                 Restore
               </Button>
             </div>
@@ -168,7 +181,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
         },
       },
     ],
-    [selected],
+    [busy, push, selected],
   );
 
   const visibleFiles = useMemo(() => {
@@ -195,8 +208,8 @@ export function BackupsTab({ push }: { push: ToastPush }) {
           <h2>Backup library</h2>
           <p>Create, download or restore a world snapshot.</p>
         </div>
-        <Button variant="primary" disabled={!selected} onClick={createBackup}>
-          Create backup now
+        <Button variant="primary" disabled={!selected || busy !== null} onClick={createBackup}>
+          {(selected && busyLabel(busy, selected)) ?? "Create backup now"}
         </Button>
       </div>
 

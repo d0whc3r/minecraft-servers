@@ -12,6 +12,7 @@ export function ServerCard({
   server: s,
   isAdmin,
   busy,
+  operation,
   activeTags,
   onToggleTag,
   onOpen,
@@ -20,6 +21,8 @@ export function ServerCard({
   server: ServerStatus;
   isAdmin: boolean;
   busy: boolean;
+  /** The progress label of an operation that runs on this server, such as "Starting…". */
+  operation?: string;
   activeTags: string[];
   onToggleTag: (tag: string) => void;
   onOpen: () => void;
@@ -51,7 +54,7 @@ export function ServerCard({
           </h3>
           <span className="mt-0.5 block truncate font-mono text-[0.74rem] text-dim">{s.name}</span>
         </div>
-        <StateBadge state={s.state} />
+        <StateBadge state={s.state} operation={operation} />
       </header>
 
       <div className="flex flex-wrap items-center gap-2 text-[0.77rem] text-dim">

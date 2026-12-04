@@ -15,7 +15,8 @@ import { adminServerHref } from "@/lib/serverLinks";
 import { ServerDetailsModal } from "@/components/ServerDetailsModal";
 import { cn } from "@minecraft-servers/ui/cn";
 import { Button } from "@minecraft-servers/ui/button";
-import { CountedFilterGroup, FilterSearch } from "@/components/ui";
+import { CountedFilterGroup, FilterSearch, trackOperation, useToasts } from "@/components/ui";
+import { busyKey, busyLabel, operationPending } from "@/lib/operations";
 import { useStatusPolling } from "@/hooks/useStatusPolling";
 import { ServerCard } from "@/components/dashboard/ServerCard";
 import { ServersTable } from "@/components/dashboard/ServersTable";
@@ -45,7 +46,7 @@ export default function Dashboard() {
   const [view, setView] = useState<View>(initialView);
   const [detail, setDetail] = useState<ServerStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const { toasts, list: toastList } = useToasts();
   const [apiBase, setApiBaseState] = useState(getApiBase);
   const historyRef = useRef<number[]>([]);
 
@@ -106,19 +107,23 @@ export default function Dashboard() {
   }, [status, query, filter, selectedTags]);
 
   const doAction = async (name: string, action: "start" | "stop" | "restart") => {
-    setBusy(`${name}:${action}`);
-    setActionMsg(null);
-    try {
-      const res = await api<{ ok: boolean; output: string }>(`/api/action/${name}/${action}`, {
-        method: "POST",
-        json: {},
-      });
-      setActionMsg(res.output);
-    } catch (err) {
-      setActionMsg(`${(err as Error).message}`);
-    } finally {
-      setBusy(null);
-    }
+    setBusy(busyKey(name, action));
+    await trackOperation(
+      toasts,
+      operationPending(action, name),
+      () =>
+        api<{ ok: boolean; output: string }>(`/api/action/${name}/${action}`, {
+          method: "POST",
+          json: {},
+        }),
+      (res) => [
+        res.ok ? "ok" : "err",
+        `${action} ${name}: ${res.ok ? "done" : "failed"}`,
+        res.output,
+      ],
+      `${action} ${name}: failed`,
+    );
+    setBusy(null);
   };
 
   const changeView = (next: View) => {
@@ -156,28 +161,6 @@ export default function Dashboard() {
           <ApiEndpointControl triggerLabel="Change API URL" />
         </div>
       )}
-      {actionMsg && (
-        <div className="mb-3 flex items-center justify-between gap-4 rounded-lg border border-ok/35 bg-ok/10 px-3.5 py-2 text-[0.9rem]">
-          <pre className="m-0 max-h-35 overflow-auto font-mono text-[0.8rem] break-words whitespace-pre-wrap">
-            {actionMsg}
-          </pre>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Dismiss"
-            onClick={() => setActionMsg(null)}
-          >
-            <svg
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              className="size-4 fill-none stroke-current stroke-[1.75]"
-            >
-              <path strokeLinecap="round" d="M4 4l8 8M12 4l-8 8" />
-            </svg>
-          </Button>
-        </div>
-      )}
-
       <section className="page-heading mb-4 sm:mb-5" aria-labelledby="dashboard-title">
         <div className="min-w-0">
           <h1 id="dashboard-title">Server overview</h1>
@@ -325,7 +308,8 @@ export default function Dashboard() {
               key={s.name}
               server={s}
               isAdmin={isAdmin}
-              busy={busy === `${s.name}:start` || busy === `${s.name}:stop`}
+              busy={busy !== null}
+              operation={busyLabel(busy, s.name)}
               activeTags={selectedTags}
               onToggleTag={toggleTag}
               onOpen={() => setDetail(s)}
@@ -361,6 +345,7 @@ export default function Dashboard() {
         <ServersTable
           servers={servers}
           isAdmin={isAdmin}
+          busy={busy}
           onOpen={setDetail}
           emptyMessage={emptyMessage}
         />
@@ -369,6 +354,7 @@ export default function Dashboard() {
       {detail && (
         <ServerDetailsModal
           server={detail}
+          operation={busyLabel(busy, detail.name)}
           routerPort={status?.router.port ?? null}
           onClose={() => setDetail(null)}
           adminHref={isAdmin ? adminServerHref(detail.name) : undefined}
@@ -396,6 +382,7 @@ export default function Dashboard() {
           }
         />
       )}
+      {toastList}
     </>
   );
 }

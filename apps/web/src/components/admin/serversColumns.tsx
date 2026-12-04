@@ -7,11 +7,14 @@ import { MONO, StateBadge } from "@/components/ui";
 
 export function buildServersColumns({
   disabled,
+  operationOf,
   onStart,
   onStopRequest,
   onDetails,
 }: {
   disabled: boolean;
+  /** The progress label of the operation that runs on a server, such as "Starting…". */
+  operationOf: (name: string) => string | undefined;
   onStart: (name: string) => void;
   onStopRequest: (name: string) => void;
   onDetails: (name: string) => void;
@@ -50,7 +53,9 @@ export function buildServersColumns({
       meta: { label: "Status" },
       accessorKey: "state",
       filterFn: "equalsString",
-      cell: ({ row }) => <StateBadge state={row.original.state} />,
+      cell: ({ row }) => (
+        <StateBadge state={row.original.state} operation={operationOf(row.original.name)} />
+      ),
     },
     {
       id: "players",

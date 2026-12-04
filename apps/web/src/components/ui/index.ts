@@ -19,7 +19,7 @@ export {
   inputClass,
 } from "@/components/ui/Fields.js";
 
-export { useToasts } from "@/components/ui/Toasts.js";
-export type { ToastMsg, ToastPush } from "@/components/ui/Toasts.js";
+export { trackOperation, useToasts } from "@/components/ui/Toasts.js";
+export type { ToastApi, ToastMsg, ToastPush, ToastUpdate } from "@/components/ui/Toasts.js";
 
 export { CopyValue, MONO } from "@/components/ui/CopyValue.js";

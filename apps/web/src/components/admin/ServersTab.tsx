@@ -12,7 +12,8 @@ import {
 } from "@/lib/serverFilters";
 import { adminServerAnchor } from "@/lib/serverLinks";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
-import type { ToastPush } from "@/components/ui";
+import { trackOperation, type ToastApi } from "@/components/ui";
+import { busyKey, busyLabel, operationPending } from "@/lib/operations";
 import { cn } from "@minecraft-servers/ui/cn";
 import { Button } from "@minecraft-servers/ui/button";
 import { CountedFilterGroup, FilterSearch, inputClass, MONO } from "@/components/ui";
@@ -29,7 +30,8 @@ import { buildServersColumns } from "@/components/admin/serversColumns";
 type AdminServerFilter = ServerStateFilter;
 type ConfirmAction = "stop" | "restart" | "backup" | "delete";
 
-export function ServersTab({ push }: { push: ToastPush }) {
+export function ServersTab({ toasts }: { toasts: ToastApi }) {
+  const { push } = toasts;
   const { status, refresh } = useStatusPolling();
   const [targetServer, setTargetServer] = useState<string | null>(() => {
     if (typeof location === "undefined") return null;
@@ -52,37 +54,44 @@ export function ServersTab({ push }: { push: ToastPush }) {
 
   const run = useCallback(
     async (name: string, action: "start" | "stop" | "restart" | "backup") => {
-      setBusy(`${name}:${action}`);
+      setBusy(busyKey(name, action));
       setConfirming(null);
-      try {
-        const res = await api<{ ok: boolean; output: string }>(`/api/action/${name}/${action}`, {
-          method: "POST",
-          json: {},
-        });
-        push(res.ok ? "ok" : "err", `${action} ${name}: ${res.ok ? "done" : "failed"}`, res.output);
-      } catch (err) {
-        push("err", `${action} ${name}: error`, (err as Error).message);
-      } finally {
-        setBusy(null);
-      }
+      await trackOperation(
+        toasts,
+        operationPending(action, name),
+        () =>
+          api<{ ok: boolean; output: string }>(`/api/action/${name}/${action}`, {
+            method: "POST",
+            json: {},
+          }),
+        (res) => [
+          res.ok ? "ok" : "err",
+          `${action} ${name}: ${res.ok ? "done" : "failed"}`,
+          res.output,
+        ],
+        `${action} ${name}: failed`,
+      );
+      setBusy(null);
+      refresh();
     },
-    [push],
+    [toasts, refresh],
   );
 
   const remove = useCallback(
     async (name: string) => {
-      setBusy(`${name}:delete`);
+      setBusy(busyKey(name, "delete"));
       setConfirming(null);
-      try {
-        await api(`/api/servers/${name}`, { method: "DELETE" });
-        push("ok", `Removed ${name}`, "Config deleted. World data and backups on disk are kept.");
-      } catch (err) {
-        push("err", `Remove ${name}: error`, (err as Error).message);
-      } finally {
-        setBusy(null);
-      }
+      await trackOperation(
+        toasts,
+        operationPending("delete", name),
+        () => api(`/api/servers/${name}`, { method: "DELETE" }),
+        () => ["ok", `Removed ${name}`, "Config deleted. World data and backups on disk are kept."],
+        `Remove ${name}: failed`,
+      );
+      setBusy(null);
+      refresh();
     },
-    [push],
+    [toasts, refresh],
   );
 
   // Create modal hand-off: fire the normal start action once the config exists.
@@ -150,6 +159,7 @@ export function ServersTab({ push }: { push: ToastPush }) {
     () =>
       buildServersColumns({
         disabled: busy !== null,
+        operationOf: (name) => busyLabel(busy, name),
         onStart: (name) => run(name, "start"),
         onStopRequest: (name) => setConfirming({ name, action: "stop" }),
         onDetails: (name) => setDetailOf(name),
@@ -289,6 +299,7 @@ export function ServersTab({ push }: { push: ToastPush }) {
       {detailServer && (
         <ServerDetailsModal
           server={detailServer}
+          operation={busyLabel(busy, detailServer.name)}
           routerPort={status?.router.port ?? null}
           onClose={() => setDetailOf(null)}
           actions={

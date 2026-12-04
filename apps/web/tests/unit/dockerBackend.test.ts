@@ -33,7 +33,7 @@ let workDir: string;
 const originalPath = process.env.PATH;
 
 function stubDocker(behavior: "fixture" | "fail") {
-  // Emulates `ps --filter name=^/mc-x$`: with a name filter only the matching
+  // Emulates `ps --filter name=^/?mc-x$`: with a name filter only the matching
   // container is returned (listContainers' `name=mc-` substring filter is a
   // no-op for the fixtures, so unfiltered output is fine there).
   const script =
@@ -41,7 +41,7 @@ function stubDocker(behavior: "fixture" | "fail") {
       ? `#!/bin/sh
 case "$1" in
   ps)
-    name=$(printf '%s\\n' "$*" | sed -n 's/.*name=\\^\\/\\([^$]*\\)\\$.*/\\1/p')
+    name=$(printf '%s\\n' "$*" | sed -n 's/.*name=\\^\\/?\\([^$]*\\)\\$.*/\\1/p')
     if [ -n "$name" ]; then
       grep -F "\\"$name\\"" "$MCPANEL_DOCKER_FIXTURE" || true
     else

@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   api,
+  ApiError,
+  errorDetail,
   formatBytes,
   formatUptime,
   getApiBase,
@@ -270,5 +272,40 @@ describe("API base configuration", () => {
     unsubscribe();
     setApiBase("http://127.0.0.1:8080");
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("API errors", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", { localStorage: createMemoryStorage() });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("names the API URL when the API cannot be reached", async () => {
+    setApiBase("https://gone-tunnel.trycloudflare.com");
+    fetchMock.mockRejectedValue(new TypeError("NetworkError when attempting to fetch resource."));
+    await expect(api("/api/status")).rejects.toThrow(
+      /Cannot reach the API at https:\/\/gone-tunnel\.trycloudflare\.com.*mcservers serve/,
+    );
+  });
+
+  it("keeps the cause and the command output of a failed action apart", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ ok: false, error: "router address in use", output: "Container Starting" }),
+        { status: 409 },
+      ),
+    );
+    const err = (await api("/api/action/x/start", { method: "POST", json: {} }).catch(
+      (e: unknown) => e,
+    )) as ApiError;
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.message).toBe("router address in use");
+    expect(err.status).toBe(409);
+    expect(errorDetail(err)).toBe("router address in use\n\nContainer Starting");
   });
 });

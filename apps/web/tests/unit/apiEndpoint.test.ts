@@ -105,7 +105,9 @@ describe("ApiEndpointControl shared between Overview and Admin", () => {
     expect(screen.getByLabelText("API Token")).toBeTruthy();
     unmount();
 
-    render(createElement(AdminTabs, { onLogout: vi.fn(), push: vi.fn() }));
+    render(
+      createElement(AdminTabs, { onLogout: vi.fn(), toasts: { push: vi.fn(), update: vi.fn() } }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: /Configure API URL \(http:\/\/192\.168\.1\.40:8080\)/ }),
     );

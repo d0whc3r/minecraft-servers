@@ -112,7 +112,7 @@ export async function isServerStopped(server: string): Promise<boolean> {
   const name = `mc-${server}`;
   const { stdout } = await exec(
     "docker",
-    ["ps", "-a", "--filter", `name=^/${name}$`, "--format", "{{json .}}"],
+    ["ps", "-a", "--filter", `name=^/?${name}$`, "--format", "{{json .}}"],
     { timeout: DOCKER_TIMEOUT_MS, maxBuffer: 1024 * 1024 },
   );
   for (const line of stdout.split("\n")) {

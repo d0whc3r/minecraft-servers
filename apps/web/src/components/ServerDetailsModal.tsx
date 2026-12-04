@@ -11,6 +11,8 @@ interface ServerDetailsModalProps {
   onClose: () => void;
   actions?: ReactNode;
   adminHref?: string;
+  /** The progress label of an operation that runs on the server, such as "Starting…". */
+  operation?: string;
 }
 
 /** Shared server detail surface used by both the public dashboard and Admin. */
@@ -20,13 +22,14 @@ export function ServerDetailsModal({
   onClose,
   actions,
   adminHref,
+  operation,
 }: ServerDetailsModalProps) {
   return (
     <Modal title={s.title} onClose={onClose} wide>
       <div className="flex flex-col gap-4">
         <div>
           <p className="m-0">
-            <StateBadge state={s.state} />
+            <StateBadge state={s.state} operation={operation} />
             {s.statusText ? <span className="text-dim"> · {s.statusText}</span> : null}
           </p>
           {s.description ? <p className="text-dim">{s.description}</p> : null}

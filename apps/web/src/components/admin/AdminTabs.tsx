@@ -2,7 +2,7 @@
 // tab is mirrored into the location hash (#backups, #system).
 import { useState } from "react";
 import { ArchiveIcon, ServerIcon, SquareActivityIcon } from "lucide-react";
-import type { ToastPush } from "@/components/ui";
+import type { ToastApi } from "@/components/ui";
 import { handleTabKey } from "@minecraft-servers/ui/tabs";
 import { Button } from "@minecraft-servers/ui/button";
 import { ApiEndpointControl } from "@/components/ApiEndpointControl";
@@ -28,7 +28,7 @@ function TabIcon({ tab }: { tab: Tab }) {
   return <Icon className="size-4" aria-hidden="true" />;
 }
 
-export function AdminTabs({ onLogout, push }: { onLogout: () => void; push: ToastPush }) {
+export function AdminTabs({ onLogout, toasts }: { onLogout: () => void; toasts: ToastApi }) {
   const [tab, setTab] = useState<Tab>(initialTab);
 
   const selectTab = (next: Tab) => {
@@ -85,8 +85,8 @@ export function AdminTabs({ onLogout, push }: { onLogout: () => void; push: Toas
           aria-labelledby={`admin-${section}-tab`}
           hidden={tab !== section}
         >
-          {tab === section && section === "servers" && <ServersTab push={push} />}
-          {tab === section && section === "backups" && <BackupsTab push={push} />}
+          {tab === section && section === "servers" && <ServersTab toasts={toasts} />}
+          {tab === section && section === "backups" && <BackupsTab toasts={toasts} />}
           {tab === section && section === "system" && <SystemTab />}
         </div>
       ))}

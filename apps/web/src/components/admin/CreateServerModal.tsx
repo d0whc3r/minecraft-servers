@@ -3,7 +3,7 @@ import { CopyButton } from "@minecraft-servers/ui/copy-button";
 import { downloadText } from "@minecraft-servers/ui/download";
 import { useEffect, useState, type FormEvent } from "react";
 import type { CatalogProfile } from "@/types";
-import { api } from "@/lib/client";
+import { api, errorDetail } from "@/lib/client";
 import { cn } from "@minecraft-servers/ui/cn";
 import { Button } from "@minecraft-servers/ui/button";
 import { Field, inputClass, Modal, type useToasts } from "@/components/ui";
@@ -144,7 +144,7 @@ export function CreateServerModal({
       onCreated(res.name, startNow);
     } catch (err) {
       setError((err as Error).message);
-      push("err", "Create server: error", (err as Error).message);
+      push("err", "Create server: error", errorDetail(err));
     } finally {
       setSending(false);
     }

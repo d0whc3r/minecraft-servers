@@ -42,16 +42,25 @@ export function StatusDot({ state }: { state: string }) {
   );
 }
 
-export function StateBadge({ state }: { state: string }) {
+/** The server state, or the operation in progress (such as "Starting…") while one runs. */
+export function StateBadge({ state, operation }: { state: string; operation?: string }) {
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.74rem] font-semibold",
-        BADGE_STYLES[state] ?? BADGE_STYLES.stopped,
+        operation ? BADGE_STYLES.starting : (BADGE_STYLES[state] ?? BADGE_STYLES.stopped),
       )}
+      aria-busy={operation ? true : undefined}
     >
-      <StatusDot state={state} />
-      <span>{STATE_LABELS[state] ?? state}</span>
+      {operation ? (
+        <span
+          aria-hidden="true"
+          className="size-2.5 flex-none animate-spin rounded-full border-[1.5px] border-warn/30 border-t-warn motion-reduce:animate-none"
+        />
+      ) : (
+        <StatusDot state={state} />
+      )}
+      <span>{operation ?? STATE_LABELS[state] ?? state}</span>
     </span>
   );
 }
