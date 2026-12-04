@@ -61,8 +61,8 @@ func newFakeWorkspaceService(initialized bool) *fakeWorkspaceService {
 	}
 }
 
-func (f *fakeWorkspaceService) Initialized() bool     { return f.initialized }
-func (f *fakeWorkspaceService) WorkspaceDir() string  { return f.dir }
+func (f *fakeWorkspaceService) Initialized() bool    { return f.initialized }
+func (f *fakeWorkspaceService) WorkspaceDir() string { return f.dir }
 func (f *fakeWorkspaceService) InitWorkspace() error {
 	if f.initErr != nil {
 		return f.initErr
