@@ -145,16 +145,9 @@ const imageDefaultID = "1000"
 // backups. The container still starts as root so that the image can chown data
 // that an earlier start left with a subordinate owner.
 func (w Workspace) mapRootlessUser(ctx context.Context, name string, env map[string]string) error {
-	rt, bin, err := ResolveRuntime()
-	if err != nil || rt != RuntimePodman {
+	rootless, bin, err := rootlessPodman(ctx)
+	if err != nil || !rootless {
 		return err
-	}
-	rootless, err := runtimeOutput(ctx, bin, "info", "--format", "{{.Host.Security.Rootless}}")
-	if err != nil {
-		return fmt.Errorf("check whether Podman runs rootless: %w", err)
-	}
-	if rootless != "true" {
-		return nil
 	}
 	dir, values, err := w.readServer(name)
 	if err != nil {
@@ -174,6 +167,20 @@ func (w Workspace) mapRootlessUser(ctx context.Context, name string, env map[str
 	env["MC_USERNS_MODE"] = mode
 	env["MC_CONTAINER_USER"] = "0:0"
 	return nil
+}
+
+// rootlessPodman reports whether the container runtime is rootless Podman, and
+// returns the runtime binary.
+func rootlessPodman(ctx context.Context) (bool, string, error) {
+	rt, bin, err := ResolveRuntime()
+	if err != nil || rt != RuntimePodman {
+		return false, bin, err
+	}
+	rootless, err := runtimeOutput(ctx, bin, "info", "--format", "{{.Host.Security.Rootless}}")
+	if err != nil {
+		return false, bin, fmt.Errorf("check whether Podman runs rootless: %w", err)
+	}
+	return rootless == "true", bin, nil
 }
 
 // reclaimData gives the host user back a data directory that a start without
@@ -268,6 +275,13 @@ func (w Workspace) startRouter(ctx context.Context, out io.Writer) error {
 			return err
 		}
 	}
+	// Rootless Podman mounts its socket as 0600 for the namespace root, which
+	// the non-root mc-router user cannot open. Root in a rootless container is
+	// the host user, so this gains no privileges.
+	rootless, _, err := rootlessPodman(ctx)
+	if err != nil {
+		return err
+	}
 	project := w.routerProject()
 	env := map[string]string{
 		"MC_NETWORK_NAME":       w.settings.Project,
@@ -277,6 +291,9 @@ func (w Workspace) startRouter(ctx context.Context, out io.Writer) error {
 		"MC_ROUTER_DOCKER_GID":  group,
 		"ROUTER_CONTAINER_NAME": project,
 		"DOCKER_SOCKET":         socket,
+	}
+	if rootless {
+		env["MC_ROUTER_USER"] = "0:0"
 	}
 	return w.compose(ctx, minecraftservers.RouterCompose, project, env, out, "up", "-d")
 }
