@@ -106,3 +106,53 @@ write_asset() {
   [[ "$output" == *'native Windows .exe'* ]]
   [ ! -e "$REQUESTS" ]
 }
+
+@test "installer invokes completion install automatically unless --no-completion is passed" {
+  local asset="mcservers-linux-amd64" hash
+  cat > "$FIXTURES/$asset" <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = "completion" ] && [ "${2:-}" = "install" ]; then
+  printf 'Installed and verified zsh autocomplete\n'
+  exit 0
+fi
+printf 'test binary ready\n'
+EOF
+  if command -v sha256sum > /dev/null 2>&1; then
+    hash=$(sha256sum < "$FIXTURES/$asset")
+  else
+    hash=$(shasum -a 256 < "$FIXTURES/$asset")
+  fi
+  printf '%s  %s\n' "${hash%% *}" "$asset" > "$FIXTURES/SHA256SUMS"
+
+  run sh "$installer" --version v1.2.3 --bin-dir "$bin_dir"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'Installed and verified zsh autocomplete'* ]]
+
+  run sh "$installer" --version v1.2.3 --bin-dir "$bin_dir" --no-completion
+  [ "$status" -eq 0 ]
+  [[ "$output" != *'Installed and verified zsh autocomplete'* ]]
+}
+
+@test "installer --uninstall removes binary, completion files, and managed rc block" {
+  local fake_home="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$fake_home/.local/share/mcservers/completions" "$bin_dir"
+  printf '#!/bin/sh\nexit 1\n' > "$bin_dir/mcservers"
+  chmod 0755 "$bin_dir/mcservers"
+  printf '# comp\n' > "$fake_home/.local/share/mcservers/completions/mcservers.zsh"
+  cat > "$fake_home/.zshrc" <<'EOF'
+export FOO=bar
+# >>> mcservers completion >>>
+[ -f "$HOME/.local/share/mcservers/completions/mcservers.zsh" ] && source "$HOME/.local/share/mcservers/completions/mcservers.zsh"
+# <<< mcservers completion <<<
+export BAZ=qux
+EOF
+
+  HOME="$fake_home" run sh "$installer" --uninstall --bin-dir "$bin_dir"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'mcservers uninstalled.'* ]]
+  [ ! -e "$bin_dir/mcservers" ]
+  [ ! -e "$fake_home/.local/share/mcservers/completions/mcservers.zsh" ]
+  grep -Fq 'export FOO=bar' "$fake_home/.zshrc"
+  grep -Fq 'export BAZ=qux' "$fake_home/.zshrc"
+  ! grep -Fq '# >>> mcservers completion >>>' "$fake_home/.zshrc"
+}

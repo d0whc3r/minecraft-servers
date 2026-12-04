@@ -15,13 +15,64 @@ download() {
 }
 
 cleanup() {
-  command rm -f "$temporary/$asset" "$temporary/SHA256SUMS" "$temporary/mcservers-version.txt"
-  rmdir "$temporary"
+  if [ -n "${temporary:-}" ]; then
+    command rm -f "$temporary/$asset" "$temporary/SHA256SUMS" "$temporary/mcservers-version.txt"
+    rmdir "$temporary" 2> /dev/null || true
+  fi
+}
+
+strip_managed_completion_block() {
+  rc_file=$1
+  [ -f "$rc_file" ] || return 0
+  grep -Fq '# >>> mcservers completion >>>' "$rc_file" || return 0
+  rc_tmp="${rc_file}.mcservers-tmp.$$"
+  awk '
+    $0 == "# >>> mcservers completion >>>" { skip = 1; next }
+    $0 == "# <<< mcservers completion <<<" { skip = 0; next }
+    !skip { print }
+  ' "$rc_file" > "$rc_tmp" && mv -f "$rc_tmp" "$rc_file"
+  command rm -f "$rc_tmp"
+}
+
+uninstall_mcservers() {
+  target_bin_dir=$1
+  target_bin="$target_bin_dir/mcservers"
+
+  if [ -x "$target_bin" ]; then
+    if "$target_bin" uninstall 2> /dev/null; then
+      return 0
+    fi
+  fi
+
+  if [ -e "$target_bin" ] || [ -L "$target_bin" ]; then
+    [ ! -d "$target_bin" ] || fail "$target_bin is a directory"
+    command rm -f "$target_bin"
+    printf 'Removed binary: %s\n' "$target_bin"
+  fi
+
+  if [ -n "${HOME:-}" ]; then
+    command rm -f \
+      "$HOME/.local/share/mcservers/completions/mcservers.zsh" \
+      "$HOME/.local/share/mcservers/completions/mcservers.bash" \
+      "$HOME/.config/fish/completions/mcservers.fish"
+    rmdir "$HOME/.local/share/mcservers/completions" 2> /dev/null || true
+    rmdir "$HOME/.local/share/mcservers" 2> /dev/null || true
+    strip_managed_completion_block "$HOME/.zshrc"
+    strip_managed_completion_block "$HOME/.bashrc"
+    strip_managed_completion_block "$HOME/.bash_profile"
+    if [ -n "${ZDOTDIR:-}" ] && [ "$ZDOTDIR" != "$HOME" ]; then
+      strip_managed_completion_block "$ZDOTDIR/.zshrc"
+    fi
+  fi
+
+  printf 'mcservers uninstalled.\n'
 }
 
 main() {
   version=
   bin_dir=
+  no_completion=0
+  do_uninstall=0
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --version | --bin-dir)
@@ -32,13 +83,32 @@ main() {
         esac
         shift 2
         ;;
+      --no-completion)
+        no_completion=1
+        shift
+        ;;
+      --uninstall)
+        do_uninstall=1
+        shift
+        ;;
       -h | --help)
-        printf 'Usage: sh install-mcservers.sh [--version vX.Y.Z] [--bin-dir DIR]\n'
+        printf 'Usage: sh install-mcservers.sh [--version vX.Y.Z] [--bin-dir DIR] [--no-completion] [--uninstall]\n'
         return
         ;;
       *) fail "unknown option: $1" ;;
     esac
   done
+
+  bin_dir=${bin_dir:-${HOME:?Set HOME or pass --bin-dir}/.local/bin}
+  case "$bin_dir" in /*) ;; *) bin_dir=./$bin_dir ;; esac
+
+  if [ "$do_uninstall" -eq 1 ]; then
+    if [ -d "$bin_dir" ]; then
+      bin_dir=$(cd "$bin_dir" && pwd -P)
+    fi
+    uninstall_mcservers "$bin_dir"
+    return
+  fi
 
   case "$(uname -s)" in
     Linux) platform=linux ;;
@@ -62,8 +132,6 @@ main() {
     fail 'sha256sum or shasum is required'
   fi
 
-  bin_dir=${bin_dir:-${HOME:?Set HOME or pass --bin-dir}/.local/bin}
-  case "$bin_dir" in /*) ;; *) bin_dir=./$bin_dir ;; esac
   mkdir -p "$bin_dir"
   bin_dir=$(cd "$bin_dir" && pwd -P)
   [ ! -d "$bin_dir/mcservers" ] || fail "$bin_dir/mcservers is a directory"
@@ -98,6 +166,13 @@ main() {
   chmod 0755 "$temporary/$asset"
   mv -f "$temporary/$asset" "$bin_dir/mcservers"
   printf 'Installed mcservers %s to %s/mcservers\n' "$version" "$bin_dir"
+  if [ "$no_completion" -eq 0 ]; then
+    if "$bin_dir/mcservers" completion install; then
+      :
+    else
+      printf 'Note: automatic shell autocomplete setup was skipped. Run "%s/mcservers completion install --shell <zsh|bash|fish>" to enable it.\n' "$bin_dir" >&2
+    fi
+  fi
   case ":${PATH:-}:" in
     *":$bin_dir:"*) ;;
     *) printf 'Add %s to your PATH or run the executable using its full path.\n' "$bin_dir" ;;

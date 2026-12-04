@@ -54,7 +54,7 @@ func TestCompletionCommandsAndGlobalFlags(t *testing.T) {
 		t.Fatalf("expected %s, got %s", completeDirectiveDefault, dir)
 	}
 	vals := completionValues(items)
-	for _, cmd := range []string{"doctor", "init", "catalog", "profile", "create", "start", "stop", "restart", "status", "logs", "tui", "serve", "panel", "upgrade", "completion", "version"} {
+	for _, cmd := range []string{"doctor", "init", "catalog", "profile", "create", "start", "stop", "restart", "status", "logs", "tui", "serve", "panel", "upgrade", "uninstall", "completion", "version"} {
 		if !slices.Contains(vals, cmd) {
 			t.Fatalf("expected top-level command %q in %v", cmd, vals)
 		}
@@ -172,6 +172,24 @@ func TestCompletionServePanelTuiAndScripts(t *testing.T) {
 	dumpItems, _ := computeCompletions([]string{"tui", "--dump", ""}, "", nil)
 	if !slices.Equal(completionValues(dumpItems), []string{"table", "json"}) {
 		t.Fatalf("unexpected --dump choices: %v", completionValues(dumpItems))
+	}
+
+	// upgrade --no-completion, uninstall flags, and completion install --shell.
+	upItems, _ := computeCompletions([]string{"upgrade", "--"}, "", nil)
+	if !slices.Contains(completionValues(upItems), "--no-completion") {
+		t.Fatalf("expected --no-completion in upgrade flags, got %v", completionValues(upItems))
+	}
+	unItems, _ := computeCompletions([]string{"uninstall", "--"}, "", nil)
+	if !slices.Contains(completionValues(unItems), "--purge-workspace") || !slices.Contains(completionValues(unItems), "--yes") {
+		t.Fatalf("expected --purge-workspace and --yes in uninstall flags, got %v", completionValues(unItems))
+	}
+	compSubs, _ := computeCompletions([]string{"completion", ""}, "", nil)
+	if !slices.Contains(completionValues(compSubs), "install") || !slices.Contains(completionValues(compSubs), "status") || !slices.Contains(completionValues(compSubs), "uninstall") {
+		t.Fatalf("expected install/status/uninstall in completion subcommands, got %v", completionValues(compSubs))
+	}
+	compShell, _ := computeCompletions([]string{"completion", "install", "--shell", ""}, "", nil)
+	if !slices.Equal(completionValues(compShell), []string{"zsh", "bash", "fish"}) {
+		t.Fatalf("unexpected completion install --shell choices: %v", completionValues(compShell))
 	}
 
 	// End-to-end CLI invocation of __complete and completion <shell>.

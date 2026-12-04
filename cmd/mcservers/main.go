@@ -48,7 +48,8 @@ const usage = `Usage: mcservers [--dir PATH] [--runtime auto|docker|podman] <com
   serve [flags]          Start the management HTTP API for the web panel
   panel <action> [flags] Deploy/manage the self-hosted web panel in Docker (start|stop|restart|status|logs)
   upgrade [--force]      Download and verify the latest mcservers binary from GitHub Releases
-  completion <shell>     Print shell completion script (bash|zsh|fish|powershell)
+  uninstall [flags]      Remove mcservers binary and shell autocomplete
+  completion <action>    Print or manage shell autocomplete (bash|zsh|fish|powershell|install|status|uninstall)
   version                Print the CLI version
 
 The default workspace is ~/minecraft-servers.
@@ -93,7 +94,7 @@ func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr 
 
 	command, operands := args[0], args[1:]
 	if command == "completion" {
-		return runCompletion(operands, out)
+		return runCompletion(operands, out, stderr)
 	}
 	if command == "upgrade" {
 		return runUpgrade(ctx, operands, out, stderr)
@@ -139,6 +140,8 @@ func runWorkspace(ctx context.Context, dir, command string, args []string, in io
 		return runServe(ctx, dir, args, out, stderr)
 	case "panel":
 		return runPanel(ctx, dir, args, out, stderr)
+	case "uninstall":
+		return runUninstall(dir, args, out, stderr)
 	case "create":
 		if len(args) != 2 {
 			return errors.New("usage: mcservers create NAME PROFILE")
@@ -640,6 +643,7 @@ func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error
 	flags.SetOutput(stderr)
 	force := flags.Bool("force", false, "re-download and replace even if already on the target version")
 	target := flags.String("version", "", "install a specific release tag (default: latest)")
+	noCompletion := flags.Bool("no-completion", false, "skip automatic shell autocomplete verification and installation")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -647,7 +651,7 @@ func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error
 		return err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("usage: mcservers upgrade [--force] [--version TAG]")
+		return errors.New("usage: mcservers upgrade [--force] [--version TAG] [--no-completion]")
 	}
 	res, err := upgrade.Run(ctx, upgrade.Options{
 		CurrentVersion: version,
@@ -659,8 +663,11 @@ func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error
 	}
 	if !res.Updated {
 		fmt.Fprintf(out, "mcservers is already up to date (%s).\n", res.Tag)
-		return nil
+	} else {
+		fmt.Fprintf(out, "Upgraded mcservers to %s (%s).\n", res.Tag, res.Path)
 	}
-	fmt.Fprintf(out, "Upgraded mcservers to %s (%s).\n", res.Tag, res.Path)
+	if !*noCompletion {
+		ensureShellCompletionAfterUpgrade(out, stderr)
+	}
 	return nil
 }

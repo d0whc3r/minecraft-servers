@@ -46,7 +46,8 @@ var (
 		{Value: "serve", Desc: "Start the management HTTP API for the web panel"},
 		{Value: "panel", Desc: "Deploy or manage the self-hosted web panel in Docker"},
 		{Value: "upgrade", Desc: "Download and verify the latest mcservers binary"},
-		{Value: "completion", Desc: "Generate shell completion script (bash|zsh|fish|powershell)"},
+		{Value: "uninstall", Desc: "Remove mcservers binary and shell autocomplete"},
+		{Value: "completion", Desc: "Generate or manage shell autocomplete"},
 		{Value: "version", Desc: "Print the CLI version"},
 		{Value: "help", Desc: "Show CLI usage help"},
 	}
@@ -58,32 +59,44 @@ var (
 	}
 
 	completionShells = []completionItem{
-		{Value: "bash", Desc: "Generate bash completion script"},
-		{Value: "zsh", Desc: "Generate zsh completion script"},
-		{Value: "fish", Desc: "Generate fish completion script"},
-		{Value: "powershell", Desc: "Generate PowerShell completion script"},
+		{Value: "bash", Desc: "Print bash completion script"},
+		{Value: "zsh", Desc: "Print zsh completion script"},
+		{Value: "fish", Desc: "Print fish completion script"},
+		{Value: "powershell", Desc: "Print PowerShell completion script"},
+		{Value: "install", Desc: "Install and verify shell autocomplete"},
+		{Value: "status", Desc: "Verify whether shell autocomplete is active"},
+		{Value: "uninstall", Desc: "Remove installed shell autocomplete"},
 	}
 )
 
-func runCompletion(args []string, out io.Writer) error {
-	if len(args) != 1 {
-		return errors.New("usage: mcservers completion <bash|zsh|fish|powershell>")
+func runCompletion(args []string, out, stderr io.Writer) error {
+	if len(args) == 0 {
+		return errors.New("usage: mcservers completion <bash|zsh|fish|powershell|install|status|uninstall>")
 	}
-	switch strings.ToLower(strings.TrimSpace(args[0])) {
-	case "bash":
-		_, err := io.WriteString(out, bashCompletionScript)
-		return err
-	case "zsh":
-		_, err := io.WriteString(out, zshCompletionScript)
-		return err
-	case "fish":
-		_, err := io.WriteString(out, fishCompletionScript)
-		return err
-	case "powershell":
-		_, err := io.WriteString(out, powershellCompletionScript)
-		return err
+	sub := strings.ToLower(strings.TrimSpace(args[0]))
+	switch sub {
+	case "install", "status", "uninstall":
+		return runCompletionAction(sub, args[1:], out, stderr)
+	case "bash", "zsh", "fish", "powershell":
+		if len(args) != 1 {
+			return fmt.Errorf("usage: mcservers completion %s", sub)
+		}
+		switch sub {
+		case "bash":
+			_, err := io.WriteString(out, bashCompletionScript)
+			return err
+		case "zsh":
+			_, err := io.WriteString(out, zshCompletionScript)
+			return err
+		case "fish":
+			_, err := io.WriteString(out, fishCompletionScript)
+			return err
+		default:
+			_, err := io.WriteString(out, powershellCompletionScript)
+			return err
+		}
 	default:
-		return fmt.Errorf("unsupported shell %q (use bash, zsh, fish, or powershell)", args[0])
+		return fmt.Errorf("unsupported shell or action %q (use bash, zsh, fish, powershell, install, status, or uninstall)", args[0])
 	}
 }
 
@@ -296,6 +309,16 @@ func computeCompletions(
 			Flags: []completionItem{
 				{Value: "--force", Desc: "Re-download and replace even if up to date"},
 				{Value: "--version", Desc: "Install a specific release tag"},
+				{Value: "--no-completion", Desc: "Skip automatic shell autocomplete verification"},
+				{Value: "--help", Desc: "Show help"},
+			},
+		}, nil)
+
+	case "uninstall":
+		return completeWithSpec(cmdPrev, current, completionSpec{
+			Flags: []completionItem{
+				{Value: "--purge-workspace", Desc: "Also delete the workspace directory (requires --yes)"},
+				{Value: "--yes", Desc: "Confirm destructive workspace deletion"},
 				{Value: "--help", Desc: "Show help"},
 			},
 		}, nil)
@@ -303,6 +326,21 @@ func computeCompletions(
 	case "completion":
 		if len(cmdPrev) == 0 {
 			return filterItems(completionShells, current), completeDirectiveDefault
+		}
+		if cmdPrev[0] == "install" || cmdPrev[0] == "status" || cmdPrev[0] == "uninstall" {
+			return completeWithSpec(cmdPrev[1:], current, completionSpec{
+				Flags: []completionItem{
+					{Value: "--shell", Desc: "Target shell (zsh, bash, or fish)"},
+					{Value: "--help", Desc: "Show help"},
+				},
+				FlagValue: map[string]func(string) ([]completionItem, string){
+					"--shell": staticChoices(
+						completionItem{Value: "zsh", Desc: "Zsh shell"},
+						completionItem{Value: "bash", Desc: "Bash shell"},
+						completionItem{Value: "fish", Desc: "Fish shell"},
+					),
+				},
+			}, nil)
 		}
 		return nil, completeDirectiveDefault
 
@@ -665,8 +703,10 @@ _mcservers() {
 
 if [[ "${zsh_eval_context[-1]}" == "loadautofunc" ]]; then
   _mcservers "$@"
-else
+elif (( $+functions[compdef] )); then
   compdef _mcservers mcservers
+else
+  autoload -Uz compinit && compinit -C && compdef _mcservers mcservers
 fi
 `
 
