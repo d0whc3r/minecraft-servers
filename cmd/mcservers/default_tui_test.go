@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/ui"
+	"github.com/d0whc3r/minecraft-servers/internal/catalog"
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
+	"github.com/d0whc3r/minecraft-servers/internal/upgrade"
 )
 
 func TestDefaultCommandBehavior(t *testing.T) {
@@ -134,6 +136,20 @@ func TestStartAutoCreateFromCatalog(t *testing.T) {
 		if !strings.Contains(out.String(), "Created vanilla from official:vanilla") {
 			t.Fatalf("expected creation notice, got %q", out.String())
 		}
+		localProfile := filepath.Join(dir, "profiles", "vanilla.env")
+		rawProfile, err := os.ReadFile(localProfile)
+		if err != nil {
+			t.Fatalf("expected local profile %s to be created on first start: %v", localProfile, err)
+		}
+		if _, err := catalog.ValidateEnv(rawProfile); err != nil {
+			t.Fatalf("created local profile is invalid: %v", err)
+		}
+
+		// Modify local profile and verify a second start does not overwrite it.
+		customProfile := append(rawProfile, []byte("\n# custom user tweak\n")...)
+		if err := os.WriteFile(localProfile, customProfile, 0o600); err != nil {
+			t.Fatal(err)
+		}
 
 		out.Reset()
 		name, err = ensureStartTarget(dir, ws, "official:vanilla", &out)
@@ -143,9 +159,13 @@ func TestStartAutoCreateFromCatalog(t *testing.T) {
 		if name != "vanilla" || out.Len() != 0 {
 			t.Fatalf("expected existing server reuse without recreating, name=%q out=%q", name, out.String())
 		}
+		afterProfile, err := os.ReadFile(localProfile)
+		if err != nil || !bytes.Equal(afterProfile, customProfile) {
+			t.Fatalf("second start overwrote existing local profile")
+		}
 	})
 
-	t.Run("unqualified official ID auto-creates missing server", func(t *testing.T) {
+	t.Run("unqualified official ID auto-creates missing server and local profile", func(t *testing.T) {
 		dir := t.TempDir()
 		if err := standalone.Init(dir); err != nil {
 			t.Fatalf("init: %v", err)
@@ -165,6 +185,44 @@ func TestStartAutoCreateFromCatalog(t *testing.T) {
 		}
 		if _, err := ws.Instance("vanilla"); err != nil {
 			t.Fatalf("expected vanilla instance to exist: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "profiles", "vanilla.env")); err != nil {
+			t.Fatalf("expected profiles/vanilla.env to exist: %v", err)
+		}
+
+		// Second start with unqualified name reuses the existing instance without ambiguity.
+		out.Reset()
+		name, err = ensureStartTarget(dir, ws, "vanilla", &out)
+		if err != nil || name != "vanilla" {
+			t.Fatalf("second unqualified start failed: name=%q err=%v", name, err)
+		}
+	})
+
+	t.Run("starting existing official server creates missing local profile", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := standalone.Init(dir); err != nil {
+			t.Fatalf("init: %v", err)
+		}
+		ws, err := standalone.Open(dir)
+		if err != nil {
+			t.Fatalf("open: %v", err)
+		}
+		if err := ws.Create("vanilla", catalog.Profile{
+			ID:       "vanilla",
+			Source:   "official",
+			Revision: "v1.0.0",
+			Env:      []byte("TYPE=VANILLA\nVERSION=1.21.4\nMEMORY=2G\n"),
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		var out bytes.Buffer
+		name, err := ensureStartTarget(dir, ws, "vanilla", &out)
+		if err != nil || name != "vanilla" {
+			t.Fatalf("ensureStartTarget existing official server: name=%q err=%v", name, err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "profiles", "vanilla.env")); err != nil {
+			t.Fatalf("expected profiles/vanilla.env to be created for existing official server: %v", err)
 		}
 	})
 
@@ -314,4 +372,58 @@ func TestServeDaemonLifecycle(t *testing.T) {
 	if _, err := os.Stat(ws.ServeStatePath()); !os.IsNotExist(err) {
 		t.Fatalf("expected serve.json removed after stop, err=%v", err)
 	}
+}
+
+func TestUpgradeEnsuresDefaultsEnv(t *testing.T) {
+	origUpgrade := upgradeRunner
+	t.Cleanup(func() { upgradeRunner = origUpgrade })
+	upgradeRunner = func(_ context.Context, _ upgrade.Options) (upgrade.Result, error) {
+		return upgrade.Result{Tag: "v9.9.9", Updated: false}, nil
+	}
+
+	t.Run("creates missing defaults.env in initialized workspace without overwriting", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := standalone.Init(dir); err != nil {
+			t.Fatal(err)
+		}
+		defaultsPath := filepath.Join(dir, "defaults.env")
+		if err := os.Remove(defaultsPath); err != nil {
+			t.Fatal(err)
+		}
+
+		var out, stderr bytes.Buffer
+		if err := runWithInput(context.Background(), []string{"--dir", dir, "upgrade", "--no-completion"}, strings.NewReader(""), &out, &stderr); err != nil {
+			t.Fatalf("upgrade failed: %v", err)
+		}
+		if _, err := os.Stat(defaultsPath); err != nil {
+			t.Fatalf("expected upgrade to create defaults.env: %v", err)
+		}
+		if !strings.Contains(out.String(), "defaults.env") {
+			t.Fatalf("expected upgrade output to mention defaults.env, got %q", out.String())
+		}
+
+		custom := []byte("TZ=UTC\n")
+		if err := os.WriteFile(defaultsPath, custom, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		out.Reset()
+		if err := runWithInput(context.Background(), []string{"--dir", dir, "upgrade", "--no-completion"}, strings.NewReader(""), &out, &stderr); err != nil {
+			t.Fatalf("second upgrade failed: %v", err)
+		}
+		got, err := os.ReadFile(defaultsPath)
+		if err != nil || !bytes.Equal(got, custom) {
+			t.Fatalf("upgrade overwrote existing defaults.env: got %q", string(got))
+		}
+	})
+
+	t.Run("skips defaults.env when workspace is not initialized", func(t *testing.T) {
+		dir := t.TempDir()
+		var out, stderr bytes.Buffer
+		if err := runWithInput(context.Background(), []string{"--dir", dir, "upgrade", "--no-completion"}, strings.NewReader(""), &out, &stderr); err != nil {
+			t.Fatalf("upgrade on uninitialized dir failed: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "defaults.env")); !os.IsNotExist(err) {
+			t.Fatalf("expected no defaults.env in uninitialized dir, stat err=%v", err)
+		}
+	})
 }

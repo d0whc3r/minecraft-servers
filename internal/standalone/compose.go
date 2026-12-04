@@ -91,6 +91,9 @@ func (w Workspace) start(ctx context.Context, name string, out io.Writer, args .
 	}
 	defer unlock()
 
+	if _, err := w.EnsureDefaultsEnv(); err != nil {
+		return err
+	}
 	env, err := w.serverEnv(name)
 	if err != nil {
 		return err
@@ -150,6 +153,9 @@ func (w Workspace) Status(ctx context.Context, name string, out io.Writer) error
 }
 
 func (w Workspace) serverCompose(ctx context.Context, name string, out io.Writer, args ...string) error {
+	if _, err := w.EnsureDefaultsEnv(); err != nil {
+		return err
+	}
 	env, err := w.serverEnv(name)
 	if err != nil {
 		return err
@@ -258,27 +264,50 @@ func (w Workspace) checkRunningAuthentication(ctx context.Context) error {
 	return nil
 }
 
+func (w Workspace) mergedEnv(serverValues map[string]string) (map[string]string, error) {
+	sharedPath := filepath.Join(w.dir, workspaceDir, sharedEnv)
+	raw, err := os.ReadFile(sharedPath)
+	if err != nil {
+		return nil, err
+	}
+	merged, err := catalog.ParseEnv(raw)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", sharedPath, err)
+	}
+
+	defaultsPath := w.DefaultsEnvPath()
+	if defaultsRaw, err := os.ReadFile(defaultsPath); err == nil {
+		defaults, err := catalog.ParseEnv(defaultsRaw)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", defaultsPath, err)
+		}
+		for key, value := range defaults {
+			merged[key] = value
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("read %s: %w", defaultsPath, err)
+	}
+
+	for key, value := range serverValues {
+		merged[key] = value
+	}
+	return merged, nil
+}
+
 func (w Workspace) checkRequirements(name string) error {
 	dir, values, err := w.readServer(name)
 	if err != nil {
 		return err
 	}
 	sharedPath := filepath.Join(w.dir, workspaceDir, sharedEnv)
-	raw, err := os.ReadFile(sharedPath)
+	merged, err := w.mergedEnv(values)
 	if err != nil {
 		return err
 	}
-	shared, err := catalog.ParseEnv(raw)
-	if err != nil {
-		return fmt.Errorf("read %s: %w", sharedPath, err)
-	}
-	for key, value := range values {
-		shared[key] = value
-	}
-	if !strings.EqualFold(shared["EULA"], "true") {
+	if !strings.EqualFold(merged["EULA"], "true") {
 		return fmt.Errorf("%w: the Minecraft EULA must be accepted in %s", ErrRequirement, sharedPath)
 	}
-	if !w.isLoopback() && !strings.EqualFold(shared["ONLINE_MODE"], "true") {
+	if !w.isLoopback() && !strings.EqualFold(merged["ONLINE_MODE"], "true") {
 		return fmt.Errorf("%w: serving outside loopback requires ONLINE_MODE=true in the instance profile", ErrRequirement)
 	}
 	for _, key := range []string{"GENERIC_PACK", "CF_MODPACK_ZIP"} {
@@ -286,8 +315,8 @@ func (w Workspace) checkRequirements(name string) error {
 			return err
 		}
 	}
-	if strings.EqualFold(values["TYPE"], "AUTO_CURSEFORGE") && shared["CF_API_KEY"] == "" {
-		return fmt.Errorf("%w: this profile requires a CurseForge API key: set CF_API_KEY in %s", ErrRequirement, sharedPath)
+	if strings.EqualFold(values["TYPE"], "AUTO_CURSEFORGE") && merged["CF_API_KEY"] == "" {
+		return fmt.Errorf("%w: this profile requires a CurseForge API key: set CF_API_KEY in %s or %s", ErrRequirement, w.DefaultsEnvPath(), sharedPath)
 	}
 	return nil
 }
@@ -332,9 +361,16 @@ func (w Workspace) serverEnv(name string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	limit, err := memoryLimit(values["MEMORY"])
+	merged, err := w.mergedEnv(values)
 	if err != nil {
 		return nil, err
+	}
+	limit := merged["DOCKER_MEM_LIMIT"]
+	if limit == "" {
+		limit, err = memoryLimit(merged["MEMORY"])
+		if err != nil {
+			return nil, err
+		}
 	}
 	fallback := ""
 	raw, err := os.ReadFile(filepath.Join(w.dir, workspaceDir, defaultServer))
@@ -345,20 +381,21 @@ func (w Workspace) serverEnv(name string) (map[string]string, error) {
 		return nil, fmt.Errorf("read default server: %w", err)
 	}
 	return map[string]string{
-		"MC_NETWORK_NAME":    w.settings.Project,
-		"MC_ROUTER_DOMAIN":   w.settings.RouteDomain,
-		"MC_ROUTER_DEFAULT":  fallback,
-		"MC_SHARED_ENV_FILE": filepath.Join(w.dir, workspaceDir, sharedEnv),
-		"SERVER_NAME":        name,
-		"SERVER_CONFIG_FILE": filepath.Join(dir, profileFile),
-		"CONTAINER_NAME":     w.project(name),
-		"SERVER_DATA_DIR":    filepath.Join(dir, "data"),
-		"SERVER_MODS_DIR":    filepath.Join(dir, "mods"),
-		"SERVER_BACKUP_DIR":  filepath.Join(dir, "backups"),
-		"JAVA_VERSION":       values["JAVA_VERSION"],
-		"RCON_PORT":          values["RCON_PORT"],
-		"RCON_HOST_PORT":     "0",
-		"DOCKER_MEM_LIMIT":   limit,
+		"MC_NETWORK_NAME":      w.settings.Project,
+		"MC_ROUTER_DOMAIN":     w.settings.RouteDomain,
+		"MC_ROUTER_DEFAULT":    fallback,
+		"MC_SHARED_ENV_FILE":   filepath.Join(w.dir, workspaceDir, sharedEnv),
+		"MC_DEFAULTS_ENV_FILE": w.DefaultsEnvPath(),
+		"SERVER_NAME":          name,
+		"SERVER_CONFIG_FILE":   filepath.Join(dir, profileFile),
+		"CONTAINER_NAME":       w.project(name),
+		"SERVER_DATA_DIR":      filepath.Join(dir, "data"),
+		"SERVER_MODS_DIR":      filepath.Join(dir, "mods"),
+		"SERVER_BACKUP_DIR":    filepath.Join(dir, "backups"),
+		"JAVA_VERSION":         merged["JAVA_VERSION"],
+		"RCON_PORT":            merged["RCON_PORT"],
+		"RCON_HOST_PORT":       "0",
+		"DOCKER_MEM_LIMIT":     limit,
 	}, nil
 }
 

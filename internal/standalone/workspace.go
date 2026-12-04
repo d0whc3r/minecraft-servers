@@ -22,12 +22,45 @@ const (
 	workspaceDir    = ".mcservers"
 	workspaceConfig = "workspace.json"
 	sharedEnv       = "shared.env"
+	defaultsEnv     = "defaults.env"
 	defaultServer   = "default-server"
 	profileFile     = "profile.env"
 	provenanceFile  = "profile.json"
 	localAddress    = "127.0.0.1"
 	defaultPort     = 25565
 )
+
+const defaultsEnvTemplate = `# General Minecraft server defaults for this workspace.
+# Load order: .mcservers/shared.env -> defaults.env -> servers/<name>/profile.env
+# Any variable defined in a server's profile.env overrides the value set here.
+# Uncomment and adjust the settings you want to apply across all servers.
+
+# Timezone for server logs and schedules
+#TZ=UTC
+
+# Require Mojang/Microsoft account authentication (set false for offline LAN servers)
+#ONLINE_MODE=true
+
+# World gameplay defaults
+#DIFFICULTY=normal
+#MAX_PLAYERS=20
+#VIEW_DISTANCE=10
+#ALLOW_FLIGHT=true
+
+# JVM and log defaults
+#MEMORY=4G
+#JAVA_VERSION=java21
+#USE_AIKAR_FLAGS=true
+#ENABLE_ROLLING_LOGS=true
+#DOCKER_MEM_LIMIT=6g
+
+# RCON defaults
+#ENABLE_RCON=true
+#BROADCAST_RCON_TO_OPS=false
+
+# CurseForge API key (required for AUTO_CURSEFORGE modpacks)
+#CF_API_KEY=
+`
 
 var workspacePrefixPattern = regexp.MustCompile(`^mcservers-[0-9a-f]{12}$`)
 
@@ -53,7 +86,8 @@ type Workspace struct {
 // Init creates a workspace with EULA acceptance and a random RCON password.
 func Init(dir string) error {
 	if _, err := Open(dir); err == nil {
-		return nil
+		_, err := EnsureDefaultsEnv(dir)
+		return err
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -101,11 +135,46 @@ func Init(dir string) error {
 	}
 	if err := os.Rename(staging, controlDir); err != nil {
 		if _, openErr := Open(dir); openErr == nil {
-			return nil
+			_, err := EnsureDefaultsEnv(dir)
+			return err
 		}
 		return fmt.Errorf("initialize workspace configuration in %s: %w", controlDir, err)
 	}
-	return nil
+	_, err = EnsureDefaultsEnv(dir)
+	return err
+}
+
+// DefaultsEnvPath returns the path to the workspace's general defaults.env file.
+func (w Workspace) DefaultsEnvPath() string {
+	return filepath.Join(w.dir, defaultsEnv)
+}
+
+// EnsureDefaultsEnv creates <workspace>/defaults.env with commented general defaults
+// if it does not already exist. Existing files are never overwritten.
+func (w Workspace) EnsureDefaultsEnv() (bool, error) {
+	return EnsureDefaultsEnv(w.dir)
+}
+
+// EnsureDefaultsEnv creates <dir>/defaults.env with commented general defaults
+// if it does not already exist. Existing files are never overwritten.
+func EnsureDefaultsEnv(dir string) (bool, error) {
+	path := filepath.Join(dir, defaultsEnv)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return false, nil
+		}
+		return false, fmt.Errorf("create %s: %w", path, err)
+	}
+	_, writeErr := f.WriteString(defaultsEnvTemplate)
+	closeErr := f.Close()
+	if writeErr != nil {
+		return false, fmt.Errorf("write %s: %w", path, writeErr)
+	}
+	if closeErr != nil {
+		return false, fmt.Errorf("close %s: %w", path, closeErr)
+	}
+	return true, nil
 }
 
 // Open reads the Docker routing settings for an initialized workspace.

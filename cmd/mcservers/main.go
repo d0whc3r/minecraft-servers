@@ -60,6 +60,7 @@ Minecraft EULA: https://aka.ms/MinecraftEULA`
 var (
 	isInteractive = defaultIsInteractive
 	launchTUI     = defaultLaunchTUI
+	upgradeRunner = upgrade.Run
 )
 
 func defaultIsInteractive(in io.Reader, out io.Writer) bool {
@@ -138,7 +139,7 @@ func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr 
 		return runCompletion(operands, out, stderr)
 	}
 	if command == "upgrade" {
-		return runUpgrade(ctx, operands, out, stderr)
+		return runUpgrade(ctx, *dir, operands, out, stderr)
 	}
 	if command == "version" || command == "doctor" {
 		if len(operands) != 0 {
@@ -389,7 +390,16 @@ func runCatalog(ctx context.Context, dir string, args []string, out io.Writer) e
 
 func ensureStartTarget(dir string, workspace standalone.Workspace, target string, out io.Writer) (string, error) {
 	if !strings.Contains(target, ":") {
-		if _, err := workspace.Instance(target); err == nil {
+		if inst, err := workspace.Instance(target); err == nil {
+			if inst.ProfileSource == "official" && inst.ProfileID != "" {
+				raw, readErr := os.ReadFile(filepath.Join(dir, "servers", target, "profile.env"))
+				if readErr != nil {
+					return "", fmt.Errorf("read instance profile for %s: %w", target, readErr)
+				}
+				if err := ensureOfficialLocalProfile(dir, inst.ProfileID, raw, out); err != nil {
+					return "", err
+				}
+			}
 			return target, nil
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return "", err
@@ -412,6 +422,11 @@ func ensureStartTarget(dir string, workspace standalone.Workspace, target string
 	}
 
 	if _, err := workspace.Instance(profile.ID); err == nil {
+		if profile.Source == "official" {
+			if err := ensureOfficialLocalProfile(dir, profile.ID, profile.Env, out); err != nil {
+				return "", err
+			}
+		}
 		return profile.ID, nil
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", err
@@ -421,7 +436,27 @@ func ensureStartTarget(dir string, workspace standalone.Workspace, target string
 		return "", err
 	}
 	fmt.Fprintf(out, "Created %s from %s:%s (%s).\n", profile.ID, profile.Source, profile.ID, profile.Revision)
+	if profile.Source == "official" {
+		if err := ensureOfficialLocalProfile(dir, profile.ID, profile.Env, out); err != nil {
+			return "", err
+		}
+	}
 	return profile.ID, nil
+}
+
+func ensureOfficialLocalProfile(dir, id string, raw []byte, out io.Writer) error {
+	target := filepath.Join(dir, "profiles", id+".env")
+	if _, err := os.Lstat(target); err == nil {
+		return nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	savedPath, err := catalog.WriteLocalProfile(dir, id, raw, false)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Saved local profile to %s.\n", savedPath)
+	return nil
 }
 
 func runTUI(dir string, args []string, out, stderr io.Writer) error {
@@ -903,7 +938,7 @@ func runPanel(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	}
 }
 
-func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error {
+func runUpgrade(ctx context.Context, flagDir string, args []string, out, stderr io.Writer) error {
 	flags := flag.NewFlagSet("upgrade", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	force := flags.Bool("force", false, "re-download and replace even if already on the target version")
@@ -918,7 +953,7 @@ func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error
 	if flags.NArg() != 0 {
 		return errors.New("usage: mcservers upgrade [--force] [--version TAG] [--no-completion]")
 	}
-	res, err := upgrade.Run(ctx, upgrade.Options{
+	res, err := upgradeRunner(ctx, upgrade.Options{
 		CurrentVersion: version,
 		TargetVersion:  *target,
 		Force:          *force,
@@ -934,5 +969,30 @@ func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error
 	if !*noCompletion {
 		ensureShellCompletionAfterUpgrade(out, stderr)
 	}
+	ensureDefaultsEnvAfterUpgrade(flagDir, out, stderr)
 	return nil
+}
+
+func ensureDefaultsEnvAfterUpgrade(flagDir string, out, stderr io.Writer) {
+	workspaceDir, err := resolveWorkspaceDir(flagDir)
+	if err != nil {
+		fmt.Fprintf(stderr, "warning: could not resolve workspace for defaults.env: %v\n", err)
+		return
+	}
+	ws, err := standalone.Open(workspaceDir)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return
+		}
+		fmt.Fprintf(stderr, "warning: could not open workspace %s for defaults.env: %v\n", workspaceDir, err)
+		return
+	}
+	created, err := ws.EnsureDefaultsEnv()
+	if err != nil {
+		fmt.Fprintf(stderr, "warning: could not create %s: %v\n", ws.DefaultsEnvPath(), err)
+		return
+	}
+	if created {
+		fmt.Fprintf(out, "Created general defaults file at %s.\n", ws.DefaultsEnvPath())
+	}
 }

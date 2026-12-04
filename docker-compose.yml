@@ -9,11 +9,14 @@ services:
   minecraft-server:
     image: itzg/minecraft-server:${JAVA_VERSION:-latest}
     container_name: ${CONTAINER_NAME:-mc-server}
-    # Load environment variables from TWO sources:
-    # 1. .env - Shared/private variables (EULA, RCON_PASSWORD, etc.)
-    # 2. SERVER_CONFIG_FILE - Server-specific config (overrides .env)
+    # Load environment variables from THREE sources:
+    # 1. .env / .mcservers/shared.env - Shared/private variables (EULA, RCON_PASSWORD, etc.)
+    # 2. defaults.env (optional) - Workspace general defaults (overrides shared.env)
+    # 3. SERVER_CONFIG_FILE - Server-specific config (overrides defaults.env and shared.env)
     env_file:
       - ${MC_SHARED_ENV_FILE:-.env}
+      - path: ${MC_DEFAULTS_ENV_FILE:-defaults.env}
+        required: false
       # :? fails with a clear message instead of an opaque compose error when
       # the template is rendered without a server config
       - ${SERVER_CONFIG_FILE:?SERVER_CONFIG_FILE must point to a server config (scripts/start-server.sh sets it)}

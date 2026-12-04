@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	minecraftservers "github.com/d0whc3r/minecraft-servers"
 	"github.com/d0whc3r/minecraft-servers/internal/catalog"
 )
 
@@ -198,5 +199,125 @@ func TestDeleteReadOnlyFiles(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(ws.dir, "servers", "vanilla")); !os.IsNotExist(err) {
 		t.Fatalf("expected server directory to be removed, stat err = %v", err)
+	}
+}
+
+func TestDefaultsEnvCreationAndPreservation(t *testing.T) {
+	ws := testWorkspace(t)
+	defaultsPath := ws.DefaultsEnvPath()
+
+	raw, err := os.ReadFile(defaultsPath)
+	if err != nil {
+		t.Fatalf("expected Init to create defaults.env: %v", err)
+	}
+	parsed, err := catalog.ParseEnv(raw)
+	if err != nil {
+		t.Fatalf("defaults.env template must be valid dotenv: %v", err)
+	}
+	if len(parsed) != 0 {
+		t.Fatalf("defaults.env template should have all defaults commented out, got %v", parsed)
+	}
+
+	custom := []byte("TZ=Europe/Madrid\nDIFFICULTY=hard\n")
+	if err := os.WriteFile(defaultsPath, custom, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Init(ws.dir); err != nil {
+		t.Fatalf("re-init failed: %v", err)
+	}
+	if created, err := ws.EnsureDefaultsEnv(); err != nil || created {
+		t.Fatalf("EnsureDefaultsEnv should not recreate existing file: created=%v err=%v", created, err)
+	}
+	after, err := os.ReadFile(defaultsPath)
+	if err != nil || !bytes.Equal(after, custom) {
+		t.Fatalf("existing defaults.env was overwritten: got %q", string(after))
+	}
+
+	// Removing defaults.env and starting a server recreates it before compose runs.
+	if err := os.Remove(defaultsPath); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	_ = ws.Start(t.Context(), "nonexistent-server", &out)
+	if _, err := os.Stat(defaultsPath); err != nil {
+		t.Fatalf("expected Start to recreate missing defaults.env: %v", err)
+	}
+}
+
+func TestDefaultsEnvPrecedenceAndValidation(t *testing.T) {
+	ws := testWorkspace(t)
+
+	// Verify docker-compose.yml loads shared.env -> defaults.env -> profile.env in order.
+	envBlockStart := strings.Index(minecraftservers.ServerCompose, "env_file:")
+	if envBlockStart < 0 {
+		t.Fatal("docker-compose.yml missing env_file section")
+	}
+	envBlock := minecraftservers.ServerCompose[envBlockStart:]
+	sharedIdx := strings.Index(envBlock, "MC_SHARED_ENV_FILE")
+	defaultsIdx := strings.Index(envBlock, "MC_DEFAULTS_ENV_FILE")
+	profileIdx := strings.Index(envBlock, "SERVER_CONFIG_FILE")
+	if sharedIdx < 0 || defaultsIdx < 0 || profileIdx < 0 || !(sharedIdx < defaultsIdx && defaultsIdx < profileIdx) {
+		t.Fatalf("docker-compose.yml env_file order must be shared -> defaults -> profile (got %d, %d, %d)", sharedIdx, defaultsIdx, profileIdx)
+	}
+
+	defaults := []byte("JAVA_VERSION=java21\nCF_API_KEY=secret-from-defaults\nONLINE_MODE=false\nDOCKER_MEM_LIMIT=5g\n")
+	if err := os.WriteFile(ws.DefaultsEnvPath(), defaults, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Server without JAVA_VERSION/ONLINE_MODE/DOCKER_MEM_LIMIT inherits defaults.env.
+	inherited := catalog.Profile{ID: "curse", Env: []byte("TYPE=AUTO_CURSEFORGE\nVERSION=1.21.1\nMEMORY=4G\n")}
+	if err := ws.Create("curse", inherited); err != nil {
+		t.Fatal(err)
+	}
+	if err := ws.checkRequirements("curse"); err != nil {
+		t.Fatalf("expected CF_API_KEY from defaults.env to satisfy AUTO_CURSEFORGE: %v", err)
+	}
+	env, err := ws.serverEnv("curse")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env["MC_DEFAULTS_ENV_FILE"] != ws.DefaultsEnvPath() {
+		t.Fatalf("MC_DEFAULTS_ENV_FILE = %q, want %q", env["MC_DEFAULTS_ENV_FILE"], ws.DefaultsEnvPath())
+	}
+	if env["JAVA_VERSION"] != "java21" || env["DOCKER_MEM_LIMIT"] != "5g" {
+		t.Fatalf("expected defaults.env fallback for JAVA_VERSION and DOCKER_MEM_LIMIT, got %+v", env)
+	}
+
+	// Non-loopback check sees ONLINE_MODE=false from defaults.env when profile omits it.
+	lanWS := ws
+	lanWS.settings.BindAddress = "0.0.0.0"
+	if err := lanWS.checkRequirements("curse"); err == nil || !strings.Contains(err.Error(), "ONLINE_MODE=true") {
+		t.Fatalf("expected defaults.env ONLINE_MODE=false to override shared.env on non-loopback, got %v", err)
+	}
+
+	// Server defining its own JAVA_VERSION, DOCKER_MEM_LIMIT, and ONLINE_MODE overrides defaults.env.
+	overridden := catalog.Profile{ID: "custom", Env: []byte(
+		"TYPE=PAPER\nVERSION=1.21.4\nMEMORY=2G\nJAVA_VERSION=java17\nDOCKER_MEM_LIMIT=3g\nONLINE_MODE=true\n",
+	)}
+	if err := ws.Create("custom", overridden); err != nil {
+		t.Fatal(err)
+	}
+	if err := lanWS.checkRequirements("custom"); err != nil {
+		t.Fatalf("expected profile ONLINE_MODE=true to override defaults.env: %v", err)
+	}
+	customEnv, err := ws.serverEnv("custom")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if customEnv["JAVA_VERSION"] != "java17" || customEnv["DOCKER_MEM_LIMIT"] != "3g" {
+		t.Fatalf("expected profile.env to override defaults.env, got JAVA_VERSION=%q DOCKER_MEM_LIMIT=%q",
+			customEnv["JAVA_VERSION"], customEnv["DOCKER_MEM_LIMIT"])
+	}
+
+	// Malformed defaults.env returns a clear parse error instead of silently falling back.
+	if err := os.WriteFile(ws.DefaultsEnvPath(), []byte("BROKEN LINE WITHOUT EQUALS\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ws.serverEnv("custom"); err == nil || !strings.Contains(err.Error(), defaultsEnv) {
+		t.Fatalf("expected parse error mentioning %s from serverEnv, got %v", defaultsEnv, err)
+	}
+	if err := ws.checkRequirements("custom"); err == nil || !strings.Contains(err.Error(), defaultsEnv) {
+		t.Fatalf("expected parse error mentioning %s from checkRequirements, got %v", defaultsEnv, err)
 	}
 }
