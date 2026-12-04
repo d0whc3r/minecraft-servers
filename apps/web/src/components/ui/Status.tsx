@@ -47,7 +47,7 @@ export function StateBadge({ state, operation }: { state: string; operation?: st
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.74rem] font-semibold",
+        "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.74rem] font-semibold",
         operation ? BADGE_STYLES.starting : (BADGE_STYLES[state] ?? BADGE_STYLES.stopped),
       )}
       aria-busy={operation ? true : undefined}
@@ -60,7 +60,7 @@ export function StateBadge({ state, operation }: { state: string; operation?: st
       ) : (
         <StatusDot state={state} />
       )}
-      <span>{operation ?? STATE_LABELS[state] ?? state}</span>
+      <span className="truncate">{operation ?? STATE_LABELS[state] ?? state}</span>
     </span>
   );
 }

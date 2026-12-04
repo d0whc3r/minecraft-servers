@@ -5,6 +5,7 @@
 import {
   columnFilteringFeature,
   columnOrderingFeature,
+  columnSizingFeature,
   columnVisibilityFeature,
   createFilteredRowModel,
   createSortedRowModel,
@@ -22,6 +23,7 @@ import {
 export const features = tableFeatures({
   columnFilteringFeature,
   columnOrderingFeature,
+  columnSizingFeature,
   columnVisibilityFeature,
   globalFilteringFeature,
   rowSortingFeature,
@@ -64,6 +66,24 @@ export function shiftOne(order: string[], id: string, delta: -1 | 1): ColumnOrde
   if (from < 0 || to < 0 || to >= order.length) return null;
   const next = [...order];
   [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}
+
+/** Narrowest width, in px, that a drag can leave a column. */
+export const MIN_COLUMN_WIDTH = 56;
+
+/**
+ * Moves `dx` px from the column at `index` to its right neighbour, so the
+ * total width stays the same and the table never overflows its container.
+ * Returns the widths unchanged when the column is the last one.
+ */
+export function resizeWithNeighbour(widths: number[], index: number, dx: number): number[] {
+  if (index < 0 || index >= widths.length - 1) return widths;
+  const pair = widths[index] + widths[index + 1];
+  const left = Math.min(Math.max(widths[index] + dx, MIN_COLUMN_WIDTH), pair - MIN_COLUMN_WIDTH);
+  const next = [...widths];
+  next[index] = left;
+  next[index + 1] = pair - left;
   return next;
 }
 

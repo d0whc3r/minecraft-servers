@@ -1,17 +1,19 @@
 // Generic client-side table built on TanStack Table v9: sortable headers
-// (shift-click multi-sorts), drag-and-drop column reordering and row anchors.
+// (shift-click multi-sorts), drag-and-drop column reordering, resizable
+// columns that always fit the container width, and row anchors.
 // The toolbar (search, filters, column menu) lives in TableToolbar.tsx.
-import { useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import {
   flexRender,
   useTable,
   type ColumnFiltersState,
   type ColumnOrderState,
+  type ColumnSizingState,
   type ColumnVisibilityState,
   type RowData,
   type SortingState,
 } from "@tanstack/react-table";
-import { features, moveToTarget } from "@/components/data-table/features.js";
+import { features, moveToTarget, resizeWithNeighbour } from "@/components/data-table/features.js";
 import type { DataTableColumn, TableFilter } from "@/components/data-table/features.js";
 import { TableToolbar } from "@/components/data-table/TableToolbar.js";
 import { cn } from "@minecraft-servers/ui/cn";
@@ -50,6 +52,9 @@ export function DataTable<TData extends RowData>({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]);
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
+  const [resizingId, setResizingId] = useState<string | null>(null);
+  const headerRow = useRef<HTMLTableRowElement>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
@@ -63,12 +68,14 @@ export function DataTable<TData extends RowData>({
       columnFilters,
       columnOrder,
       columnVisibility,
+      columnSizing,
     },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
     onColumnFiltersChange: setColumnFilters,
     onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
+    onColumnSizingChange: setColumnSizing,
     globalFilterFn: "includesString",
   });
 
@@ -82,6 +89,33 @@ export function DataTable<TData extends RowData>({
         targetId,
       ),
     );
+  };
+
+  const visibleColumns = table.getVisibleLeafColumns();
+  const totalSize = visibleColumns.reduce((sum, c) => sum + c.getSize(), 0) || 1;
+
+  // Widths render as percentages of the summed sizes, so the table always fits
+  // its container. A drag snapshots the rendered px widths, then moves space
+  // between the column and its right neighbour, keeping the total constant.
+  const startResize = (event: PointerEvent<HTMLSpanElement>, index: number) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const cells = Array.from(headerRow.current?.children ?? []);
+    const start = cells.map((cell) => cell.getBoundingClientRect().width);
+    const ids = visibleColumns.map((c) => c.id);
+    const startX = event.clientX;
+    setResizingId(ids[index]);
+    const onMove = (move: globalThis.PointerEvent) => {
+      const widths = resizeWithNeighbour(start, index, move.clientX - startX);
+      setColumnSizing(Object.fromEntries(ids.map((id, i) => [id, widths[i]])));
+    };
+    const onUp = () => {
+      setResizingId(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
   };
 
   const rows = table.getRowModel().rows;
@@ -102,17 +136,22 @@ export function DataTable<TData extends RowData>({
         filtered={filtered}
       />
 
-      <div
-        role="region"
-        aria-label="Scrollable table"
-        tabIndex={0}
-        className="relative overflow-x-auto rounded-xl border border-edge bg-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ok"
-      >
-        <table className="w-full border-collapse text-sm [&>tbody>tr:hover]:bg-raise [&>tbody>tr:last-child>td]:border-b-0">
+      <div className="relative overflow-hidden rounded-xl border border-edge bg-panel">
+        <table
+          className={cn(
+            "w-full table-fixed border-collapse text-sm [&>tbody>tr:hover]:bg-raise [&>tbody>tr:last-child>td]:border-b-0",
+            resizingId && "cursor-col-resize select-none",
+          )}
+        >
+          <colgroup>
+            {visibleColumns.map((column) => (
+              <col key={column.id} style={{ width: `${(column.getSize() / totalSize) * 100}%` }} />
+            ))}
+          </colgroup>
           <thead className="bg-raise">
             {table.getHeaderGroups().map((hg) => (
-              <tr key={hg.id}>
-                {hg.headers.map((header) => {
+              <tr key={hg.id} ref={headerRow}>
+                {hg.headers.map((header, index) => {
                   const column = header.column;
                   const sorted = column.getIsSorted();
                   return (
@@ -126,7 +165,7 @@ export function DataTable<TData extends RowData>({
                             ? "descending"
                             : undefined
                       }
-                      draggable
+                      draggable={!resizingId}
                       onDragStart={() => setDraggingId(column.id)}
                       onDragEnter={() => setOverId(column.id)}
                       onDragOver={(e) => e.preventDefault()}
@@ -141,7 +180,7 @@ export function DataTable<TData extends RowData>({
                         setOverId(null);
                       }}
                       className={cn(
-                        "border-b border-edge px-2.5 py-2 text-left text-xs font-semibold whitespace-nowrap text-dim sm:px-4",
+                        "relative truncate border-b border-edge px-2.5 py-2 text-left text-xs font-semibold text-dim sm:px-4",
                         draggingId && overId === column.id && draggingId !== column.id
                           ? "bg-raise"
                           : undefined,
@@ -174,6 +213,18 @@ export function DataTable<TData extends RowData>({
                         </button>
                       ) : (
                         flexRender(column.columnDef.header, header.getContext())
+                      )}
+                      {index < hg.headers.length - 1 && (
+                        <span
+                          aria-hidden="true"
+                          title="Drag to resize, double-click to reset"
+                          onPointerDown={(event) => startResize(event, index)}
+                          onDoubleClick={() => setColumnSizing({})}
+                          className={cn(
+                            "absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none after:absolute after:inset-y-1.5 after:right-0 after:w-px after:bg-edge hover:after:w-0.5 hover:after:bg-ok",
+                            resizingId === column.id && "after:w-0.5 after:bg-ok",
+                          )}
+                        />
                       )}
                     </th>
                   );
@@ -209,7 +260,7 @@ export function DataTable<TData extends RowData>({
                 {row.getVisibleCells().map((cell) => (
                   <td
                     key={cell.id}
-                    className="border-b border-edge2 px-2.5 py-2 align-middle sm:px-4"
+                    className="overflow-hidden border-b border-edge2 px-2.5 py-2 align-middle text-ellipsis sm:px-4"
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>

@@ -27,6 +27,7 @@ export function ServersTable({
     () => [
       {
         id: "server",
+        size: 280,
         header: "Server",
         meta: { label: "Server" },
         accessorFn: (s) => `${s.title} ${s.name}`,
@@ -34,10 +35,10 @@ export function ServersTable({
         cell: ({ row }) => {
           const s = row.original;
           return (
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
               {s.favicon && (
                 <img
-                  className="size-7 rounded-md"
+                  className="size-7 flex-none rounded-md"
                   src={s.favicon}
                   alt=""
                   width="28"
@@ -50,7 +51,7 @@ export function ServersTable({
                   <button
                     type="button"
                     onClick={() => onOpen(s)}
-                    className="block max-w-[26rem] cursor-pointer truncate border-0 bg-transparent p-0 text-left font-semibold text-ink hover:underline hover:underline-offset-3"
+                    className="block min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-semibold text-ink hover:underline hover:underline-offset-3"
                   >
                     {s.title}
                   </button>
@@ -64,7 +65,7 @@ export function ServersTable({
                     </a>
                   )}
                 </div>
-                <span className="block font-mono text-[0.78rem] text-dim">
+                <span className="block truncate font-mono text-[0.78rem] text-dim">
                   {s.name} (MC {s.mcVersion})
                 </span>
               </div>
@@ -74,6 +75,7 @@ export function ServersTable({
       },
       {
         id: "state",
+        size: 150,
         header: "Status",
         meta: { label: "Status" },
         accessorKey: "state",
@@ -84,6 +86,7 @@ export function ServersTable({
       },
       {
         id: "tags",
+        size: 150,
         header: "Tags",
         meta: { label: "Tags" },
         accessorFn: (s) => s.tags.join(" "),
@@ -91,6 +94,7 @@ export function ServersTable({
       },
       {
         id: "players",
+        size: 90,
         header: "Players",
         meta: { label: "Players" },
         accessorFn: (s) => s.players?.online ?? -1,
@@ -101,6 +105,7 @@ export function ServersTable({
       },
       {
         id: "uptime",
+        size: 100,
         header: "Uptime",
         meta: { label: "Uptime" },
         accessorFn: (s) => s.uptimeSec ?? -1,
@@ -115,6 +120,7 @@ export function ServersTable({
       },
       {
         id: "connect",
+        size: 230,
         header: "Connect",
         meta: { label: "Connect" },
         accessorKey: "connect",
@@ -122,6 +128,7 @@ export function ServersTable({
       },
       {
         id: "memory",
+        size: 80,
         header: "RAM",
         meta: { label: "RAM" },
         accessorKey: "memory",
@@ -129,6 +136,7 @@ export function ServersTable({
       },
       {
         id: "modpack",
+        size: 120,
         header: "Modpack",
         meta: { label: "Modpack" },
         accessorFn: (s) => s.platform,
@@ -140,7 +148,7 @@ export function ServersTable({
               href={s.modUrl}
               {...externalLinkProps}
               title={`Open the official ${s.platform} page to verify the modpack against your client`}
-              className="whitespace-nowrap text-ok hover:underline underline-offset-3"
+              className="block truncate text-ok hover:underline underline-offset-3"
             >
               {s.platform}
               <span className="sr-only"> (opens in a new tab)</span>
@@ -173,7 +181,7 @@ function TableTags({ tags }: { tags: string[] }) {
   const visible = tags.slice(0, 2);
   return (
     <div
-      className="flex min-w-32 max-w-48 items-center gap-2"
+      className="flex min-w-0 items-center gap-2"
       title={tags.map((tag) => `#${tag}`).join(", ")}
     >
       <span className="sr-only">Tags: {tags.join(", ")}</span>
