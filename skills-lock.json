@@ -15,15 +15,15 @@
       "sourceType": "github"
     },
     "docker-development": {
-      "commit": "078131925df12e4fe93a2f3363cb9cf2366af656",
-      "computedHash": "31b8c8722e52819c5e51420728728d1b80fd753e33dc22f1582922073d6cc639",
+      "commit": "9bf8b5cde82971eb5525bc4206cc75a1f9f30264",
+      "computedHash": "2328713645b7959655d0ce51fef92b62ae4728948cf3cf06fd0e6cf3eaa071a2",
       "skillPath": "skills/docker-development/SKILL.md",
       "source": "netresearch/docker-development-skill",
       "sourceType": "github"
     },
     "docker-via-wsl": {
-      "commit": "078131925df12e4fe93a2f3363cb9cf2366af656",
-      "computedHash": "eeb6f40c0a0089fa4b91c483b8595f2bb94a2bca54fc41dbc6b5dc31e61253a1",
+      "commit": "9bf8b5cde82971eb5525bc4206cc75a1f9f30264",
+      "computedHash": "b7ab00011aed14ae8e5d35c3a2d9ab9444fd74251a45a0514b34e8819f7d8587",
       "skillPath": "skills/docker-via-wsl/SKILL.md",
       "source": "netresearch/docker-development-skill",
       "sourceType": "github"
@@ -85,8 +85,8 @@
       "sourceType": "github"
     },
     "impeccable": {
-      "commit": "4832897cc8393c2000e5f0c6d92b85bb1cd7940a",
-      "computedHash": "ace556dd361b08bae4a5e363bb83a91d51b0b258d9b278384a9382d85c1aa411",
+      "commit": "63469aab280ac4e0829ef97f85f7a224c85569ca",
+      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
       "sourceType": "github"

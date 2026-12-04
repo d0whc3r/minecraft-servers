@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 
 # Bake in CI: the Shared Reusable and the GHA Cache
 
@@ -10,7 +10,7 @@ shared reusable workflow:
 ```yaml
 jobs:
   publish:
-    uses: netresearch/.github/.github/workflows/build-container-bake.yml@main
+    uses: lufox-digital/.github/.github/workflows/build-container-bake.yml@main
     with:
       bake-file: docker-bake.hcl
       bake-source: "."

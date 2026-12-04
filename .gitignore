@@ -30,6 +30,7 @@ logs/
 !.opencode/
 .opencode/*
 !.opencode/agents/
+.claude/
 
 # Temporary files
 *.tmp
