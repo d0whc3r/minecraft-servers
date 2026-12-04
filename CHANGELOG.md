@@ -5,6 +5,19 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.0.0...v1.1.0) (2026-12-04)
+
+
+### Features
+
+* **mcservers:** add panel subcommand to deploy self-hosted web panel in Docker ([d51c97d](https://github.com/d0whc3r/minecraft-servers/commit/d51c97dbbe66b9d6a094dbee51e437bf25a077e6))
+* **mcservers:** integrate TUI, management HTTP API, and static GitHub Pages panel ([140ee7f](https://github.com/d0whc3r/minecraft-servers/commit/140ee7f62b46cb174c94e8c41b5ba56f48864327))
+
+
+### Bug Fixes
+
+* **ci:** handle draft release tags and tighten workflow timeouts ([159d62b](https://github.com/d0whc3r/minecraft-servers/commit/159d62bb66ab0419183b74421109f5cf667bf59a))
+
 ## 1.0.0 (2026-12-03)
 
 
