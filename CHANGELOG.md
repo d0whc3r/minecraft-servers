@@ -5,6 +5,14 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.1](https://github.com/d0whc3r/minecraft-servers/compare/v1.11.0...v1.11.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **catalog:** exclude the Fuzs mods that crash SuperHeroes RPG boots ([65ab4c9](https://github.com/d0whc3r/minecraft-servers/commit/65ab4c9944114d30f5476c61dac2d3d429fb4d97))
+* **mcservers:** keep server data owned by the host user under rootless Podman ([59c5de0](https://github.com/d0whc3r/minecraft-servers/commit/59c5de0322b82229faf9d4d70c0bd08956905438))
+
 ## [1.11.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.10.0...v1.11.0) (2026-12-04)
 
 
