@@ -4,6 +4,20 @@ This document explains the steps to add a new server environment to this reposit
 
 > **Just creating a personal server config?** You do not need to edit this repository—use `mcservers profile init`, the [web `.env` builder](https://d0whc3r.github.io/minecraft-servers/builder/), or the [Custom Profiles guide](CUSTOM_PROFILES.md).
 
+- [Before you start](#before-you-start)
+- [Step one: choose the server name](#step-one-choose-the-server-name)
+- [Step two: choose the server type](#step-two-choose-the-server-type)
+- [Step three: create the profile file](#step-three-create-the-profile-file)
+- [Step four: create the directories](#step-four-create-the-directories)
+- [Step five: validate the configuration](#step-five-validate-the-configuration)
+- [Step six: start the server for a first test](#step-six-start-the-server-for-a-first-test)
+- [Step seven: check the player route](#step-seven-check-the-player-route)
+- [Step eight: write the documentation](#step-eight-write-the-documentation)
+- [Step nine: run the lint and the tests](#step-nine-run-the-lint-and-the-tests)
+- [Rules that always apply](#rules-that-always-apply)
+- [Final checklist](#final-checklist)
+- [Related files](#related-files)
+
 ## Before You Start
 
 Collect these facts before you edit any file:

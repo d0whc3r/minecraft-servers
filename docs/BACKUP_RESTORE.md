@@ -2,6 +2,20 @@
 
 **Purpose**: Comprehensive guide for backing up and restoring Minecraft server worlds with automated retention and disaster recovery procedures.
 
+- [Overview](#overview)
+- [Backup strategy](#backup-strategy)
+- [Creating backups](#creating-backups)
+- [Restoring from backups](#restoring-from-backups)
+- [Backup management](#backup-management)
+- [Disaster recovery scenarios](#disaster-recovery-scenarios)
+- [Backup validation](#backup-validation)
+- [Performance considerations](#performance-considerations)
+- [Security considerations](#security-considerations)
+- [Monitoring & alerting](#monitoring--alerting)
+- [Troubleshooting](#troubleshooting)
+- [Best practices](#best-practices)
+- [Related documentation](#related-documentation)
+
 ## Overview
 
 The backup system provides:

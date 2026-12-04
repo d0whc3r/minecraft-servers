@@ -2,6 +2,24 @@
 
 This document provides a reference for configuring Minecraft servers using environment variables.
 
+- [Official documentation](#official-documentation)
+- [How to use](#how-to-use)
+- [Configuration layers](#configuration-layers)
+- [Required variables](#required-variables)
+- [Common gameplay variables](#common-gameplay-variables)
+- [World settings](#world-settings)
+- [Network & security](#network--security)
+- [Performance & JVM](#performance--jvm)
+- [RCON (Remote Console)](#rcon-remote-console)
+- [Autopause/Autostop](#autopauseautostop-resource-optimization)
+- [Modpacks & plugins](#modpacks--plugins)
+- [Resource packs](#resource-packs)
+- [Advanced options](#advanced-options)
+- [Debugging](#debugging)
+- [Test isolation](#test-isolation-scripts--bats-suite)
+- [Example configurations](#example-configurations)
+- [Docker configuration](#docker-configuration)
+
 ## Official Documentation
 
 **Complete documentation**: https://docker-minecraft-server.readthedocs.io/en/latest/variables/

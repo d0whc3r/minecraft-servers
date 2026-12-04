@@ -2,6 +2,17 @@
 
 This document describes the health monitoring and auto-restart capabilities of the minecraft-servers system.
 
+- [Overview](#overview)
+- [Health check script](#health-check-script)
+- [Auto-restart system](#auto-restart-system)
+- [Docker health checks](#docker-health-checks)
+- [List servers with health](#list-servers-with-health)
+- [Integration with Docker Compose](#integration-with-docker-compose)
+- [Monitoring best practices](#monitoring-best-practices)
+- [Troubleshooting](#troubleshooting)
+- [Configuration](#configuration)
+- [Exit codes](#exit-codes)
+
 ## Overview
 
 The system provides comprehensive health monitoring for Minecraft servers with automatic restart capabilities. Health checks monitor:

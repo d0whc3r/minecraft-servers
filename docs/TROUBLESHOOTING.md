@@ -2,12 +2,19 @@
 
 This guide helps diagnose and resolve common issues with the minecraft-servers system.
 
+- [Quick diagnosis](#quick-diagnosis)
+- [Common issues and solutions](#common-issues-and-solutions)
+- [Diagnostic commands](#diagnostic-commands)
+- [Getting help](#getting-help)
+- [Prevention](#prevention)
+
 ## Quick Diagnosis
 
-Run the validation script to check your setup:
+Run `mcservers doctor` (or validate a custom profile with `mcservers profile validate`) to check your container runtime, workspace, and configuration:
 
-```bash
-./scripts/validate-config.sh --all --verbose
+```sh
+mcservers doctor
+mcservers profile validate <profile>
 ```
 
 ## Common Issues and Solutions

@@ -1,12 +1,24 @@
 # Kubernetes
 
-The same system — pre-configured servers behind one mc-router entry point, managed from
-the web panel — runs on Kubernetes with **only the Helm charts in `charts/`**.
-The panel gets `MCPANEL_RUNTIME=kubernetes` and does everything itself: when
-you press **Start** on a modpack it renders `config/modpacks/<server>.env`
-plus the shared `.env` into chart values and runs
-`helm upgrade --install mc-<server>` inside the cluster. No Docker socket, no
-bind mounts, no repo scripts.
+The same system — pre-configured servers behind one mc-router entry point, managed from the web panel — runs on Kubernetes with **only the Helm charts in `charts/`**. The panel gets `MCPANEL_RUNTIME=kubernetes` and does everything itself: when you press **Start** on a modpack it renders `config/modpacks/<server>.env` plus the shared `.env` into chart values and runs `helm upgrade --install mc-<server>` inside the cluster. No Docker socket, no bind mounts, no repo scripts.
+
+- [Charts](#charts)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Quick start (no repo clone)](#quick-start-no-repo-clone)
+- [Syncing local configs and secrets](#syncing-local-configs-and-secrets)
+- [How a server start works](#how-a-server-start-works)
+- [Storage](#storage)
+- [Backups on a schedule](#backups-on-a-schedule)
+- [Namespace layout](#namespace-layout)
+- [Values cheatsheet](#values-cheatsheet)
+- [RBAC](#rbac)
+- [Upgrades (new versions)](#upgrades-new-versions)
+- [Uninstall](#uninstall)
+- [One-shot commands (kind)](#one-shot-commands-kind)
+- [Local clusters (kind)](#local-clusters-kind)
+- [Shell + mc-tui over ssh](#shell--mc-tui-over-ssh)
+- [Migration notes (docker → kubernetes)](#migration-notes-docker--kubernetes)
 
 ```
                                    ┌────────────────────────────────┐

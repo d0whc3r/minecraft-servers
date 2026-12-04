@@ -1,8 +1,16 @@
 # Architecture Overview
 
-This document describes how the minecraft-servers system works internally: the
-template-based orchestration pattern, the environment layering, and the lifecycle of a
-server from script call to running container.
+This document describes how the minecraft-servers system works internally: the template-based orchestration pattern, the environment layering, and the lifecycle of a server from CLI/script call to running container.
+
+- [Core design principles](#core-design-principles)
+- [System components](#system-components)
+- [Adding a server: instantiation flow](#adding-a-server-instantiation-flow)
+- [Health monitoring architecture](#health-monitoring-architecture)
+- [Backup & recovery](#backup--recovery)
+- [Security considerations](#security-considerations)
+- [Scalability](#scalability)
+- [Failure modes & recovery](#failure-modes--recovery)
+- [Operational patterns](#operational-patterns)
 
 ## Core Design Principles
 

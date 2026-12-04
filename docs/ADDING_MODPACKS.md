@@ -1,28 +1,36 @@
 # Adding Modpacks
 
-Guide for adding new Minecraft server configurations, whether from the built-in
-templates or completely custom (CurseForge, Modrinth, Forge, Fabric, Paper).
+Guide for adding new Minecraft server configurations, whether from built-in CLI workflows or completely custom `.env` files (CurseForge, Modrinth, Forge, Fabric, Paper).
 
-Two paths:
+> **Note:** The legacy `./scripts/add-modpack.sh` script has been replaced by `mcservers profile init` and the [web `.env` builder](https://d0whc3r.github.io/minecraft-servers/builder/). See [Custom Profiles](CUSTOM_PROFILES.md) for personal profiles, or [Adding a Server Environment](ADDING_SERVER_ENV.md) to contribute an official profile to this repository.
 
-- **Quick**: `add-modpack.sh` with a built-in template — generates a working config in one command
-- **Manual**: create the `.env` yourself — full control, needed for modpacks not covered by templates
+- [Quick path: templates & CLI](#quick-path-templates)
+- [Manual path: step by step](#manual-path-step-by-step)
+- [Customization reference](#customization-reference)
+- [Port management](#port-management)
+- [Validation & error handling](#validation--error-handling)
+- [Troubleshooting](#troubleshooting)
+- [Advanced usage](#advanced-usage)
+- [Best practices](#best-practices)
+- [Related documentation](#related-documentation)
 
 ## Quick Path: Templates
 
-```bash
-# Add a server from a template (port auto-assigned)
-./scripts/add-modpack.sh my-atm8 --modpack=atm8
+Use `mcservers profile init` to generate a custom `.env` profile interactively or with flags (or generate one in the browser with the [`.env` builder](https://d0whc3r.github.io/minecraft-servers/builder/)):
 
-# With a specific port and memory
-./scripts/add-modpack.sh sf4-creative --modpack=skyfactory4 --rcon-port=26640
+```sh
+# Create a custom local profile interactively
+mcservers profile init
 
-# Then customize and start
-nano config/modpacks/my-atm8.env
-./scripts/start-server.sh my-atm8
+# Validate and start a server using the profile
+mcservers profile validate my-atm8
+mcservers create my-atm8 local:my-atm8
+mcservers start my-atm8
 ```
 
-### Command Syntax
+### Legacy Script Syntax (Deprecated)
+
+For historical reference, the old repository script used:
 
 ```text
 ./scripts/add-modpack.sh <server-name> [options]

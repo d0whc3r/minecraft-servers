@@ -2,6 +2,13 @@
 
 `mcservers tui` is the built-in full-screen terminal dashboard inside the unified `mcservers` Go CLI. Use it to start, stop, restart, back up, follow live logs, and open an RCON console for every server in your workspace without memorizing commands.
 
+- [Launch](#launch)
+- [Keys](#keys)
+- [Editing servers, tunnels, and network](#editing-servers-tunnels-and-network)
+- [Behavior](#behavior)
+- [Headless use](#headless-use)
+- [Development](#development)
+
 ## Launch
 
 ```sh
@@ -24,11 +31,27 @@ A live table shows every configured server with its state, health, mc-router rou
 | `l`                     | follow container logs (`esc` to go back)                           |
 | `c`                     | open an RCON console (`enter` sends, `↑↓` history)                 |
 | `p`                     | refresh online player count (auto-polled every 30s)                |
+| `e`                     | edit selected server config (`profile.env`, official or custom)    |
+| `u`                     | review official profile updates, inspect `.env` diff, and apply    |
+| `d`                     | delete stopped server (auto-cleans container-owned permissions)    |
+| `n`                     | create a new server from the official or local catalog             |
+| `w`                     | open Workspace & Tools (API tunnels, network/DNS, panel, profiles) |
 | `S` / `X`               | start all stopped / stop all running (confirm, ~RAM)               |
 | `/`                     | filter servers by name (shows a `n/total` counter)                 |
 | `o`                     | inspect the output of the last action                              |
 | `?`                     | full keyboard reference                                            |
 | `q`                     | quit (asks first while actions are running)                        |
+
+## Editing Servers, Tunnels, and Network
+
+- **Edit any configured server (`e`)**: press `e` on any official or custom server in the table to edit `MEMORY`, `VERSION`, `MAX_PLAYERS`, `DIFFICULTY`, `MOTD`, `ONLINE_MODE`, or extra `KEY=VALUE` lines in `servers/<name>/profile.env`. All modpack-specific settings (`CF_SLUG`, `MODRINTH_MODPACK`, JVM flags, etc.) are preserved and validated before saving.
+- **Official profile updates (`u` or `w` → `6`)**: when you create or start an official server, its `servers/<name>/profile.env` is frozen so catalog syncs never overwrite your running config silently. Whenever the official catalog has `.env` changes for any of your official servers, the TUI shows an `↑ N update(s)` badge in the header and detail pane. Press `u` to inspect the exact key-by-key diff (`+`, `-`, `~`) and either **backup & apply** (`enter`/`u`, which saves `backups/profile-<timestamp>.env.bak` plus a full world `.tar.gz` backup if `data/` is non-empty) or **keep your current config** (`k`/`esc`).
+- **Start Management API (`w` → `1`) with tunnel picker**: choose between **Local / LAN only (`none`)**, **Cloudflare Quick Tunnel** (`https://*.trycloudflare.com`), **Cloudflare Named Tunnel** (custom domain with `--tunnel-token` or `CLOUDFLARE_TUNNEL_TOKEN`), and **Tailscale Serve** (`https://*.ts.net`). Discovered tunnel URLs are saved in `.mcservers/serve.json` and displayed directly in the tools modal.
+- **Network & Routing (`w` → `2`)**: configure `bindAddress`, `port`, and `routeDomain` in `.mcservers/workspace.json` with one-key presets:
+  - `F1` / `Alt+L`: **Localhost** (`127.0.0.1` + `localhost`)
+  - `F2` / `Alt+N`: **LAN auto (`nip.io`)** — cycles detected local IPv4 interfaces and sets `0.0.0.0` + `<lan-ip>.nip.io`
+  - `F3` / `Alt+D`: **Custom domain** — sets `0.0.0.0` and focuses your domain (for example `mc.example.com`)
+  - **Cloudflare DNS auto-sync**: provide a Cloudflare API token with `Zone:DNS:Edit` (or set `CLOUDFLARE_DNS_API_TOKEN`) to automatically upsert DNS-only (grey-cloud) `A` records for `<domain>` and `*.<domain>`, plus an `_minecraft._tcp` `SRV` record when the port is not `25565`.
 
 ## Behavior
 

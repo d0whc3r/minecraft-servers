@@ -1,9 +1,13 @@
 # mc-router: one port for every server
 
-Every server used to need its own published port (`vanilla` on 25567,
-`rlcraft` on 25566, ...) plus a RCON port per server. With [mc-router](https://github.com/itzg/mc-router)
-players connect **once** to a single port and the router sends each session to
-the right server based on the hostname the Minecraft client uses to connect.
+Every server used to need its own published port (`vanilla` on 25567, `rlcraft` on 25566, ...) plus a RCON port per server. With [mc-router](https://github.com/itzg/mc-router) players connect **once** to a single port and the router sends each session to the right server based on the hostname the Minecraft client uses to connect.
+
+- [Quick start](#quick-start)
+- [Making the hostnames resolve](#making-the-hostnames-resolve)
+- [Configuration (`MC_ROUTER_*` in `.env`)](#configuration-mc_router_-in-env)
+- [RCON](#rcon)
+- [Advanced: what else mc-router supports](#advanced-what-else-mc-router-supports)
+- [Troubleshooting](#troubleshooting)
 
 ```
 client ── vanilla.mc.example.com ─┐
@@ -52,8 +56,9 @@ The router keys on the hostname, so clients must be able to resolve
   client dislikes dots.) Recreate the servers after changing the domain so the
   routes are re-stamped.
 
-- **Own domain:** create a wildcard DNS record
-  `*.mc.example.com → your server IP` and set `MC_ROUTER_DOMAIN=mc.example.com`.
+- **Own domain (Cloudflare DNS-only or any DNS provider):** Minecraft Java uses raw TCP (not HTTP), so Cloudflare's free orange-cloud HTTP proxy rejects Minecraft connections. Create DNS-only (**grey cloud**, `proxied: false`) `A` records for `mc.example.com` and `*.mc.example.com → your public IP` (plus a `_minecraft._tcp.mc.example.com` `SRV` record if your router port is not `25565`), forward TCP `25565` on your router, and set `routeDomain = mc.example.com` (in `mcservers tui` via `w` → **Network & Routing**, which can also auto-sync these Cloudflare DNS records via a `Zone:DNS:Edit` API token, or `MC_ROUTER_DOMAIN=mc.example.com` in `.env`).
+  - _Note on Cloudflare alternatives:_ Cloudflare Tunnel TCP requires every player to run `cloudflared` or WARP locally; Cloudflare Spectrum proxies raw Minecraft TCP natively with DDoS protection but requires a paid Pro/Business/Enterprise plan.
+- **Automatic LAN setup in `mcservers tui`:** open **Workspace & Tools (`w`) → Network & Routing (`2`)** and press `F2` (`Alt+N`) to auto-detect your host's LAN IPv4 address and configure `0.0.0.0` + `<lan-ip>.nip.io` in one step.
 - **Fully offline LAN (no internet at all):** add one line per server to each
   player's `hosts` file (`/etc/hosts`,
   `C:\Windows\System32\drivers\etc\hosts`):

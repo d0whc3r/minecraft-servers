@@ -10,7 +10,7 @@
 - [Start a server](#start-a-server)
 - [Terminal UI and Web Panel](#terminal-ui-and-web-panel)
 - [Use custom profiles and mods](#use-custom-profiles-and-mods)
-- [Manage servers and updates](#manage-servers-and-updates)
+- [Manage servers, updates, and uninstall](#manage-servers-updates-and-uninstall)
 - [Build and release](#build-and-release)
 
 ## Install
@@ -142,7 +142,15 @@ Because the hosted panel runs on HTTPS, browsers block plain `http://` calls to 
 
   `mcservers` starts `cloudflared tunnel --url http://127.0.0.1:8080` and prints the temporary `https://*.trycloudflare.com` URL to paste into the panel. Quick Tunnels generate a new URL on each restart, enforce an in-flight request cap (~200), have no uptime SLA, and buffer `text/event-stream` responses (so live logs will not stream in real time).
 
-- **Scope and alternatives:** Cloudflare Tunnel handles the HTTP/HTTPS management API — not raw Minecraft TCP game traffic on port `25565`. If only you administer the host and prefer end-to-end WireGuard encryption without exposing a public URL, use an SSH tunnel (`ssh -L 8080:127.0.0.1:8080 user@host`) or Tailscale Serve (`*.ts.net`).
+- **Tailscale Serve (private HTTPS on your tailnet):**
+
+  ```sh
+  mcservers serve --tunnel tailscale
+  ```
+
+  `mcservers` starts `tailscale serve http://127.0.0.1:8080`, records the `https://<host>.ts.net` URL in `.mcservers/serve.json` (visible in `mcservers serve status` and `mcservers tui`), and tears down the serve listener automatically when `mcservers serve` stops.
+
+- **Scope and alternatives:** Cloudflare Tunnel and Tailscale Serve handle the HTTP/HTTPS management API — not raw Minecraft TCP game traffic on port `25565`. For exposing Minecraft players on a custom Cloudflare domain, see [Cloudflare custom domains in `docs/ROUTER.md`](ROUTER.md#making-the-hostnames-resolve). You can also pick any tunnel provider interactively inside `mcservers tui` (`w` → `1`).
 
 ### Self-Hosted Web Panel with Docker
 
@@ -172,7 +180,15 @@ Select your custom profile with `mcservers create NAME local:PROFILE`. The name 
 
 ## Manage servers, updates, and uninstall
 
-Use `mcservers stop NAME` to stop a server and `mcservers restart NAME` to restart it. Worlds live under `servers/NAME/data/`. Back up that data and your workspace configuration before making manual instance changes. Each instance records the source revision of its copied profile. Profiles without a fixed upstream release still use the provider’s configured defaults when downloading mods. `mcservers catalog sync` downloads and verifies the latest official catalog for future instances.
+Use `mcservers stop NAME` to stop a server and `mcservers restart NAME` to restart it. Worlds live under `servers/NAME/data/`. Each instance freezes a copy of its profile in `servers/NAME/profile.env` and records its source revision in `servers/NAME/profile.json`. `mcservers catalog sync` downloads and verifies the latest official catalog without overwriting existing servers, and reports which installed official servers have `.env` updates available:
+
+```sh
+mcservers catalog sync          # update cached official catalog and report servers with .env updates
+mcservers catalog diff [NAME]   # inspect key-by-key .env differences against the official catalog
+mcservers catalog apply NAME    # back up profile.env + world data and apply the latest official profile
+```
+
+Before replacing `servers/NAME/profile.env`, `mcservers catalog apply` (and the `u` updates modal in `mcservers tui`) automatically saves a timestamped `backups/profile-<timestamp>.env.bak` copy and, when `servers/NAME/data/` has files, creates a full `.tar.gz` + `.sha256` world backup.
 
 Upgrade the executable in place with `mcservers upgrade` (downloads the latest GitHub Release, verifies `SHA256SUMS`, and verifies/refreshes shell autocomplete automatically; pass `--version vX.Y.Z`, `--force`, or `--no-completion` if needed).
 
