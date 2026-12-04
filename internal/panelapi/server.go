@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -18,6 +19,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/d0whc3r/minecraft-servers/internal/catalog"
@@ -33,9 +35,75 @@ type Config struct {
 	Version        string
 	Token          string
 	AllowedOrigins []string
-	// Test overrides for Docker inspection so unit tests run without a daemon.
-	statesFn func(context.Context) (map[string]standalone.ContainerInfo, error)
-	statsFn  func(context.Context) (map[string]standalone.ResourceStats, error)
+	// Test overrides for Docker inspection/streaming and timers so unit tests run without a daemon.
+	statesFn          func(context.Context) (map[string]standalone.ContainerInfo, error)
+	statsFn           func(context.Context) (map[string]standalone.ResourceStats, error)
+	followLogsFn      func(context.Context, string, int, func(string)) error
+	keepAliveInterval time.Duration
+}
+
+const (
+	defaultSSEKeepAlive = 25 * time.Second
+	loginRateWindow     = 5 * time.Minute
+	loginMaxFailures    = 5
+)
+
+type loginRateLimiter struct {
+	mu       sync.Mutex
+	attempts map[string][]time.Time
+}
+
+func newLoginRateLimiter() *loginRateLimiter {
+	return &loginRateLimiter{attempts: make(map[string][]time.Time)}
+}
+
+func (l *loginRateLimiter) pruneLocked(ip string, now time.Time) []time.Time {
+	cutoff := now.Add(-loginRateWindow)
+	prev := l.attempts[ip]
+	kept := prev[:0]
+	for _, ts := range prev {
+		if ts.After(cutoff) {
+			kept = append(kept, ts)
+		}
+	}
+	if len(kept) == 0 {
+		delete(l.attempts, ip)
+		return nil
+	}
+	l.attempts[ip] = kept
+	return kept
+}
+
+func (l *loginRateLimiter) isLimited(ip string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.pruneLocked(ip, now)) >= loginMaxFailures
+}
+
+func (l *loginRateLimiter) recordFailure(ip string, now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	kept := l.pruneLocked(ip, now)
+	l.attempts[ip] = append(kept, now)
+}
+
+func (l *loginRateLimiter) clear(ip string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.attempts, ip)
+}
+
+func requestClientIP(r *http.Request) string {
+	if cfIP := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cfIP != "" {
+		return cfIP
+	}
+	if host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr)); err == nil && host != "" {
+		return host
+	}
+	if addr := strings.TrimSpace(r.RemoteAddr); addr != "" {
+		return addr
+	}
+	return "unknown"
 }
 
 // GenerateToken returns a 32-byte random hex Bearer token.
@@ -49,8 +117,9 @@ func GenerateToken() (string, error) {
 
 // Server serves the /api/* endpoints with CORS, Private Network Access, and Bearer auth.
 type Server struct {
-	cfg Config
-	mux *http.ServeMux
+	cfg          Config
+	mux          *http.ServeMux
+	loginLimiter *loginRateLimiter
 }
 
 // New constructs a Server for cfg.
@@ -61,7 +130,14 @@ func New(cfg Config) (*Server, error) {
 	if len(cfg.AllowedOrigins) == 0 {
 		cfg.AllowedOrigins = []string{DefaultCORSOrigin}
 	}
-	s := &Server{cfg: cfg, mux: http.NewServeMux()}
+	if cfg.keepAliveInterval <= 0 {
+		cfg.keepAliveInterval = defaultSSEKeepAlive
+	}
+	s := &Server{
+		cfg:          cfg,
+		mux:          http.NewServeMux(),
+		loginLimiter: newLoginRateLimiter(),
+	}
 	s.registerRoutes()
 	return s, nil
 }
@@ -152,6 +228,12 @@ func (s *Server) handleAuthMe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
+	ip := requestClientIP(r)
+	now := time.Now()
+	if s.loginLimiter.isLimited(ip, now) {
+		writeError(w, http.StatusTooManyRequests, "Too many failed attempts; try again in a few minutes")
+		return
+	}
 	var body struct {
 		User     string `json:"user"`
 		Password string `json:"password"`
@@ -166,9 +248,11 @@ func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 		candidate = body.Password
 	}
 	if candidate == "" || subtle.ConstantTimeCompare([]byte(candidate), []byte(s.cfg.Token)) != 1 {
+		s.loginLimiter.recordFailure(ip, now)
 		writeError(w, http.StatusUnauthorized, "Invalid credentials")
 		return
 	}
+	s.loginLimiter.clear(ip)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":         true,
 		"user":       "admin",
@@ -770,18 +854,51 @@ func (s *Server) handleLogsStream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
+	var writeMu sync.Mutex
 	sendEvent := func(event, payload string) {
 		encoded, _ := json.Marshal(payload)
+		writeMu.Lock()
 		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, encoded)
 		flusher.Flush()
+		writeMu.Unlock()
 	}
 
 	sendEvent("hello", fmt.Sprintf("following logs of %s…", s.cfg.Workspace.ContainerName(name)))
-	err := s.cfg.Workspace.FollowContainerLogs(r.Context(), name, 0, func(line string) {
+
+	// Periodic SSE comments keep connections alive through proxies such as Cloudflare (~100s idle timeout).
+	stopKeepAlive := make(chan struct{})
+	var keepAliveWG sync.WaitGroup
+	keepAliveWG.Add(1)
+	go func() {
+		defer keepAliveWG.Done()
+		ticker := time.NewTicker(s.cfg.keepAliveInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ticker.C:
+				writeMu.Lock()
+				_, _ = fmt.Fprint(w, ": ping\n\n")
+				flusher.Flush()
+				writeMu.Unlock()
+			case <-stopKeepAlive:
+				return
+			case <-r.Context().Done():
+				return
+			}
+		}
+	}()
+
+	followFn := s.cfg.followLogsFn
+	if followFn == nil {
+		followFn = s.cfg.Workspace.FollowContainerLogs
+	}
+	err := followFn(r.Context(), name, 0, func(line string) {
 		if line != "" {
 			sendEvent("log", line)
 		}
 	})
+	close(stopKeepAlive)
+	keepAliveWG.Wait()
 	if err != nil && r.Context().Err() == nil {
 		sendEvent("error", fmt.Sprintf("Failed to run docker logs: %v", err))
 	}

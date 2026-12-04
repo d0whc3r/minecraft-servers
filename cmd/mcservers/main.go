@@ -8,10 +8,13 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -284,12 +287,149 @@ func orDash(s string) string {
 	return s
 }
 
+const (
+	defaultServeHost = "127.0.0.1"
+	defaultServePort = 8080
+)
+
+type serveAddrOptions struct {
+	Listen    string
+	ListenSet bool
+	Bind      string
+	BindSet   bool
+	Port      int
+	PortSet   bool
+	Global    bool
+}
+
+func defaultInterfaceAddrs(name string) ([]net.Addr, error) {
+	iface, err := net.InterfaceByName(name)
+	if err != nil {
+		return nil, err
+	}
+	return iface.Addrs()
+}
+
+func resolveBindHost(raw string, lookupIface func(string) ([]net.Addr, error)) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", errors.New("--bind must not be empty")
+	}
+	if strings.EqualFold(trimmed, "global") || trimmed == "*" {
+		return "0.0.0.0", nil
+	}
+	if strings.EqualFold(trimmed, "localhost") {
+		return "127.0.0.1", nil
+	}
+	if ip := net.ParseIP(trimmed); ip != nil {
+		return trimmed, nil
+	}
+	addrs, err := lookupIface(trimmed)
+	if err != nil {
+		return "", fmt.Errorf("bind %q is neither a valid IP address nor a network interface: %w", trimmed, err)
+	}
+	var fallbackIPv4, fallbackIPv6, linkLocalIPv6 net.IP
+	for _, addr := range addrs {
+		var ip net.IP
+		switch v := addr.(type) {
+		case *net.IPNet:
+			ip = v.IP
+		case *net.IPAddr:
+			ip = v.IP
+		}
+		if ip == nil {
+			continue
+		}
+		if v4 := ip.To4(); v4 != nil {
+			if !v4.IsLinkLocalUnicast() {
+				return v4.String(), nil
+			}
+			if fallbackIPv4 == nil {
+				fallbackIPv4 = v4
+			}
+			continue
+		}
+		if !ip.IsLinkLocalUnicast() {
+			if fallbackIPv6 == nil {
+				fallbackIPv6 = ip
+			}
+		} else if linkLocalIPv6 == nil {
+			linkLocalIPv6 = ip
+		}
+	}
+	if fallbackIPv4 != nil {
+		return fallbackIPv4.String(), nil
+	}
+	if fallbackIPv6 != nil {
+		return fallbackIPv6.String(), nil
+	}
+	if linkLocalIPv6 != nil {
+		return linkLocalIPv6.String(), nil
+	}
+	return "", fmt.Errorf("network interface %q has no IP addresses", trimmed)
+}
+
+func parsePort(portStr string) (int, error) {
+	p, err := strconv.Atoi(portStr)
+	if err != nil || p < 1 || p > 65535 {
+		return 0, fmt.Errorf("invalid port %q: must be between 1 and 65535", portStr)
+	}
+	return p, nil
+}
+
+func resolveServeAddr(opts serveAddrOptions, lookupIface func(string) ([]net.Addr, error)) (string, error) {
+	if opts.ListenSet && (opts.BindSet || opts.PortSet || opts.Global) {
+		return "", errors.New("--listen cannot be combined with --bind, --port, or --global")
+	}
+	if opts.Global && opts.BindSet {
+		return "", errors.New("--global cannot be combined with --bind")
+	}
+	if opts.ListenSet {
+		listen := strings.TrimSpace(opts.Listen)
+		host, portStr, err := net.SplitHostPort(listen)
+		if err != nil {
+			return "", fmt.Errorf("invalid --listen address %q: %w", listen, err)
+		}
+		if _, err := parsePort(portStr); err != nil {
+			return "", fmt.Errorf("invalid --listen address %q: %w", listen, err)
+		}
+		if host == "" {
+			return net.JoinHostPort("", portStr), nil
+		}
+		resolvedHost, err := resolveBindHost(host, lookupIface)
+		if err != nil {
+			return "", fmt.Errorf("invalid --listen address %q: %w", listen, err)
+		}
+		return net.JoinHostPort(resolvedHost, portStr), nil
+	}
+
+	if opts.Port < 1 || opts.Port > 65535 {
+		return "", fmt.Errorf("invalid --port %d: must be between 1 and 65535", opts.Port)
+	}
+	host := defaultServeHost
+	if opts.Global {
+		host = "0.0.0.0"
+	} else if opts.BindSet {
+		resolved, err := resolveBindHost(opts.Bind, lookupIface)
+		if err != nil {
+			return "", err
+		}
+		host = resolved
+	}
+	return net.JoinHostPort(host, strconv.Itoa(opts.Port)), nil
+}
+
 func runServe(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	listen := flags.String("listen", "127.0.0.1:8080", "address to listen on")
+	listen := flags.String("listen", fmt.Sprintf("%s:%d", defaultServeHost, defaultServePort), "address to listen on (HOST:PORT, e.g. 0.0.0.0:8080)")
+	bind := flags.String("bind", "", `interface name, IP address, or "global" (0.0.0.0)`)
+	port := flags.Int("port", defaultServePort, "TCP port to listen on (used with --bind or --global)")
+	global := flags.Bool("global", false, "listen on all network interfaces (0.0.0.0)")
 	token := flags.String("token", "", "Bearer API token (default: MCSERVERS_API_TOKEN or random)")
 	cors := flags.String("cors-origin", panelapi.DefaultCORSOrigin, "comma-separated allowed CORS origins")
+	tunnel := flags.String("tunnel", "none", "optional HTTPS tunnel provider: none or cloudflare")
+	tunnelToken := flags.String("tunnel-token", "", "Cloudflare Named Tunnel token (default: CLOUDFLARE_TUNNEL_TOKEN; implies --tunnel cloudflare)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -297,7 +437,42 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		return err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("usage: mcservers serve [--listen ADDR] [--token TOKEN] [--cors-origin URL]")
+		return errors.New("usage: mcservers serve [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare] [--tunnel-token TOKEN]")
+	}
+	addrOpts := serveAddrOptions{
+		Listen: *listen,
+		Bind:   *bind,
+		Port:   *port,
+		Global: *global,
+	}
+	tunnelSet := false
+	flags.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "listen":
+			addrOpts.ListenSet = true
+		case "bind":
+			addrOpts.BindSet = true
+		case "port":
+			addrOpts.PortSet = true
+		case "tunnel":
+			tunnelSet = true
+		}
+	})
+	listenAddr, err := resolveServeAddr(addrOpts, defaultInterfaceAddrs)
+	if err != nil {
+		return err
+	}
+	resolvedTunnelToken := strings.TrimSpace(*tunnelToken)
+	if resolvedTunnelToken == "" {
+		resolvedTunnelToken = strings.TrimSpace(os.Getenv("CLOUDFLARE_TUNNEL_TOKEN"))
+	}
+	tunnelProvider := *tunnel
+	if !tunnelSet && resolvedTunnelToken != "" {
+		tunnelProvider = "cloudflare"
+	}
+	tunnelCfg, err := resolveTunnelConfig(tunnelProvider, resolvedTunnelToken, listenAddr, exec.LookPath)
+	if err != nil {
+		return err
 	}
 	workspace, err := standalone.Open(dir)
 	if err != nil {
@@ -335,7 +510,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	}
 
 	httpServer := &http.Server{
-		Addr:              *listen,
+		Addr:              listenAddr,
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
@@ -345,21 +520,42 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		errCh <- httpServer.ListenAndServe()
 	}()
 
-	fmt.Fprintf(out, "Management API listening on http://%s\n", *listen)
+	fmt.Fprintf(out, "Management API listening on http://%s\n", listenAddr)
 	if generated {
 		fmt.Fprintf(out, "Bearer token (generated): %s\n", apiToken)
 	}
 	fmt.Fprintf(out, "Web panel: %s/minecraft-servers/panel/\n", panelapi.DefaultCORSOrigin)
 
+	var tunnelErrCh <-chan error
+	stopTunnel := func() {}
+	if tunnelCfg.Enabled {
+		var startErr error
+		tunnelErrCh, stopTunnel, startErr = startCloudflareTunnel(ctx, tunnelCfg, out, stderr)
+		if startErr != nil {
+			shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = httpServer.Shutdown(shutdownCtx)
+			return startErr
+		}
+		defer stopTunnel()
+	}
+
 	select {
 	case <-ctx.Done():
+		stopTunnel()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		return httpServer.Shutdown(shutdownCtx)
 	case err := <-errCh:
+		stopTunnel()
 		if errors.Is(err, http.ErrServerClosed) {
 			return nil
 		}
+		return err
+	case err := <-tunnelErrCh:
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = httpServer.Shutdown(shutdownCtx)
 		return err
 	}
 }

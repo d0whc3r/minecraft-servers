@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
 )
@@ -239,5 +240,100 @@ exit 125
 	}
 	if resp.DockerVersion == nil || *resp.DockerVersion != "5.4.0" {
 		t.Fatalf("expected dockerVersion 5.4.0, got %v", resp.DockerVersion)
+	}
+}
+
+func TestLoginRateLimit(t *testing.T) {
+	srv, _ := newTestServer(t)
+
+	postLogin := func(ip, token string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(`{"token":"`+token+`"}`))
+		req.Header.Set("CF-Connecting-IP", ip)
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// First 5 failures return 401; the 6th is rate-limited with 429.
+	for i := range loginMaxFailures {
+		rec := postLogin("203.0.113.10", "wrong-token")
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: expected 401, got %d", i+1, rec.Code)
+		}
+	}
+	blocked := postLogin("203.0.113.10", "secret-test-token")
+	if blocked.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 after repeated failures, got %d: %s", blocked.Code, blocked.Body.String())
+	}
+
+	// A different client IP is unaffected, and a successful login clears its failure count.
+	for range loginMaxFailures - 1 {
+		if rec := postLogin("203.0.113.11", "wrong-token"); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401 for second IP, got %d", rec.Code)
+		}
+	}
+	ok := postLogin("203.0.113.11", "secret-test-token")
+	if ok.Code != http.StatusOK {
+		t.Fatalf("expected 200 for valid token on non-limited IP, got %d", ok.Code)
+	}
+	// After clearing, another wrong attempt is 401 (not 429).
+	if rec := postLogin("203.0.113.11", "wrong-token"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 after clear, got %d", rec.Code)
+	}
+}
+
+func TestLogsStreamKeepAlive(t *testing.T) {
+	dir := t.TempDir()
+	if err := standalone.Init(dir); err != nil {
+		t.Fatalf("init workspace: %v", err)
+	}
+	ws, err := standalone.Open(dir)
+	if err != nil {
+		t.Fatalf("open workspace: %v", err)
+	}
+	srv, err := New(Config{
+		Workspace:         ws,
+		Version:           "v1.0.0-test",
+		Token:             "secret-test-token",
+		AllowedOrigins:    []string{DefaultCORSOrigin},
+		keepAliveInterval: 15 * time.Millisecond,
+		followLogsFn: func(ctx context.Context, _ string, _ int, onLine func(string)) error {
+			onLine("server boot line")
+			select {
+			case <-time.After(60 * time.Millisecond):
+				onLine("after keepalive")
+				return nil
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		},
+	})
+	if err != nil {
+		t.Fatalf("new panelapi server: %v", err)
+	}
+
+	// Create a server instance so handleLogsStream finds it.
+	createReq := httptest.NewRequest(http.MethodPost, "/api/servers", strings.NewReader(`{"name":"survival","type":"VANILLA","version":"1.21.4","memory":"4G"}`))
+	createReq.Header.Set("Authorization", "Bearer secret-test-token")
+	createRec := httptest.NewRecorder()
+	srv.ServeHTTP(createRec, createReq)
+	if createRec.Code != http.StatusCreated {
+		t.Fatalf("expected 201 create, got %d: %s", createRec.Code, createRec.Body.String())
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/logs/survival/stream", nil)
+	req.Header.Set("Authorization", "Bearer secret-test-token")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if !strings.Contains(body, ": ping\n\n") {
+		t.Fatalf("expected SSE keep-alive comment in stream, got:\n%s", body)
+	}
+	if !strings.Contains(body, `"server boot line"`) || !strings.Contains(body, `"after keepalive"`) {
+		t.Fatalf("expected streamed log lines in output, got:\n%s", body)
+	}
+	if !strings.Contains(body, "event: end\n") {
+		t.Fatalf("expected end event in stream, got:\n%s", body)
 	}
 }
