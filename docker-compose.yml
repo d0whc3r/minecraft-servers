@@ -9,6 +9,11 @@ services:
   minecraft-server:
     image: itzg/minecraft-server:${JAVA_VERSION:-latest}
     container_name: ${CONTAINER_NAME:-mc-server}
+    # Rootless Podman only (mcservers sets both): map the server UID to the
+    # host user so the host keeps access to data/, and start as root so the
+    # image can chown /data. Empty values keep the runtime defaults.
+    userns_mode: ${MC_USERNS_MODE:-}
+    user: ${MC_CONTAINER_USER:-}
     # Load environment variables from two sources:
     # 1. MC_ENV_FILE - Variables for every server (EULA, RCON_PASSWORD, etc.):
     #    .env in a repository checkout, defaults.env in an mcservers workspace

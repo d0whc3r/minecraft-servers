@@ -16,7 +16,7 @@
 
 ## Install
 
-You need Docker Engine 28 or newer with Docker Compose v2 on Linux, Docker Desktop / OrbStack / Colima / Rancher Desktop (Moby mode) on macOS or Windows, or Podman (rootless or rootful) with `podman compose` and `podman.socket` active. Pass `--runtime podman` (or set `MCSERVERS_RUNTIME=podman`) to force Podman when both CLIs are installed. Engine 28 protects the default localhost bind from access by other hosts on the same local network. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
+You need Docker Engine 28 or newer with Docker Compose v2 on Linux, Docker Desktop / OrbStack / Colima / Rancher Desktop (Moby mode) on macOS or Windows, or Podman (rootless or rootful) with `podman compose` and `podman.socket` active. Pass `--runtime podman` (or set `MCSERVERS_RUNTIME=podman`) to force Podman when both CLIs are installed. Under rootless Podman, `mcservers start` maps the server `UID` and `GID` from `defaults.env` to your user with [`keep-id`](https://docs.podman.io/en/latest/markdown/podman-run.1.html#userns-mode), so `servers/NAME/data/` stays readable for backups and the local modpack zip, and it gives back a `data/` directory that an older start left with a subordinate owner. Engine 28 protects the default localhost bind from access by other hosts on the same local network. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
 
 Both download methods use the [latest stable GitHub Release](https://github.com/d0whc3r/minecraft-servers/releases/latest). The downloads become available when the first stable release is published.
 

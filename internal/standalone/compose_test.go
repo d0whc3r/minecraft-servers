@@ -115,3 +115,52 @@ func TestComposeEnvHidesPodmanBanner(t *testing.T) {
 		t.Fatalf("unexpected compose env: %v", env)
 	}
 }
+
+func TestKeepIDModeMapsServerIDs(t *testing.T) {
+	for _, tc := range []struct{ uid, gid, want string }{
+		{"1002", "1002", "keep-id:uid=1002,gid=1002"},
+		{"", "", "keep-id:uid=1000,gid=1000"},
+	} {
+		if got, err := keepIDMode(tc.uid, tc.gid); err != nil || got != tc.want {
+			t.Fatalf("keepIDMode(%q, %q) = %q, %v; want %q", tc.uid, tc.gid, got, err, tc.want)
+		}
+	}
+	if _, err := keepIDMode("1002,size=1", "1002"); !errors.Is(err, ErrRequirement) {
+		t.Fatalf("expected a requirement error for an invalid UID, got %v", err)
+	}
+}
+
+func TestReclaimDataOnlyWhenTheHostCannotRead(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("needs POSIX permissions and a non-root user")
+	}
+	dir := t.TempDir()
+	calls := filepath.Join(dir, "calls")
+	podman := filepath.Join(dir, "podman")
+	// The fake records its arguments and restores access like the real chown.
+	script := "#!/bin/sh\necho \"$*\" >> " + calls + "\nchmod 700 \"$5\"\n"
+	if err := os.WriteFile(podman, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data := filepath.Join(dir, "data")
+	if err := os.Mkdir(data, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := reclaimData(t.Context(), podman, data); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(calls); !os.IsNotExist(err) {
+		t.Fatal("reclaimData ran podman for a readable data directory")
+	}
+	if err := os.Chmod(data, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(data, 0o700) })
+	if err := reclaimData(t.Context(), podman, data); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(calls)
+	if want := "unshare chown -R 0:0 " + data; err != nil || strings.TrimSpace(string(raw)) != want {
+		t.Fatalf("podman calls = %q, %v; want %q", raw, err, want)
+	}
+}

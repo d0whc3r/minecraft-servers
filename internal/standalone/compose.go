@@ -2,11 +2,13 @@ package standalone
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -95,11 +97,22 @@ func (w Workspace) start(ctx context.Context, name string, out io.Writer, args .
 	if err != nil {
 		return err
 	}
-	if err := w.checkRequirements(name); err != nil {
-		return err
+	// Under rootless Podman an earlier start can leave data/ unreadable, which
+	// hides the local modpack zip until mapRootlessUser gives data/ back.
+	requirementErr := w.checkRequirements(name)
+	if requirementErr != nil && !errors.Is(requirementErr, fs.ErrPermission) {
+		return requirementErr
 	}
 	if err := Doctor(ctx); err != nil {
 		return err
+	}
+	if err := w.mapRootlessUser(ctx, name, env); err != nil {
+		return err
+	}
+	if requirementErr != nil {
+		if err := w.checkRequirements(name); err != nil {
+			return err
+		}
 	}
 	if err := w.startRouter(ctx, out); err != nil {
 		return err
@@ -120,6 +133,72 @@ func (w Workspace) start(ctx context.Context, name string, out io.Writer, args .
 	}
 	fmt.Fprintf(out, "Server started. Connect to %s once Minecraft is ready.\n", net.JoinHostPort(host, strconv.Itoa(w.settings.Port)))
 	return nil
+}
+
+// imageDefaultID is the UID and GID that itzg/minecraft-server uses when the
+// profile and defaults.env set none.
+const imageDefaultID = "1000"
+
+// mapRootlessUser maps the server UID and GID to the host user under rootless
+// Podman. Without the mapping, the image chowns /data to a subordinate UID, and
+// the host user can no longer read the world, the local modpack zip, or the
+// backups. The container still starts as root so that the image can chown data
+// that an earlier start left with a subordinate owner.
+func (w Workspace) mapRootlessUser(ctx context.Context, name string, env map[string]string) error {
+	rt, bin, err := ResolveRuntime()
+	if err != nil || rt != RuntimePodman {
+		return err
+	}
+	rootless, err := runtimeOutput(ctx, bin, "info", "--format", "{{.Host.Security.Rootless}}")
+	if err != nil {
+		return fmt.Errorf("check whether Podman runs rootless: %w", err)
+	}
+	if rootless != "true" {
+		return nil
+	}
+	dir, values, err := w.readServer(name)
+	if err != nil {
+		return err
+	}
+	if err := reclaimData(ctx, bin, filepath.Join(dir, "data")); err != nil {
+		return err
+	}
+	merged, err := w.mergedEnv(values)
+	if err != nil {
+		return err
+	}
+	mode, err := keepIDMode(merged["UID"], merged["GID"])
+	if err != nil {
+		return err
+	}
+	env["MC_USERNS_MODE"] = mode
+	env["MC_CONTAINER_USER"] = "0:0"
+	return nil
+}
+
+// reclaimData gives the host user back a data directory that a start without
+// the keep-id mapping chowned to a subordinate UID. Inside `podman unshare`
+// the host user is root, so chown 0:0 makes the host user the owner again.
+func reclaimData(ctx context.Context, bin, data string) error {
+	if _, err := os.ReadDir(data); !errors.Is(err, fs.ErrPermission) {
+		return nil
+	}
+	if _, err := runtimeOutput(ctx, bin, "unshare", "chown", "-R", "0:0", data); err != nil {
+		return fmt.Errorf("give %s back to the host user: %w", data, err)
+	}
+	return nil
+}
+
+// keepIDMode returns the Podman user namespace mode that maps the host user to
+// the server UID and GID.
+func keepIDMode(uid, gid string) (string, error) {
+	ids := []string{cmp.Or(uid, imageDefaultID), cmp.Or(gid, imageDefaultID)}
+	for i, key := range []string{"UID", "GID"} {
+		if n, err := strconv.Atoi(ids[i]); err != nil || n < 0 {
+			return "", fmt.Errorf("%w: %s must be a non-negative number, got %q", ErrRequirement, key, ids[i])
+		}
+	}
+	return "keep-id:uid=" + ids[0] + ",gid=" + ids[1], nil
 }
 
 // Stop stops an existing instance and keeps its containers and data.
