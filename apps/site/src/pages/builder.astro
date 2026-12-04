@@ -105,8 +105,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
               spellcheck="false"
             />
             <p id="modpack-hint" class="field-note mc-field-hint">
-              CurseForge packs require <code>CF_API_KEY</code> in <code>.mcservers/shared.env</code>
-              .
+              CurseForge packs require <code>CF_API_KEY</code> in <code>defaults.env</code>.
             </p>
           </div>
 
@@ -457,7 +456,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
           modpackInput.placeholder =
             "https://www.curseforge.com/minecraft/modpacks/all-the-mods-10";
           modpackHint.innerHTML =
-            "CurseForge packs require <code>CF_API_KEY</code> in <code>.mcservers/shared.env</code>.";
+            "CurseForge packs require <code>CF_API_KEY</code> in <code>defaults.env</code>.";
         }
 
         const rawName = nameInput.value.trim().toLowerCase();

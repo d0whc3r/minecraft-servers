@@ -27,7 +27,7 @@ Sources checked on 2026-12-03.
 
 ## Setup and connection
 
-Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned main file's manifest to resolve the loader and mods.
+Set `CF_API_KEY` in `defaults.env` (or `.env` in a repository checkout). Auto CurseForge reads the pinned main file's manifest to resolve the loader and mods.
 
 Upstream documents that the CurseForge server ZIP omits `vinery-1.1.4.jar`. If the installer requests the file, copy that exact JAR from the 2.1.5b client instance into `servers/create-astral/data/` and start again. If the manifest install completes but Fabric reports missing Vinery, copy the JAR into `servers/create-astral/data/mods/` before restarting. Keep Astral Vinery and its dependency installed together.
 

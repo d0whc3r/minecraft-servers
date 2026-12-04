@@ -28,7 +28,7 @@ Sources checked on 2026-12-03.
 
 ## Setup and connection
 
-Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned main file's manifest to resolve the loader and mods.
+Set `CF_API_KEY` in `defaults.env` (or `.env` in a repository checkout). Auto CurseForge reads the pinned main file's manifest to resolve the loader and mods.
 
 The official server ZIP contains a launcher and setup configuration. The profile uses the main pack manifest with the project's dedicated-server exclusion list. The launcher configuration sets a 5 GB maximum heap. This profile starts at 8 GB for local testing.
 

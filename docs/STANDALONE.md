@@ -8,6 +8,7 @@
   - [Install with curl](#install-with-curl)
   - [Download the executable](#download-the-executable)
 - [Start a server](#start-a-server)
+- [Workspace files](#workspace-files)
 - [Terminal UI and Web Panel](#terminal-ui-and-web-panel)
 - [Use custom profiles and mods](#use-custom-profiles-and-mods)
 - [Manage servers, updates, and uninstall](#manage-servers-updates-and-uninstall)
@@ -89,6 +90,22 @@ mcservers logs vanilla
 ```
 
 Wait for `Done` in the logs and connect using the address printed by `start`. By default, the first server is reachable from the Docker host at `127.0.0.1:25565`. Press Ctrl+C to exit the log viewer. `mcservers status vanilla` shows the Compose state.
+
+## Workspace files
+
+`mcservers init` creates the workspace. You edit `defaults.env` for settings that apply to every server, and `servers/NAME/profile.env` for one server. `mcservers` manages everything in `.mcservers/`.
+
+| Path                                                                                    | What it holds                                                                                                                                                                                                                                   | Who edits it                                         |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `defaults.env`                                                                          | Environment for every server: `EULA`, `ONLINE_MODE`, the generated `RCON_PASSWORD`, API keys such as `CF_API_KEY`, and commented optional defaults (`TZ`, `MEMORY`, `JAVA_VERSION`, `DIFFICULTY`, and more). The mc-router stack also reads it. | You. `init` writes it once and never rewrites it.    |
+| `servers/NAME/profile.env`                                                              | The frozen profile of one server. Any variable here overrides `defaults.env`.                                                                                                                                                                   | You, or `mcservers` when you apply a catalog update. |
+| `servers/NAME/profile.json`                                                             | The profile ID, source, and revision of the server.                                                                                                                                                                                             | `mcservers`.                                         |
+| `servers/NAME/data`, `mods`, `backups`                                                  | The world, server-side mods, and backups of the server.                                                                                                                                                                                         | You and the server.                                  |
+| `profiles/`                                                                             | Your custom `.env` profiles, used with `local:PROFILE`.                                                                                                                                                                                         | You.                                                 |
+| `.mcservers/workspace.json`                                                             | The workspace ID and the mc-router network: `routeDomain`, `bindAddress`, and `port`.                                                                                                                                                           | The TUI (Network & Routing), or you.                 |
+| `.mcservers/default-server`, `serve.json`, `serve.log`, `panel-data/`, `operation.lock` | Runtime state: the fallback server of mc-router, the `mcservers serve` process, the panel data, and the operation lock.                                                                                                                         | `mcservers` only.                                    |
+
+`defaults.env` holds secrets, so keep it private. When it is missing, `start` stops with an error. Run `mcservers init` again to create a new one with a new RCON password.
 
 ## Terminal UI and Web Panel
 
@@ -174,9 +191,8 @@ Create a custom `.env` profile under the workspace's `profiles/` directory in an
 
 Select your custom profile with `mcservers create NAME local:PROFILE`. The name after `local:` is the filename without `.env`. Use `official:PROFILE` to select the built-in or synced version of a profile with the same name. When you run `mcservers start` for the first time with an `official` profile, `mcservers` also saves an editable copy under `profiles/<id>.env` if it does not exist yet (without overwriting an existing local profile). See the [Custom Profiles guide](CUSTOM_PROFILES.md) and the [environment reference](ENVIRONMENT_VARIABLES.md) for all options.
 
-- **General defaults (`defaults.env`):** `mcservers init`, `mcservers start`, and `mcservers upgrade` create `~/minecraft-servers/defaults.env` with commented general settings (`TZ`, `ONLINE_MODE`, `DIFFICULTY`, `MAX_PLAYERS`, `VIEW_DISTANCE`, `ALLOW_FLIGHT`, `USE_AIKAR_FLAGS`, `ENABLE_ROLLING_LOGS`, `MEMORY`, `JAVA_VERSION`, `CF_API_KEY`, `DOCKER_MEM_LIMIT`) if it does not exist. Uncomment any variable to apply it across all servers; load order is `.mcservers/shared.env` -> `defaults.env` -> `servers/NAME/profile.env`, so any setting defined in a server's profile always wins.
 - **Modrinth:** Choose an official profile such as `official:cobbleverse`. The server image retrieves the pinned pack during first start.
-- **CurseForge:** Add `CF_API_KEY` to `defaults.env` (or `.mcservers/shared.env`) for profiles that use the API. Keep that file private.
+- **CurseForge:** Add `CF_API_KEY` to `defaults.env` for profiles that use the API.
 - **Local files:** Put server-side mods under `servers/NAME/mods/` before first start. For a required pack archive, match its path in the profile. For example, [RLCraft Dregora](modpacks/rlcraft-dregora.md) uses `servers/NAME/mods/`, while [SuperHeroes RPG](modpacks/superheroes-rpg.md) uses `servers/NAME/data/`. Guides using `$MINECRAFT_ROOT` or the repository scripts refer to the cloned setup. Use the `mcservers` workspace paths for the standalone setup.
 
 ## Manage servers, updates, and uninstall

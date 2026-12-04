@@ -35,7 +35,7 @@ mcservers profile init my-paper --type PAPER --version 1.21.4 --memory 4G --diff
 # Modrinth modpack
 mcservers profile init my-modrinth --type MODRINTH --modpack cobbleverse --version 1.21.1 --memory 6G --java java21
 
-# CurseForge modpack (requires CF_API_KEY in .mcservers/shared.env)
+# CurseForge modpack (requires CF_API_KEY in defaults.env)
 mcservers profile init my-cf --type AUTO_CURSEFORGE --modpack https://www.curseforge.com/minecraft/modpacks/all-the-mods-10 --version 1.21.1 --memory 12G --java java21
 
 # Pass extra itzg/minecraft-server variables with repeatable --extra
@@ -135,8 +135,8 @@ Common optional variables:
 
 - `JAVA_VERSION` — Docker image tag (`java25`, `java21`, `java17`, `java8`). Pin this for modded servers.
 - `MODRINTH_MODPACK` — Modrinth project slug (required when `TYPE=MODRINTH`).
-- `CF_PAGE_URL` or `CF_SLUG` — CurseForge modpack URL or slug (required when `TYPE=AUTO_CURSEFORGE`; also add `CF_API_KEY` to `.mcservers/shared.env`).
-- `ENABLE_RCON=true` — Enables RCON management (the password comes from `.mcservers/shared.env`).
+- `CF_PAGE_URL` or `CF_SLUG` — CurseForge modpack URL or slug (required when `TYPE=AUTO_CURSEFORGE`; also add `CF_API_KEY` to `defaults.env`).
+- `ENABLE_RCON=true` — Enables RCON management (the password comes from `defaults.env`).
 - `MAX_PLAYERS`, `DIFFICULTY`, `MOTD`, `VIEW_DISTANCE`, `PVP` — Standard gameplay settings.
 
 For the complete list of supported variables, see [Environment Variables](ENVIRONMENT_VARIABLES.md). If you want to contribute a new official profile to this repository, see [Adding a Server Environment](ADDING_SERVER_ENV.md).

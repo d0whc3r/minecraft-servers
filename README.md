@@ -56,7 +56,7 @@ Wait for `Done` in the logs, then connect from Minecraft Java Edition using the 
 
 - **Container runtime**: Docker Engine 28+ with Compose v2 (Linux), Docker Desktop / OrbStack / Colima (macOS/Windows), or Podman with `podman compose`
 - **Resources**: RAM matching the servers you run simultaneously ([memory table](docs/MODPACKS.md#catalog)) and 50GB+ disk recommended for worlds and backups
-- **CurseForge API key**: only required for CurseForge modpacks (free at [console.curseforge.com](https://console.curseforge.com/)); set `CF_API_KEY` in `~/minecraft-servers/.mcservers/shared.env`
+- **CurseForge API key**: only required for CurseForge modpacks (free at [console.curseforge.com](https://console.curseforge.com/)); set `CF_API_KEY` in `~/minecraft-servers/defaults.env`
 
 ## Key Features
 

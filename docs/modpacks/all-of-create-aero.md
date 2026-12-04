@@ -25,7 +25,7 @@ Sources checked on 2026-12-03.
 
 ## Setup and connection
 
-Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned main file's manifest to resolve the loader and mods.
+Set `CF_API_KEY` in `defaults.env` (or `.env` in a repository checkout). Auto CurseForge reads the pinned main file's manifest to resolve the loader and mods.
 
 The flight setting allows legitimate movement aboard aircraft. Include aircraft assembly and movement with two clients in the first gameplay check.
 
