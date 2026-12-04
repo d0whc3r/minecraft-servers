@@ -16,6 +16,7 @@ jobs:
   # Modpack chunking + required Java versions
   prepare-matrix:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.generate-matrix.outputs.matrix }}
       total-modpacks: ${{ steps.generate-matrix.outputs.total-modpacks }}
@@ -95,6 +96,7 @@ jobs:
   summarize:
     needs: [prepare-matrix, test]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     if: always()
     steps:
       - name: Checkout code

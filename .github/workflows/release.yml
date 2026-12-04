@@ -26,7 +26,7 @@ jobs:
     name: Release Please
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: write
@@ -46,17 +46,23 @@ jobs:
     needs: release-please
     if: always() && (needs.release-please.outputs.release_created == 'true' || (github.event_name == 'push' && github.ref_type == 'tag'))
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
       RELEASE_TAG: ${{ needs.release-please.outputs.tag_name || github.ref_name }}
     steps:
-      - name: Checkout release tag
+      - name: Checkout release commit
         uses: actions/checkout@v7
         with:
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ github.ref_type == 'tag' && env.RELEASE_TAG || github.sha }}
           fetch-depth: 0
+
+      - name: Ensure release tag exists locally
+        run: |
+          if ! git rev-parse -q --verify "refs/tags/$RELEASE_TAG" > /dev/null; then
+            git tag "$RELEASE_TAG" HEAD
+          fi
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -113,7 +119,7 @@ jobs:
     name: Verify GoReleaser snapshot with Docker
     if: github.event_name == 'workflow_dispatch' && inputs.snapshot
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

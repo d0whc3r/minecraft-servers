@@ -36,7 +36,7 @@ jobs:
   detect:
     name: Detect changed packages
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     outputs:
       panel: ${{ steps.panel.outputs.changed }}
       charts: ${{ steps.charts.outputs.charts }}
@@ -78,7 +78,7 @@ jobs:
     needs: detect
     if: needs.detect.outputs.panel == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -122,7 +122,7 @@ jobs:
     needs: detect
     if: needs.detect.outputs.charts != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

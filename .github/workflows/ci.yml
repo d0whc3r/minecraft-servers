@@ -18,7 +18,7 @@ jobs:
   validate:
     name: Lint, Web, and BATS
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -45,7 +45,7 @@ jobs:
   go:
     name: Go CLI and TUI
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -87,7 +87,7 @@ jobs:
   shellcheck:
     name: Shell scripts and workflows
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -103,7 +103,7 @@ jobs:
   helm:
     name: Helm charts
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
