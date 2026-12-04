@@ -63,6 +63,9 @@ Manage your workspace with `mcservers`:
 ```sh
 mcservers catalog list                 # list official and local profiles
 mcservers catalog sync                 # download and verify the latest official catalog
+mcservers profile init                 # create a custom local .env profile (interactive or flags)
+mcservers profile validate <file|id>   # validate a custom .env profile
+mcservers profile show <profile>       # inspect an official or local .env profile
 mcservers create <name> official:<id>  # create a server from an official profile
 mcservers start <name>                 # start a server and show its connection address
 mcservers stop <name>                  # stop a server
@@ -103,7 +106,7 @@ No domain of your own? Use **[nip.io](https://nip.io)** (for example `192.168.1.
 
 The catalog covers everything from Vanilla, Paper, and Cobblemon to All the Mods and GregTech. Check the pack's notes, then create and start it with `mcservers create <name> official:<id>` and `mcservers start <name>`.
 
-The full catalog with versions and memory per server is in [docs/MODPACKS.md](docs/MODPACKS.md). Per-modpack guides live in [docs/modpacks/](docs/modpacks/), and custom profiles can be added under `profiles/` in your workspace ([standalone guide](docs/STANDALONE.md#use-custom-profiles-and-mods)) or via [docs/ADDING_MODPACKS.md](docs/ADDING_MODPACKS.md).
+The full catalog with versions and memory per server is in [docs/MODPACKS.md](docs/MODPACKS.md). Per-modpack guides live in [docs/modpacks/](docs/modpacks/), and you can create your own custom `.env` profile with `mcservers profile init`, the [interactive `.env` builder](https://d0whc3r.github.io/minecraft-servers/builder/), or the [Custom Profiles guide](docs/CUSTOM_PROFILES.md) (to contribute an official profile to this repository, see [docs/ADDING_SERVER_ENV.md](docs/ADDING_SERVER_ENV.md)).
 
 ## Where Is My Data?
 
@@ -119,23 +122,24 @@ By default, `mcservers` stores everything in `~/minecraft-servers` (override wit
 
 ## Documentation
 
-| Doc                                                    | Contents                                          |
-| ------------------------------------------------------ | ------------------------------------------------- |
-| [Standalone CLI](docs/STANDALONE.md)                   | Install the executable and manage Docker servers  |
-| [Quick Start](docs/QUICKSTART.md)                      | Repository setup, Bash scripts, daily operations  |
-| [Modpack Catalog](docs/MODPACKS.md)                    | Server versions and memory                        |
-| [Web Panel](apps/web/README.md)                        | Browser dashboard + admin panel (Astro/React)     |
-| [Terminal UI](docs/TUI.md)                             | Keyboard-driven dashboard (mc-tui)                |
-| [Router](docs/ROUTER.md)                               | The single entry point: domains, nip.io, API      |
-| [Kubernetes](docs/KUBERNETES.md)                       | Helm charts: the panel starts servers as releases |
-| [Architecture](docs/ARCHITECTURE.md)                   | How the template system works internally          |
-| [Environment Variables](docs/ENVIRONMENT_VARIABLES.md) | Full configuration reference per server           |
-| [Adding Modpacks](docs/ADDING_MODPACKS.md)             | Add custom CurseForge/Modrinth/Forge servers      |
-| [Backup & Restore](docs/BACKUP_RESTORE.md)             | Backup strategy, restore, disaster recovery       |
-| [Monitoring](docs/MONITORING.md)                       | Health checks and the auto-restart daemon         |
-| [Troubleshooting](docs/TROUBLESHOOTING.md)             | Common problems and fixes                         |
-| [CI/CD](docs/CI_CD.md)                                 | GitHub Actions workflows and testing              |
-| [Modpack Guides](docs/modpacks/)                       | One page per modpack with tuning tips             |
+| Doc                                                    | Contents                                                |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| [Standalone CLI](docs/STANDALONE.md)                   | Install the executable and manage Docker servers        |
+| [Custom Profiles](docs/CUSTOM_PROFILES.md)             | Create your own `.env` config via CLI, web, or manually |
+| [Quick Start](docs/QUICKSTART.md)                      | Repository setup, Bash scripts, daily operations        |
+| [Modpack Catalog](docs/MODPACKS.md)                    | Server versions and memory                              |
+| [Web Panel](apps/web/README.md)                        | Browser dashboard + admin panel (Astro/React)           |
+| [Terminal UI](docs/TUI.md)                             | Keyboard-driven dashboard (mc-tui)                      |
+| [Router](docs/ROUTER.md)                               | The single entry point: domains, nip.io, API            |
+| [Kubernetes](docs/KUBERNETES.md)                       | Helm charts: the panel starts servers as releases       |
+| [Architecture](docs/ARCHITECTURE.md)                   | How the template system works internally                |
+| [Environment Variables](docs/ENVIRONMENT_VARIABLES.md) | Full configuration reference per server                 |
+| [Adding Modpacks](docs/ADDING_MODPACKS.md)             | Add custom CurseForge/Modrinth/Forge servers            |
+| [Backup & Restore](docs/BACKUP_RESTORE.md)             | Backup strategy, restore, disaster recovery             |
+| [Monitoring](docs/MONITORING.md)                       | Health checks and the auto-restart daemon               |
+| [Troubleshooting](docs/TROUBLESHOOTING.md)             | Common problems and fixes                               |
+| [CI/CD](docs/CI_CD.md)                                 | GitHub Actions workflows and testing                    |
+| [Modpack Guides](docs/modpacks/)                       | One page per modpack with tuning tips                   |
 
 ## Contributing
 

@@ -2,6 +2,8 @@
 
 This document explains the steps to add a new server environment to this repository. An AI agent can follow these steps in order. A server environment is one profile file in `config/modpacks/<name>.env`. The management scripts read this file to start and manage the server.
 
+> **Just creating a personal server config?** You do not need to edit this repository—use `mcservers profile init`, the [web `.env` builder](https://d0whc3r.github.io/minecraft-servers/builder/), or the [Custom Profiles guide](CUSTOM_PROFILES.md).
+
 ## Before You Start
 
 Collect these facts before you edit any file:

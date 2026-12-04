@@ -112,7 +112,13 @@ Pass `--port 3777`, `--bind 0.0.0.0`, `--user`, or `--password` (or `MCPANEL_PAS
 
 ## Use custom profiles and mods
 
-Add a `.env` profile with `TYPE`, `VERSION`, and `MEMORY` under the workspace's `profiles/`, then select it with `mcservers create NAME local:PROFILE`. The name after `local:` is the filename without `.env`. Use `official:PROFILE` to select the built-in or synced version of a profile with the same name. The [environment reference](ENVIRONMENT_VARIABLES.md) explains the profile fields.
+Create a custom `.env` profile under the workspace's `profiles/` directory in any of three ways:
+
+- **CLI wizard or flags:** run `mcservers profile init` interactively, pass flags (`mcservers profile init my-paper --type PAPER --version 1.21.4 --memory 4G`), or clone and tweak an official profile (`mcservers profile init my-atm --from official:all-the-mods-10 --memory 12G`). Validate any `.env` file with `mcservers profile validate <file|local:id>` and inspect profiles with `mcservers profile show <profile>`.
+- **Web `.env` builder:** configure, copy, or download `<name>.env` from the [`.env` Profile Builder](https://d0whc3r.github.io/minecraft-servers/builder/), then save it under `~/minecraft-servers/profiles/`.
+- **Manual file:** add a `.env` file with `TYPE`, `VERSION`, and `MEMORY` under `profiles/`.
+
+Select your custom profile with `mcservers create NAME local:PROFILE`. The name after `local:` is the filename without `.env`. Use `official:PROFILE` to select the built-in or synced version of a profile with the same name. See the [Custom Profiles guide](CUSTOM_PROFILES.md) and the [environment reference](ENVIRONMENT_VARIABLES.md) for all options.
 
 - **Modrinth:** Choose an official profile such as `official:cobbleverse`. The server image retrieves the pinned pack during first start.
 - **CurseForge:** Add `CF_API_KEY` to `.mcservers/shared.env` for profiles that use the API. Keep that file private.
