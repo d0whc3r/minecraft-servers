@@ -428,14 +428,50 @@ func (w Workspace) compose(
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
 	cmd.Stdin = strings.NewReader(template)
-	cmd.Stdout, cmd.Stderr = out, out
+	tail := &tailWriter{max: composeTailBytes}
+	sink := io.MultiWriter(out, tail)
+	cmd.Stdout, cmd.Stderr = sink, sink
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fmt.Errorf("%s compose %s: %w", filepath.Base(bin), args[0], err)
+		detail := ""
+		if lines := tail.lastLines(composeTailLines); lines != "" {
+			detail = "\n" + lines
+		}
+		return fmt.Errorf("%s compose %s: %w%s\nhint: run mcservers doctor to check the container runtime",
+			filepath.Base(bin), args[0], err, detail)
 	}
 	return nil
+}
+
+// The compose output tail keeps the cause of a failure without unbounded memory,
+// because compose() also runs `logs --follow`.
+const (
+	composeTailBytes = 4096
+	composeTailLines = 10
+)
+
+// tailWriter keeps the last max bytes written to it.
+type tailWriter struct {
+	max int
+	buf []byte
+}
+
+func (t *tailWriter) Write(p []byte) (int, error) {
+	t.buf = append(t.buf, p...)
+	if extra := len(t.buf) - t.max; extra > 0 {
+		t.buf = t.buf[extra:]
+	}
+	return len(p), nil
+}
+
+func (t *tailWriter) lastLines(n int) string {
+	lines := strings.Split(strings.TrimSpace(string(t.buf)), "\n")
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return strings.TrimSpace(strings.Join(lines, "\n"))
 }
 
 func dockerOutput(ctx context.Context, args ...string) (string, error) {
