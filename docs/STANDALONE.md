@@ -193,7 +193,7 @@ Select your custom profile with `mcservers create NAME local:PROFILE`. The name 
 
 - **Modrinth:** Choose an official profile such as `official:cobbleverse`. The server image retrieves the pinned pack during first start.
 - **CurseForge:** Add `CF_API_KEY` to `defaults.env` for profiles that use the API.
-- **Local files:** Put server-side mods under `servers/NAME/mods/` before first start. For a required pack archive, match its path in the profile. For example, [RLCraft Dregora](modpacks/rlcraft-dregora.md) uses `servers/NAME/mods/`, while [SuperHeroes RPG](modpacks/superheroes-rpg.md) uses `servers/NAME/data/`. Guides using `$MINECRAFT_ROOT` or the repository scripts refer to the cloned setup. Use the `mcservers` workspace paths for the standalone setup.
+- **Local files:** Put server-side mods under `servers/NAME/mods/` before first start. For a required pack archive, match its path in the profile. For example, [RLCraft Dregora](modpacks/rlcraft-dregora.md) uses `servers/NAME/mods/`. Guides using `$MINECRAFT_ROOT` or the repository scripts refer to the cloned setup. Use the `mcservers` workspace paths for the standalone setup.
 
 ## Manage servers, updates, and uninstall
 
