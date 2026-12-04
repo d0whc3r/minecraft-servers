@@ -56,11 +56,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Go (CLI)
+      - name: Setup Go
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.sum
+          cache-dependency-path: |
+            go.sum
+            apps/tui/go.sum
 
       - name: Check CLI formatting, vet, and tests
         run: |
@@ -71,12 +73,6 @@ jobs:
           fi
           go vet ./...
           go test -race ./...
-
-      - name: Setup Go (TUI)
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: apps/tui/go.mod
-          cache-dependency-path: apps/tui/go.sum
 
       - name: Check TUI formatting, vet, and tests
         working-directory: apps/tui
