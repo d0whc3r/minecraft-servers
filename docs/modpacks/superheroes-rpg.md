@@ -71,7 +71,7 @@ value from the shared repository configuration.
   JVM. This is an author recommendation, not a measured player capacity.
 - **World generation:** the pack uses standard overworld, Nether, and End generation. No preset or
   bundled world is declared.
-- **Excluded mods:** the server drops Easy Anvils, Easy Magic, and Visual Workbench with `CF_EXCLUDE_MODS`. While NeoForge constructs them, Puzzles Lib builds a resource manager. Thematic hooks that resource manager and crashes the boot when its own mod is not constructed yet. On the test host, 3 of 3 boots crashed with the mods and 4 of 4 boots reached `Done` without them. Thematic 1.7.2 and Puzzles Lib 21.1.66 were the latest releases on `2026-12-04` and have no fix. The server loses the anvil, enchanting table, and crafting table changes of those mods.
+- **No mod exclusions:** the server keeps every server-side mod of the pack, including Easy Anvils, Easy Magic, and Visual Workbench. These mods register network channels that the client requires. When the server excluded them, every player got `Incompatible client! Please use NeoForge 21.1.268`, and the client showed `channel of mod easy anvils failed to connect`. On `2026-12-04`, 5 of 5 boots with the three mods reached `Done` on Thematic 1.7.2 and Puzzles Lib 21.1.66.
 
 ## First-Boot Verification
 
@@ -81,9 +81,7 @@ Verified on `2026-12-02`:
   image downloads the pack zip itself.
 - NeoForge `21.1.268` started, and the server reached `Done (14.482s)!` on Minecraft 1.21.1.
 - RCON answered on port 26599 with `0 of a max of 20 players online`.
-- The first attempt stopped with an Easy Anvils initializer error: `thematic` could not find its
-  loader content helper. The profile now excludes the mods that trigger it (see Configuration
-  Decisions).
+- An earlier test boot stopped with an Easy Anvils initializer error: `thematic` could not find its loader content helper. Later boots with the same mods reached `Done`, so the profile does not exclude them.
 - Mod update checks log `SSLHandshakeException` warnings. A local network filter intercepts some
   vendor endpoints. The failures stay inside the update checks, and the server started normally.
 
@@ -110,6 +108,7 @@ mcservers tui  # select superheroes-rpg and press b to back up (or use the web p
   in `servers/superheroes-rpg/data/`, and set `CF_MODPACK_ZIP=/data/<file name>` in the profile.
 - `Access to https://api.curseforge.com is forbidden`: `CF_API_KEY` is missing, expired, or
   invalid. Generate a key at <https://console.curseforge.com/>.
-- `No bond.thematic.api.platform.ContentHelper implementation` or `WorldHelper implementation`, followed by `Easy Anvils (easyanvils) has failed to load correctly`: the profile must keep `CF_EXCLUDE_MODS=easy-anvils,easy-magic,visual-workbench`. On an install made without it, set `CF_FORCE_SYNCHRONIZE=true` for one restart so the image removes the three mods.
+- `Incompatible client! Please use NeoForge 21.1.268` in the server log, and `channel of mod ... failed to connect` on the client: the server is missing a mod that the client requires. Remove that mod from `CF_EXCLUDE_MODS`, then set `CF_FORCE_SYNCHRONIZE=true` for one restart so the image installs it.
+- `No bond.thematic.api.platform.ContentHelper implementation` or `WorldHelper implementation`, followed by `Easy Anvils (easyanvils) has failed to load correctly`: restart the server. Do not exclude the mod, because players cannot join without it.
 - A client-only mod crashes the server: add its project slug to `CF_EXCLUDE_MODS`, then set
   `CF_FORCE_SYNCHRONIZE=true` for one restart.
