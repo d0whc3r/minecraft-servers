@@ -66,18 +66,7 @@ var (
 func defaultIsInteractive(in io.Reader, out io.Writer) bool {
 	inFile, okIn := in.(*os.File)
 	outFile, okOut := out.(*os.File)
-	if !okIn || !okOut {
-		return false
-	}
-	inInfo, err := inFile.Stat()
-	if err != nil || inInfo.Mode()&os.ModeCharDevice == 0 {
-		return false
-	}
-	outInfo, err := outFile.Stat()
-	if err != nil || outInfo.Mode()&os.ModeCharDevice == 0 {
-		return false
-	}
-	return true
+	return okIn && okOut && isTerminal(inFile) && isTerminal(outFile)
 }
 
 func defaultLaunchTUI(svc ui.Service) error {
@@ -90,9 +79,53 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	if err := run(ctx, os.Args[1:], os.Stdout, os.Stderr); err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(1)
+		color := os.Getenv("NO_COLOR") == "" && isTerminal(os.Stderr)
+		formatError(os.Stderr, err, color)
+		os.Exit(exitCode(err))
 	}
+}
+
+const (
+	exitFailure = 1
+	exitUsage   = 2
+
+	ansiRed   = "\x1b[1;31m"
+	ansiCyan  = "\x1b[36m"
+	ansiReset = "\x1b[0m"
+)
+
+// exitCode returns exitUsage for a command-line usage error, which the
+// commands build as "usage: ..." or "unknown command ...".
+func exitCode(err error) int {
+	msg := err.Error()
+	if strings.HasPrefix(msg, "usage:") || strings.HasPrefix(msg, "unknown command") {
+		return exitUsage
+	}
+	return exitFailure
+}
+
+// formatError prints the first line of err after "error:" and indents the
+// detail lines below it, so the cause stays readable for a multi-line error.
+func formatError(w io.Writer, err error, color bool) {
+	paint := func(code, s string) string {
+		if !color {
+			return s
+		}
+		return code + s + ansiReset
+	}
+	lines := strings.Split(strings.TrimSpace(err.Error()), "\n")
+	fmt.Fprintln(w, paint(ansiRed, "error:"), lines[0])
+	for _, line := range lines[1:] {
+		if strings.HasPrefix(line, "hint:") {
+			line = paint(ansiCyan, line)
+		}
+		fmt.Fprintln(w, "  "+line)
+	}
+}
+
+func isTerminal(f *os.File) bool {
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
 func run(ctx context.Context, args []string, out, stderr io.Writer) error {
