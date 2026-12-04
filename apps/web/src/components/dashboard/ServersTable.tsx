@@ -11,10 +11,12 @@ export function ServersTable({
   servers,
   isAdmin,
   onOpen,
+  emptyMessage,
 }: {
   servers: ServerStatus[];
   isAdmin: boolean;
   onOpen: (s: ServerStatus) => void;
+  emptyMessage: string;
 }) {
   const columns = useMemo<DataTableColumn<ServerStatus>[]>(
     () => [
@@ -53,12 +55,12 @@ export function ServersTable({
                       className="flex-none text-[0.72rem] font-semibold text-ok hover:underline underline-offset-3"
                       aria-label={`Manage ${s.title} in admin`}
                     >
-                      Manage <span aria-hidden="true">↗</span>
+                      Manage
                     </a>
                   )}
                 </div>
                 <span className="block font-mono text-[0.78rem] text-dim">
-                  {s.name} · MC {s.mcVersion}
+                  {s.name} (MC {s.mcVersion})
                 </span>
               </div>
             </div>
@@ -134,7 +136,7 @@ export function ServersTable({
               title={`Open the official ${s.platform} page to verify the modpack against your client`}
               className="whitespace-nowrap text-ok hover:underline underline-offset-3"
             >
-              {s.platform} <span aria-hidden="true">↗</span>
+              {s.platform}
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           ) : (
@@ -152,7 +154,7 @@ export function ServersTable({
         data={servers}
         columns={columns}
         initialSorting={[{ id: "server", desc: false }]}
-        emptyMessage={servers.length ? "No servers." : "Loading server status…"}
+        emptyMessage={emptyMessage}
         onRowClick={onOpen}
         externalFiltering
       />
@@ -161,7 +163,7 @@ export function ServersTable({
 }
 
 function TableTags({ tags }: { tags: string[] }) {
-  if (!tags.length) return <span className="text-dim">—</span>;
+  if (!tags.length) return <span className="text-dim">No tags</span>;
   const visible = tags.slice(0, 2);
   return (
     <div
@@ -170,7 +172,7 @@ function TableTags({ tags }: { tags: string[] }) {
     >
       <span className="sr-only">Tags: {tags.join(", ")}</span>
       <span aria-hidden="true" className="min-w-0 truncate font-mono text-[0.72rem] text-dim">
-        {visible.join(" · ")}
+        {visible.join(", ")}
       </span>
       {tags.length > visible.length && (
         <span

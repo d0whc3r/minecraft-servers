@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ToastPush } from "@/components/ui";
 import { Button, cn } from "@/components/ui";
+import { ApiEndpointControl } from "@/components/ApiEndpointControl";
 import { ServersTab } from "@/components/admin/ServersTab";
 import { BackupsTab } from "@/components/admin/BackupsTab";
 import { SystemTab } from "@/components/admin/SystemTab";
@@ -67,19 +68,22 @@ export function AdminTabs({ onLogout, push }: { onLogout: () => void; push: Toas
 
   return (
     <>
-      <section className="page-heading" aria-labelledby="admin-title">
+      <section className="page-heading mb-3 sm:mb-5" aria-labelledby="admin-title">
         <div>
           <h1 id="admin-title">Control room</h1>
           <p>
             Manage server lifecycle, world backups and cluster or host resources from one place.
           </p>
         </div>
-        <Button variant="ghost" onClick={onLogout}>
-          Sign out
-        </Button>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <ApiEndpointControl className="min-w-0" />
+          <Button variant="ghost" size="sm" onClick={onLogout}>
+            Sign out
+          </Button>
+        </div>
       </section>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-edge2">
-        <div role="tablist" aria-label="Admin sections" className="flex gap-1">
+      <div className="mb-4 border-b border-edge sm:mb-6">
+        <div role="tablist" aria-label="Admin sections" className="grid grid-cols-3 gap-1 sm:flex">
           {ADMIN_TABS.map((t) => (
             <button
               key={t}
@@ -88,9 +92,12 @@ export function AdminTabs({ onLogout, push }: { onLogout: () => void; push: Toas
               id={`admin-${t}-tab`}
               aria-controls={`admin-${t}-panel`}
               aria-selected={tab === t}
+              tabIndex={tab === t ? 0 : -1}
               className={cn(
-                "relative inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent px-4 font-sans text-sm font-semibold transition-colors duration-150 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent",
-                tab === t ? "text-ink after:bg-ok" : "text-dim hover:text-ink",
+                "relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-t-md border-0 px-2 font-sans text-sm font-semibold transition-colors duration-150 sm:px-4",
+                tab === t
+                  ? "bg-raise text-ok after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-ok"
+                  : "bg-transparent text-dim hover:bg-panel hover:text-ink",
               )}
               onClick={() => selectTab(t)}
               onKeyDown={(event) => {

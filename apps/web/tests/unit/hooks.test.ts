@@ -19,8 +19,9 @@ vi.mock("@/lib/client", async (importOriginal) => {
   };
 });
 
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { StatusResponse } from "@/types";
+import { setApiBase } from "@/lib/client";
 import { useStatusPolling } from "@/hooks/useStatusPolling";
 import { useLogStream } from "@/hooks/useLogStream";
 
@@ -53,6 +54,11 @@ describe("useStatusPolling", () => {
       void fn();
       return stop;
     });
+  });
+
+  afterEach(() => {
+    cleanup();
+    setApiBase("");
   });
 
   it("exposes the fetched status, the interval and the onData callback", async () => {
@@ -112,6 +118,20 @@ describe("useStatusPolling", () => {
     // ref before the first response arrived, so `first` never sees data.
     expect(latest).toHaveBeenCalledWith(statusPayload);
     expect(first).not.toHaveBeenCalled();
+  });
+
+  it("re-arms polling immediately when the configured API base URL changes", async () => {
+    const { result } = renderHook(() => useStatusPolling(5000));
+    await waitFor(() => expect(result.current.status).toBe(statusPayload));
+    expect(mocks.startPolling).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      setApiBase("http://192.168.1.50:8080");
+    });
+
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(mocks.startPolling).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(result.current.status).toBe(statusPayload));
   });
 });
 

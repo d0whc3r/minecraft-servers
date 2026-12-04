@@ -34,7 +34,7 @@ export function buildServersColumns({
           {row.original.custom && (
             <span
               title="Created from the panel (removable)"
-              className="ml-1.5 inline-flex items-center rounded-full border border-edge bg-raise px-1.5 py-0 align-middle text-[0.68rem] uppercase tracking-wide text-dim"
+              className="ml-1.5 inline-flex items-center rounded-md border border-edge px-1.5 align-middle text-xs text-dim"
             >
               custom
             </span>
@@ -80,12 +80,7 @@ export function buildServersColumns({
                 Stop
               </Button>
             ) : (
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={disabled}
-                onClick={() => onStart(s.name)}
-              >
+              <Button size="sm" disabled={disabled} onClick={() => onStart(s.name)}>
                 Start
               </Button>
             )}

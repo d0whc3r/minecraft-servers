@@ -16,19 +16,21 @@ export function Stat({
   tone?: "ok" | "bad" | "neutral";
 }) {
   return (
-    <div className="relative flex min-h-28 flex-col justify-center gap-1 px-5 py-4">
-      <span className="text-[0.78rem] font-medium text-dim">{label}</span>
-      <span
+    <div className="relative min-w-0 px-3 py-2.5 sm:px-5 sm:py-4">
+      <dt className="text-xs font-medium text-dim sm:text-sm">{label}</dt>
+      <dd
         className={cn(
-          "tabular font-mono text-[1.85rem] leading-none font-semibold tracking-[-0.03em]",
+          "tabular mt-0.5 mb-0 font-mono text-[1.4rem] leading-tight font-semibold tracking-tight sm:text-[1.75rem]",
           tone === "ok" && "text-ok",
           tone === "bad" && "text-bad",
         )}
       >
         {value}
-      </span>
-      <span className="mt-1 text-[0.76rem] text-dim">{detail}</span>
-      {spark}
+      </dd>
+      <dd className="mt-0.5 mb-0 text-xs text-dim">
+        {detail}
+        {spark}
+      </dd>
     </div>
   );
 }
@@ -43,7 +45,7 @@ export function Sparkline({ data }: { data: number[] }) {
     .join(" ");
   return (
     <svg
-      className="absolute right-3.5 bottom-3.5 h-[26px] w-[110px] text-ok opacity-80 max-sm:hidden"
+      className="absolute right-4 bottom-4 h-6 w-16 text-ok opacity-80 max-xl:hidden"
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="none"
       aria-hidden="true"

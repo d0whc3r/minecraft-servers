@@ -1,6 +1,19 @@
 // Pure helper functions used by the React islands.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, formatBytes, formatUptime, startPolling, timeAgo } from "@/lib/client";
+import {
+  api,
+  formatBytes,
+  formatUptime,
+  getApiBase,
+  getApiToken,
+  normalizeApiBase,
+  resolveApiUrl,
+  setApiBase,
+  setApiToken,
+  startPolling,
+  subscribeApiBase,
+  timeAgo,
+} from "@/lib/client";
 
 describe("formatBytes", () => {
   it("returns a dash for zero/negative/invalid values", () => {
@@ -171,5 +184,77 @@ describe("startPolling", () => {
     );
     vi.advanceTimersByTime(20_000);
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+
+function createMemoryStorage(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (key) => store.get(key) ?? null,
+    key: (index) => [...store.keys()][index] ?? null,
+    removeItem: (key) => {
+      store.delete(key);
+    },
+    setItem: (key, value) => {
+      store.set(key, value);
+    },
+  };
+}
+
+describe("API base configuration", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", { localStorage: createMemoryStorage() });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("normalizes valid http/https URLs and trims trailing slashes", () => {
+    expect(normalizeApiBase("  http://192.168.1.50:8080///  ")).toBe("http://192.168.1.50:8080");
+    expect(normalizeApiBase("https://mc.example.com/api/")).toBe("https://mc.example.com/api");
+    expect(normalizeApiBase("   ")).toBe("");
+  });
+
+  it("rejects malformed URLs, non-http schemes, and query/hash fragments", () => {
+    expect(() => normalizeApiBase("not a url")).toThrow(/valid http:\/\/ or https:\/\//i);
+    expect(() => normalizeApiBase("ftp://example.com")).toThrow(/http:\/\/ or https:\/\//i);
+    expect(() => normalizeApiBase("javascript:alert(1)")).toThrow(/http:\/\/ or https:\/\//i);
+    expect(() => normalizeApiBase("https://mc.example.com?foo=1")).toThrow(/query|fragment/i);
+    expect(() => normalizeApiBase("https://mc.example.com#section")).toThrow(/query|fragment/i);
+  });
+
+  it("persists the URL, notifies subscribers, and clears the cached token on change", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeApiBase(listener);
+
+    setApiToken("secret-token");
+    expect(getApiToken()).toBe("secret-token");
+
+    expect(setApiBase("https://panel.example.com/")).toBe("https://panel.example.com");
+    expect(getApiBase()).toBe("https://panel.example.com");
+    expect(resolveApiUrl("/api/status")).toBe("https://panel.example.com/api/status");
+    expect(getApiToken()).toBe("");
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // Setting the exact same normalized URL is a no-op and preserves the token.
+    setApiToken("new-token");
+    setApiBase("https://panel.example.com///");
+    expect(getApiToken()).toBe("new-token");
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // Clearing resets to same-origin (empty string in SSR mode) and notifies.
+    expect(setApiBase("")).toBe("");
+    expect(getApiBase()).toBe("");
+    expect(getApiToken()).toBe("");
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    setApiBase("http://127.0.0.1:8080");
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });

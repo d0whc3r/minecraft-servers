@@ -4,6 +4,9 @@ import type { SystemInfo } from "@/types";
 import { api, formatBytes, formatUptime, startPolling } from "@/lib/client";
 import { cn, Meter, MONO } from "@/components/ui";
 
+const RESOURCE_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2";
+const RESOURCE_PANEL = "flex flex-col gap-3 rounded-xl border border-edge bg-panel p-4";
+
 export function SystemTab() {
   const [info, setInfo] = useState<SystemInfo | null>(null);
 
@@ -19,16 +22,9 @@ export function SystemTab() {
 
   if (!info) {
     return (
-      <div
-        className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4"
-        aria-busy="true"
-        aria-label="Reading host information"
-      >
+      <div className={RESOURCE_GRID} aria-busy="true" aria-label="Reading host information">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={index}
-            className="flex min-h-40 flex-col gap-3 rounded-xl border border-edge2 bg-panel p-5"
-          >
+          <div key={index} className={cn(RESOURCE_PANEL, "min-h-32")}>
             <div className="skeleton h-4 w-24" />
             <div className="skeleton h-6 w-40" />
             <div className="skeleton mt-auto h-2 w-full" />
@@ -47,18 +43,18 @@ export function SystemTab() {
 
   return (
     <>
-      <div className="mb-5">
-        <h2 className="m-0 text-[1.1rem] font-bold tracking-[-0.015em]">
-          {isK8s ? "Cluster & panel resources" : "Host resources"}
-        </h2>
-        <p className="mt-1 mb-0 text-[0.85rem] text-dim">
-          {isK8s
-            ? "Live capacity and Kubernetes runtime information for this control panel."
-            : "Live capacity and runtime information for this machine."}
-        </p>
+      <div className="admin-section-heading">
+        <div>
+          <h2>{isK8s ? "Cluster & panel resources" : "Host resources"}</h2>
+          <p>
+            {isK8s
+              ? "Live capacity and Kubernetes runtime information for this control panel."
+              : "Live capacity and runtime information for this machine."}
+          </p>
+        </div>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
-        <section className="flex min-h-40 flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-5">
+      <div className={RESOURCE_GRID}>
+        <section className={RESOURCE_PANEL}>
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="m-0 text-[0.92rem] font-semibold text-dim">Memory</h3>
             <span className={cn("text-lg font-bold text-ink", MONO)}>{memPct}%</span>
@@ -69,7 +65,7 @@ export function SystemTab() {
           <Meter value={memPct} />
         </section>
 
-        <section className="flex min-h-40 flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-5">
+        <section className={RESOURCE_PANEL}>
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="m-0 text-[0.92rem] font-semibold text-dim">Disk (project data)</h3>
             <span className={cn("text-lg font-bold text-ink", MONO)}>{diskPct}%</span>
@@ -80,7 +76,7 @@ export function SystemTab() {
           <Meter value={diskPct} />
         </section>
 
-        <section className="flex min-h-40 flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-5">
+        <section className={RESOURCE_PANEL}>
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="m-0 text-[0.92rem] font-semibold text-dim">CPU</h3>
             <span className={cn("text-sm font-semibold text-ink", MONO)}>
@@ -95,7 +91,7 @@ export function SystemTab() {
           </p>
         </section>
 
-        <section className="flex min-h-40 flex-col gap-3 rounded-xl border border-edge bg-panel p-5">
+        <section className={RESOURCE_PANEL}>
           <h3 className="m-0 text-[0.92rem] font-semibold text-dim">Environment</h3>
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
             <dt className="text-dim">Host</dt>

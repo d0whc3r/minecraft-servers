@@ -24,24 +24,24 @@ export function ServerCard({
 }) {
   const players = s.players;
   return (
-    <article className="group relative flex flex-col gap-4 overflow-hidden rounded-xl border border-edge bg-panel px-5 pt-5 pb-4 transition-colors duration-150 hover:border-edge-hover">
-      <header className="flex items-start gap-3.5">
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-edge bg-panel p-4 transition-colors duration-150 focus-within:border-edge-hover">
+      <header className="flex flex-wrap items-start gap-2.5">
         {s.favicon && (
           <img
-            className="size-11 rounded-xl border border-edge bg-raise [image-rendering:pixelated]"
+            className="size-9 shrink-0 rounded-md border border-edge bg-raise [image-rendering:pixelated]"
             src={s.favicon}
             alt=""
-            width="44"
-            height="44"
+            width="36"
+            height="36"
             loading="lazy"
           />
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(9rem,100%)] flex-1">
           <h3 className="m-0 text-[1.05rem] leading-snug font-bold tracking-[-0.015em]">
             <button
               type="button"
               onClick={onOpen}
-              className="cursor-pointer border-0 bg-transparent p-0 text-left font-inherit text-ink hover:text-ok"
+              className="cursor-pointer border-0 bg-transparent p-0 text-left font-inherit break-words text-ink hover:text-ok"
             >
               {s.title}
             </button>
@@ -58,19 +58,24 @@ export function ServerCard({
             target="_blank"
             rel="noopener noreferrer"
             title={`Open the official ${s.platform} page`}
-            className="rounded-md bg-ok/10 px-2 py-1 font-semibold text-ok no-underline hover:bg-ok/18"
+            className="py-1 font-semibold text-dim underline decoration-edge-hover hover:text-ink"
           >
-            {s.platform} <span aria-hidden="true">↗</span>
+            {s.platform}
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : (
-          <span className="rounded-md bg-raise px-2 py-1">{s.platform}</span>
+          <span>{s.platform}</span>
         )}
         <span>MC {s.mcVersion}</span>
       </div>
 
+      <div className="min-w-0 border-y border-edge py-2">
+        <span className="mb-1 block text-xs font-medium text-dim">Connect address</span>
+        <CopyValue value={s.connect} />
+      </div>
+
       {s.tags.length > 0 && (
-        <div className="-mt-2 flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {s.tags.slice(0, 3).map((tag) => (
             <button
               key={tag}
@@ -78,7 +83,7 @@ export function ServerCard({
               aria-pressed={activeTags.includes(tag)}
               title={`Show every ${tag} server`}
               className={cn(
-                "cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[0.7rem]",
+                "min-h-7 cursor-pointer rounded-md border px-2 text-xs",
                 activeTags.includes(tag)
                   ? "border-ok/50 bg-ok/12 text-ok"
                   : "border-edge bg-panel text-dim hover:text-ink",
@@ -90,7 +95,7 @@ export function ServerCard({
           ))}
           {s.tags.length > 3 && (
             <span
-              className="inline-flex items-center rounded-full border border-edge px-2 py-0.5 font-mono text-[0.7rem] text-dim"
+              className="inline-flex items-center px-1 text-xs text-dim"
               title={s.tags
                 .slice(3)
                 .map((tag) => `#${tag}`)
@@ -102,12 +107,7 @@ export function ServerCard({
         </div>
       )}
 
-      <div className="rounded-xl border border-edge2 bg-base/55 px-3 py-2.5">
-        <span className="mb-1 block text-[0.7rem] font-semibold text-dim">Connect address</span>
-        <CopyValue value={s.connect} />
-      </div>
-
-      <div className="grid grid-cols-3 divide-x divide-edge2 border-y border-edge2 py-3">
+      <div className="grid grid-cols-3 divide-x divide-edge">
         <Metric
           label="Players"
           value={players ? `${players.online}/${players.max}` : s.state === "running" ? "—" : "0"}
@@ -119,7 +119,7 @@ export function ServerCard({
         <Metric label="Memory" value={s.memUsed ?? s.memory} />
       </div>
 
-      <footer className="mt-auto flex items-center gap-2">
+      <footer className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {isAdmin &&
           (s.state === "running" || s.state === "starting" ? (
             <Button disabled={busy} onClick={() => onAction(s.name, "stop")}>

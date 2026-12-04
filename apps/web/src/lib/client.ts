@@ -4,6 +4,8 @@ const API_BASE_KEY = "mcpanel:apiBase";
 const API_TOKEN_KEY = "mcpanel:apiToken";
 export const DEFAULT_REMOTE_API_BASE = "http://127.0.0.1:8080";
 
+const apiBaseListeners = new Set<() => void>();
+
 export function isStaticPanel(): boolean {
   return import.meta.env.PUBLIC_PANEL_STATIC === "1";
 }
@@ -16,21 +18,67 @@ function safeStorage(): Storage | null {
   }
 }
 
+function notifyApiBaseListeners(): void {
+  for (const listener of apiBaseListeners) listener();
+}
+
+/** Validates and normalizes an API base URL. Empty string resets to default. */
+export function normalizeApiBase(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("API URL must be a valid http:// or https:// URL");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("API URL must use http:// or https://");
+  }
+  if (parsed.search || parsed.hash) {
+    throw new Error("API URL must not include query parameters or fragments");
+  }
+  return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
+}
+
 export function getApiBase(): string {
   const stored = safeStorage()?.getItem(API_BASE_KEY)?.trim() ?? "";
   if (stored) return stored.replace(/\/+$/, "");
   return isStaticPanel() ? DEFAULT_REMOTE_API_BASE : "";
 }
 
-export function setApiBase(url: string): void {
+export function setApiBase(url: string): string {
+  const normalized = normalizeApiBase(url);
+  const previous = getApiBase();
   const storage = safeStorage();
-  if (!storage) return;
-  const normalized = url.trim().replace(/\/+$/, "");
-  if (normalized) {
-    storage.setItem(API_BASE_KEY, normalized);
-  } else {
-    storage.removeItem(API_BASE_KEY);
+  if (storage) {
+    if (normalized) {
+      storage.setItem(API_BASE_KEY, normalized);
+    } else {
+      storage.removeItem(API_BASE_KEY);
+    }
   }
+  const next = getApiBase();
+  if (previous !== next) {
+    // Clear any cached Bearer token so credentials from one endpoint are never sent to another.
+    storage?.removeItem(API_TOKEN_KEY);
+    notifyApiBaseListeners();
+  }
+  return next;
+}
+
+export function subscribeApiBase(listener: () => void): () => void {
+  apiBaseListeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === API_BASE_KEY || event.key === null) listener();
+  };
+  const hasWindowEvents =
+    typeof window !== "undefined" && typeof window.addEventListener === "function";
+  if (hasWindowEvents) window.addEventListener("storage", onStorage);
+  return () => {
+    apiBaseListeners.delete(listener);
+    if (hasWindowEvents) window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function getApiToken(): string {

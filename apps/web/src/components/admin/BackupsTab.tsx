@@ -133,7 +133,7 @@ export function BackupsTab({ push }: { push: ToastPush }) {
               <span className="sr-only">Verified</span>
             </span>
           ) : (
-            <span className="text-dim">—</span>
+            <span className="text-dim">No checksum</span>
           ),
       },
       {
@@ -196,22 +196,20 @@ export function BackupsTab({ push }: { push: ToastPush }) {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+      <div className="admin-section-heading">
         <div>
-          <h2 className="m-0 text-[1.1rem] font-bold tracking-[-0.02em]">Backup library</h2>
-          <p className="mt-1 mb-0 text-[0.84rem] text-dim">
-            Create, download or restore a world snapshot.
-          </p>
+          <h2>Backup library</h2>
+          <p>Create, download or restore a world snapshot.</p>
         </div>
         <Button variant="primary" disabled={!selected} onClick={createBackup}>
           Create backup now
         </Button>
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-edge2 bg-panel/75 p-2.5">
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-edge py-2.5">
         <select
           name="backup-server-filter"
-          className={cn(inputClass, "w-auto min-w-55")}
+          className={cn(inputClass, "w-full min-w-0 sm:w-auto sm:max-w-72")}
           value={selected ?? ""}
           onChange={(event) => {
             setSelected(event.target.value);

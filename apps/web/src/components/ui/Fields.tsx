@@ -23,7 +23,7 @@ export function InfoField({ label, children }: { label: string; children: ReactN
 }
 
 export const inputClass =
-  "min-h-9.5 rounded-lg border border-edge bg-base px-3 py-2 font-sans text-sm text-ink placeholder:text-dim/70 transition-colors duration-150 hover:border-edge-hover focus:border-ok";
+  "min-h-10 rounded-md border border-edge bg-base px-3 py-2 font-sans text-sm text-ink placeholder:text-dim transition-colors duration-150 hover:border-edge-hover focus:border-ok";
 
 export function FilterSearch({
   value,
@@ -79,7 +79,7 @@ export function CountedFilterGroup<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="flex flex-wrap items-center gap-1 rounded-lg border border-edge2 bg-base/70 p-1"
+      className="flex max-w-full flex-wrap items-center gap-x-1 gap-y-0.5"
     >
       {options.map((option) => {
         const active = value === option.value;
@@ -89,7 +89,7 @@ export function CountedFilterGroup<T extends string>({
             type="button"
             aria-pressed={active}
             className={cn(
-              "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border-0 px-2.5 font-sans text-[0.8rem] font-semibold transition-colors duration-150",
+              "inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md border-0 px-1.5 font-sans text-xs font-semibold transition-colors duration-150 sm:gap-1.5 sm:px-2.5",
               active
                 ? "bg-raise text-ink ring-1 ring-inset ring-edge"
                 : "bg-transparent text-dim hover:text-ink",
@@ -98,10 +98,7 @@ export function CountedFilterGroup<T extends string>({
           >
             {option.label}
             <span
-              className={cn(
-                "tabular rounded px-1.5 py-0.5 font-mono text-[0.7rem]",
-                active ? "bg-ok/15 text-ok" : "bg-raise text-dim",
-              )}
+              className={cn("tabular font-mono text-[0.7rem]", active ? "text-ok" : "text-dim")}
             >
               {option.count}
             </span>

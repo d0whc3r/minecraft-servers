@@ -89,7 +89,7 @@ export function DataTable<TData extends RowData>({
   const filtered = table.getFilteredRowModel().rows.length;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-2">
       <TableToolbar
         table={table}
         filters={filters}
@@ -102,9 +102,14 @@ export function DataTable<TData extends RowData>({
         filtered={filtered}
       />
 
-      <div className="overflow-x-auto rounded-xl border border-edge bg-panel">
-        <table className="w-full border-collapse text-[0.88rem] [&>tbody>tr:hover]:bg-ok/[0.03] [&>tbody>tr:last-child>td]:border-b-0">
-          <thead className="bg-raise/65">
+      <div
+        role="region"
+        aria-label="Scrollable table"
+        tabIndex={0}
+        className="relative overflow-x-auto rounded-xl border border-edge bg-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ok"
+      >
+        <table className="w-full border-collapse text-sm [&>tbody>tr:hover]:bg-raise [&>tbody>tr:last-child>td]:border-b-0">
+          <thead className="bg-raise">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((header) => {
@@ -136,7 +141,7 @@ export function DataTable<TData extends RowData>({
                         setOverId(null);
                       }}
                       className={cn(
-                        "border-b border-edge px-4 py-3 text-left text-[0.76rem] font-bold whitespace-nowrap text-dim",
+                        "border-b border-edge px-2.5 py-2 text-left text-xs font-semibold whitespace-nowrap text-dim sm:px-4",
                         draggingId && overId === column.id && draggingId !== column.id
                           ? "bg-raise"
                           : undefined,
@@ -202,7 +207,10 @@ export function DataTable<TData extends RowData>({
                 }}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="border-b border-edge2 px-4 py-3.5 align-middle">
+                  <td
+                    key={cell.id}
+                    className="border-b border-edge2 px-2.5 py-2 align-middle sm:px-4"
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

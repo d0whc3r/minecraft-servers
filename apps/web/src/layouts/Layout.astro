@@ -42,7 +42,7 @@ const namespace = k8s ? k8sNamespace() : null;
               <path d="M3 3h18v18H3z" fill="currentColor"></path>
               <path
                 d="M6 6h5v5H6zm7 0h5v5h-5zm-4 5h6v4H9zm-2 4h4v4H7zm6 0h4v4h-4z"
-                fill="var(--color-base)"
+                fill="var(--color-ok)"
               ></path>
             </svg>
           </span>
@@ -67,7 +67,7 @@ const namespace = k8s ? k8sNamespace() : null;
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M3 3h6v6H3zm8 0h6v6h-6zM3 11h6v6H3zm8 0h6v6h-6z"></path>
               </svg>
-              <span>Dashboard</span>
+              <span>Overview</span>
             </a>
             <a href={`${base}/admin`} aria-current={isAdmin ? "page" : undefined}>
               <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -79,11 +79,7 @@ const namespace = k8s ? k8sNamespace() : null;
         </div>
       </div>
     </header>
-    <main
-      id="main-content"
-      tabindex="-1"
-      class="mx-auto w-full max-w-[1280px] flex-1 p-[clamp(1rem,3vw,2rem)]"
-    >
+    <main id="main-content" tabindex="-1" class="app-main">
       <slot />
     </main>
     <footer class="app-footer">

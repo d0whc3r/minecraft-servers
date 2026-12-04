@@ -33,7 +33,7 @@ export function TableToolbar<TData extends RowData>({
     <div
       className={cn(
         "flex flex-wrap items-center gap-2.5",
-        externalFiltering ? "justify-end" : "rounded-xl border border-edge2 bg-panel/75 p-2.5",
+        externalFiltering ? "justify-between" : "border-y border-edge py-2",
       )}
     >
       {!externalFiltering && (
@@ -96,13 +96,7 @@ export function TableToolbar<TData extends RowData>({
           })}
         </>
       )}
-      <span
-        className={cn(
-          "rounded-lg px-2.5 py-2 text-[0.78rem] font-semibold whitespace-nowrap text-dim",
-          externalFiltering ? "bg-panel" : "bg-raise",
-        )}
-        aria-live="polite"
-      >
+      <span className="text-xs font-medium whitespace-nowrap text-dim" aria-live="polite">
         {filtered === total
           ? `${total} ${total === 1 ? "item" : "items"}`
           : `${filtered} of ${total}`}

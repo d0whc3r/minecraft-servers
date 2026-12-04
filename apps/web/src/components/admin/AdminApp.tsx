@@ -1,20 +1,36 @@
 // Admin area root: login gate, then the tabbed control room.
 import { useEffect, useState } from "react";
 import type { AuthMe } from "@/types";
-import { api, setApiToken } from "@/lib/client";
+import { api, getApiBase, setApiToken, subscribeApiBase } from "@/lib/client";
 import { useToasts } from "@/components/ui";
 import { Login } from "@/components/admin/Login";
 import { AdminTabs } from "@/components/admin/AdminTabs";
 
 export default function AdminApp() {
   const [me, setMe] = useState<AuthMe | null>(null);
+  const [apiBase, setApiBaseState] = useState(getApiBase);
   const { push, list: toasts } = useToasts();
 
   useEffect(() => {
-    api<AuthMe>("/api/auth/me")
-      .then(setMe)
-      .catch(() => setMe({ authed: false, user: null, publicView: true }));
+    return subscribeApiBase(() => {
+      setMe(null);
+      setApiBaseState(getApiBase());
+    });
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    api<AuthMe>("/api/auth/me")
+      .then((res) => {
+        if (active) setMe(res);
+      })
+      .catch(() => {
+        if (active) setMe({ authed: false, user: null, publicView: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiBase]);
 
   if (!me) {
     return (

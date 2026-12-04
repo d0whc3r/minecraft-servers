@@ -1,8 +1,9 @@
 // Polls /api/status on an interval while the tab is visible; exposes the last
-// snapshot and the latest connection error.
+// snapshot and the latest connection error. Re-arms immediately when the
+// configured API base URL changes.
 import { useEffect, useRef, useState } from "react";
 import type { StatusResponse } from "@/types";
-import { api, startPolling } from "@/lib/client";
+import { api, getApiBase, startPolling, subscribeApiBase } from "@/lib/client";
 
 export function useStatusPolling(
   intervalMs = 5000,
@@ -10,22 +11,38 @@ export function useStatusPolling(
 ): { status: StatusResponse | null; error: string | null } {
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [apiBase, setApiBaseState] = useState(getApiBase);
   // Latest callback without re-arming the polling effect on every render.
   const onDataRef = useRef(onData);
   onDataRef.current = onData;
 
   useEffect(() => {
-    return startPolling(async () => {
+    return subscribeApiBase(() => {
+      setApiBaseState(getApiBase());
+      setStatus(null);
+      setError(null);
+    });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const stop = startPolling(async () => {
       try {
         const data = await api<StatusResponse>("/api/status");
+        if (!active) return;
         setStatus(data);
         setError(null);
         onDataRef.current?.(data);
       } catch (err) {
+        if (!active) return;
         setError((err as Error).message);
       }
     }, intervalMs);
-  }, [intervalMs]);
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [intervalMs, apiBase]);
 
   return { status, error };
 }

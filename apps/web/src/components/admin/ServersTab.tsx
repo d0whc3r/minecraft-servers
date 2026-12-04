@@ -155,12 +155,10 @@ export function ServersTab({ push }: { push: ToastPush }) {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="admin-section-heading">
         <div>
-          <h2 className="m-0 text-[1.1rem] font-bold tracking-[-0.02em]">Server management</h2>
-          <p className="mt-1 mb-0 text-[0.84rem] text-dim">
-            Configurations are stored on disk and survive panel restarts.
-          </p>
+          <h2>Server management</h2>
+          <p>Configurations are stored on disk and survive panel restarts.</p>
         </div>
         <Button
           aria-label="+ New server"
@@ -179,34 +177,32 @@ export function ServersTab({ push }: { push: ToastPush }) {
         </Button>
       </div>
 
-      <div className="mb-5 flex flex-col gap-2.5 rounded-xl border border-edge2 bg-panel p-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <FilterSearch
-            name="admin-server-search"
-            placeholder="Search servers, versions, platforms or tags"
-            value={query}
-            onChange={(value) => {
-              setQuery(value);
-              if (value !== targetServer) clearTargetServer();
-            }}
-            label="Search admin servers"
-          />
-          <CountedFilterGroup
-            label="Filter admin servers by status"
-            value={serverFilter}
-            onChange={setServerFilter}
-            options={STATE_FILTER_OPTIONS.map(([value, label]) => ({
-              value,
-              label,
-              count: filterCounts[value],
-            }))}
-          />
-        </div>
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-edge py-2.5">
+        <FilterSearch
+          name="admin-server-search"
+          placeholder="Search servers, versions, platforms or tags"
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            if (value !== targetServer) clearTargetServer();
+          }}
+          label="Search admin servers"
+        />
+        <CountedFilterGroup
+          label="Filter admin servers by status"
+          value={serverFilter}
+          onChange={setServerFilter}
+          options={STATE_FILTER_OPTIONS.map(([value, label]) => ({
+            value,
+            label,
+            count: filterCounts[value],
+          }))}
+        />
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-edge2 pt-2.5">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto">
           <select
             name="admin-platform-filter"
-            className={cn(inputClass, "w-auto min-w-44")}
+            className={cn(inputClass, "min-w-0 flex-1 sm:max-w-44 xl:w-36")}
             value={platformFilter}
             onChange={(event) => setPlatformFilter(event.target.value)}
             aria-label="Filter admin servers by platform"
@@ -220,7 +216,7 @@ export function ServersTab({ push }: { push: ToastPush }) {
           </select>
           <select
             name="admin-tag-filter"
-            className={cn(inputClass, "w-auto min-w-44")}
+            className={cn(inputClass, "min-w-0 flex-1 sm:max-w-44 xl:w-36")}
             value={tagFilter}
             onChange={(event) => setTagFilter(event.target.value)}
             aria-label="Filter admin servers by tag"

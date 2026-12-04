@@ -2,7 +2,8 @@
 // state and data polling; presentation lives in the sibling components.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AuthMe, ServerStatus } from "@/types";
-import { api } from "@/lib/client";
+import { api, getApiBase, subscribeApiBase } from "@/lib/client";
+import { ApiEndpointControl } from "@/components/ApiEndpointControl";
 import {
   matchesServerQuery,
   matchesStateFilter,
@@ -22,6 +23,8 @@ import { ViewToggle, type DashboardView } from "@/components/dashboard/ViewToggl
 type View = DashboardView;
 
 const VIEW_KEY = "mcpanel.dashboardView";
+const DESKTOP_TAG_LIMIT = 10;
+const MOBILE_TAG_LIMIT = 3;
 
 function initialView(): View {
   try {
@@ -41,13 +44,29 @@ export default function Dashboard() {
   const [detail, setDetail] = useState<ServerStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [apiBase, setApiBaseState] = useState(getApiBase);
   const historyRef = useRef<number[]>([]);
 
   useEffect(() => {
-    api<AuthMe>("/api/auth/me")
-      .then((me) => setIsAdmin(me.authed))
-      .catch(() => setIsAdmin(false));
+    return subscribeApiBase(() => {
+      historyRef.current = [];
+      setApiBaseState(getApiBase());
+    });
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    api<AuthMe>("/api/auth/me")
+      .then((me) => {
+        if (active) setIsAdmin(me.authed);
+      })
+      .catch(() => {
+        if (active) setIsAdmin(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiBase]);
 
   const { status, error } = useStatusPolling(5000, (data) => {
     const h = historyRef.current;
@@ -113,18 +132,26 @@ export default function Dashboard() {
   const history = historyRef.current;
   const allServers = status?.servers ?? [];
   const filterCounts = stateFilterCounts(allServers);
+  const emptyMessage = status
+    ? allServers.length
+      ? "No matching servers"
+      : "No servers are configured"
+    : error
+      ? "Server status unavailable"
+      : "Loading server status…";
   const visibleTags = showAllTags
     ? allTags
-    : allTags.filter(([tag], index) => index < 10 || selectedTags.includes(tag));
+    : allTags.filter(([tag], index) => index < DESKTOP_TAG_LIMIT || selectedTags.includes(tag));
 
   return (
     <>
       {error && (
         <div
           role="alert"
-          className="mb-3 flex items-center justify-between gap-4 rounded-lg border border-bad/50 bg-bad/10 px-3.5 py-2 text-[0.9rem]"
+          className="mb-3 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-bad/50 bg-bad/10 px-3.5 py-2 text-[0.9rem]"
         >
-          Panel connection lost: {error}. Retrying…
+          <span>Panel connection lost: {error}. Retrying…</span>
+          <ApiEndpointControl triggerLabel="Change API URL" />
         </div>
       )}
       {actionMsg && (
@@ -149,71 +176,68 @@ export default function Dashboard() {
         </div>
       )}
 
-      <section className="page-heading" aria-labelledby="dashboard-title">
-        <div>
+      <section className="page-heading mb-4 sm:mb-5" aria-labelledby="dashboard-title">
+        <div className="min-w-0">
           <h1 id="dashboard-title">Server overview</h1>
           <p>
             Check availability, player activity and connection details across your Minecraft worlds.
           </p>
         </div>
-        <span className="live-label" aria-live="polite">
-          <span
-            className={cn(
-              "size-2 rounded-full",
-              error
-                ? "bg-bad"
-                : status
-                  ? "bg-ok"
-                  : "animate-pulse bg-idle motion-reduce:animate-none",
-            )}
-            aria-hidden="true"
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className={cn("live-label", error && "text-bad")} aria-live="polite">
+            {error ? "Connection interrupted" : status ? "Live, refreshes every 5s" : "Connecting…"}
+          </span>
+          <ApiEndpointControl className="min-w-0" />
+        </div>
+      </section>
+
+      <section aria-label="Overall summary" className="mb-5 sm:mb-7">
+        <dl className="overview-summary">
+          <Stat
+            value={summary ? `${summary.running}/${summary.total}` : "…"}
+            label="Servers running"
+            detail={
+              summary
+                ? `${summary.total - summary.running} currently offline`
+                : "Checking availability"
+            }
+            tone={summary?.running ? "ok" : "neutral"}
           />
-          {error ? "Connection interrupted" : status ? "Live, refreshes every 5s" : "Connecting…"}
-        </span>
+          <Stat
+            value={summary ? String(summary.playersOnline) : "…"}
+            label="Players online"
+            detail={summary ? `Capacity for ${summary.playersMax}` : "Reading player count"}
+            spark={history.length > 2 ? <Sparkline data={history} /> : null}
+          />
+          <Stat
+            value={summary ? String(summary.unhealthy) : "…"}
+            label="Health warnings"
+            detail={
+              !summary
+                ? "Checking health"
+                : summary.unhealthy
+                  ? "Needs your attention"
+                  : "No warnings"
+            }
+            tone={summary?.unhealthy ? "bad" : "neutral"}
+          />
+          <Stat
+            value={status ? `${Math.max(0, Math.round((Date.now() - status.now) / 1000))}s` : "…"}
+            label="Last update"
+            detail="Automatic live monitoring"
+          />
+        </dl>
       </section>
 
-      <section
-        aria-label="Overall summary"
-        className="mb-8 grid grid-cols-2 overflow-hidden border-y border-edge bg-panel/70 md:grid-cols-4 [&>*+*]:border-l [&>*+*]:border-edge2 [&>*:nth-child(odd)]:border-l-0 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-edge2 md:[&>*:nth-child(3)]:border-l md:[&>*:nth-child(n+3)]:border-t-0"
-      >
-        <Stat
-          value={summary ? `${summary.running}/${summary.total}` : "…"}
-          label="Servers running"
-          detail={
-            summary
-              ? `${summary.total - summary.running} currently offline`
-              : "Checking availability"
-          }
-          tone="ok"
-        />
-        <Stat
-          value={summary ? String(summary.playersOnline) : "…"}
-          label="Players online"
-          detail={summary ? `Capacity for ${summary.playersMax}` : "Reading player count"}
-          spark={history.length > 2 ? <Sparkline data={history} /> : null}
-        />
-        <Stat
-          value={summary ? String(summary.unhealthy) : "…"}
-          label="Health warnings"
-          detail={summary?.unhealthy ? "Needs your attention" : "Everything looks stable"}
-          tone={summary?.unhealthy ? "bad" : "neutral"}
-        />
-        <Stat
-          value={status ? `${Math.max(0, Math.round((Date.now() - status.now) / 1000))}s` : "…"}
-          label="Last update"
-          detail="Automatic live monitoring"
-        />
-      </section>
-
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <div>
-          <h2 className="m-0 text-[1.18rem] font-bold tracking-[-0.02em]">Your servers</h2>
-          <p className="mt-1 mb-0 text-[0.84rem] text-dim">{servers.length} shown</p>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h2 className="m-0 text-xl font-bold tracking-tight">Your servers</h2>
+          <span className="text-xs text-dim">{servers.length} shown</span>
         </div>
         <ViewToggle view={view} onChange={changeView} />
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-edge2 bg-panel/75 p-2.5">
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         <FilterSearch
           name="server-search"
           placeholder="Search servers, modpacks, tags or versions"
@@ -237,9 +261,9 @@ export default function Dashboard() {
         <div
           role="group"
           aria-label="Filter by tags"
-          className="mb-5 flex flex-wrap items-center gap-1.5"
+          className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1"
         >
-          {visibleTags.map(([tag, count]) => {
+          {visibleTags.map(([tag, count], index) => {
             const active = selectedTags.includes(tag);
             return (
               <button
@@ -247,7 +271,8 @@ export default function Dashboard() {
                 type="button"
                 aria-pressed={active}
                 className={cn(
-                  "inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 font-mono text-[0.74rem]",
+                  "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2 font-sans text-xs",
+                  !showAllTags && !active && index >= MOBILE_TAG_LIMIT && "max-sm:hidden",
                   active
                     ? "border-ok/50 bg-ok/12 font-semibold text-ok"
                     : "border-edge bg-panel/75 text-dim hover:border-edge2 hover:text-ink",
@@ -259,14 +284,17 @@ export default function Dashboard() {
               </button>
             );
           })}
-          {allTags.length > 10 && (
+          {allTags.length > MOBILE_TAG_LIMIT && (
             <button
               type="button"
               aria-expanded={showAllTags}
-              className="inline-flex min-h-7 cursor-pointer items-center rounded-full border border-edge bg-transparent px-2.5 text-[0.74rem] font-semibold text-dim hover:text-ink"
+              className={cn(
+                "inline-flex min-h-8 cursor-pointer items-center rounded-md px-2 text-xs font-semibold text-dim underline decoration-edge-hover underline-offset-3 hover:text-ink",
+                allTags.length <= DESKTOP_TAG_LIMIT && !showAllTags && "sm:hidden",
+              )}
               onClick={() => setShowAllTags((current) => !current)}
             >
-              {showAllTags ? "Fewer tags" : `More tags (${allTags.length - 10})`}
+              {showAllTags ? "Fewer tags" : "More tags"}
             </button>
           )}
           {selectedTags.length > 0 && (
@@ -288,7 +316,7 @@ export default function Dashboard() {
       {view === "cards" ? (
         <section
           aria-label="Servers"
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(350px,100%),1fr))] gap-4"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(330px,100%),1fr))] gap-3 sm:gap-4"
         >
           {servers.map((s) => (
             <ServerCard
@@ -317,12 +345,10 @@ export default function Dashboard() {
                     <path strokeLinecap="round" d="m12.5 12.5 4 4" />
                   </svg>
                 </span>
-                <h3 className="m-0 text-base">
-                  {status ? "No matching servers" : "Loading server status…"}
-                </h3>
-                {status && (
+                <h3 className="m-0 text-base">{emptyMessage}</h3>
+                {allServers.length > 0 && (
                   <p className="mt-1.5 mb-0 text-sm text-dim">
-                    Try another search or clear the status filter.
+                    Try another search or adjust the filters.
                   </p>
                 )}
               </div>
@@ -330,7 +356,12 @@ export default function Dashboard() {
           )}
         </section>
       ) : (
-        <ServersTable servers={servers} isAdmin={isAdmin} onOpen={setDetail} />
+        <ServersTable
+          servers={servers}
+          isAdmin={isAdmin}
+          onOpen={setDetail}
+          emptyMessage={emptyMessage}
+        />
       )}
 
       {detail && (
