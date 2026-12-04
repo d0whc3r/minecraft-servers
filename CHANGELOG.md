@@ -5,6 +5,20 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.9.0...v1.10.0) (2026-12-04)
+
+
+### Features
+
+* leave personal settings to defaults.env and run RCON through rcon-cli ([1ec119c](https://github.com/d0whc3r/minecraft-servers/commit/1ec119c859bbe5063f08984b202801e1af330b26))
+* **tui:** keep the API and tunnel URLs in the output modal ([426a69b](https://github.com/d0whc3r/minecraft-servers/commit/426a69b884455d0cc17c74a4584dfce82a1cdbb6))
+* **web:** show operation progress and keep errors copyable ([ae47166](https://github.com/d0whc3r/minecraft-servers/commit/ae4716647462c2d6558d2395ebdd7d78b176d5c3))
+
+
+### Bug Fixes
+
+* **mcservers:** report router port conflicts and keep the cause of failed actions ([df8910a](https://github.com/d0whc3r/minecraft-servers/commit/df8910a80b2ca6d180a42d4a367d9affba57cd68))
+
 ## [1.9.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.8.0...v1.9.0) (2026-12-04)
 
 
