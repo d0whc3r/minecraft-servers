@@ -5,6 +5,15 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.2.1...v1.3.0) (2026-12-04)
+
+
+### Features
+
+* **mcservers:** add profile init, validate, and show subcommands ([4255790](https://github.com/d0whc3r/minecraft-servers/commit/425579076991768e14fae97811ea1ecf279cc6c6))
+* **site:** add interactive custom .env profile builder page ([6baf54c](https://github.com/d0whc3r/minecraft-servers/commit/6baf54cbf29a2ddbb71b06ad8b4289287cdd68b3))
+* **web:** support profile presets and .env export in server creation modal ([85eecec](https://github.com/d0whc3r/minecraft-servers/commit/85eecec5693a5358a3f81b9f9731fedfb2dd6867))
+
 ## [1.2.1](https://github.com/d0whc3r/minecraft-servers/compare/v1.2.0...v1.2.1) (2026-12-04)
 
 
