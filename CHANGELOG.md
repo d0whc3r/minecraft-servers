@@ -5,6 +5,13 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.2](https://github.com/d0whc3r/minecraft-servers/compare/v1.11.1...v1.11.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **mcservers:** run mc-router as root under rootless Podman ([3f20227](https://github.com/d0whc3r/minecraft-servers/commit/3f2022721f3d83d60f1dd195fad3d8cb35e47f4b))
+
 ## [1.11.1](https://github.com/d0whc3r/minecraft-servers/compare/v1.11.0...v1.11.1) (2026-12-04)
 
 
