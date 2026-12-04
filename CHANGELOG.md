@@ -5,6 +5,15 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.5.0...v1.6.0) (2026-12-04)
+
+
+### Features
+
+* **mcservers:** launch TUI by default and auto-create official profiles on start ([608199d](https://github.com/d0whc3r/minecraft-servers/commit/608199de826a61e0d5d733ec3983a720e0c6eac6))
+* **mcservers:** support background serve daemon management ([fd34b4d](https://github.com/d0whc3r/minecraft-servers/commit/fd34b4dee6edb2b444375a96f2ed6a6947a875f9))
+* **tui:** add interactive catalog, workspace tools, EULA onboarding, and responsive polish ([cfd4944](https://github.com/d0whc3r/minecraft-servers/commit/cfd4944d8168c50173e2033ae6ee8ff1a121594c))
+
 ## [1.5.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.4.0...v1.5.0) (2026-12-04)
 
 
