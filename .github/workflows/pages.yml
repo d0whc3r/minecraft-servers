@@ -5,10 +5,16 @@ on:
     branches: [master]
     paths:
       - 'apps/site/**'
+      - 'apps/docs/**'
       - 'apps/web/**'
+      - 'packages/ui/**'
+      - 'packages/profiles/**'
+      - 'package.json'
+      - 'pnpm-workspace.yaml'
+      - 'pnpm-lock.yaml'
+      - '.github/actions/setup-deps/**'
       - 'config/modpacks/**'
-      - 'docs/modpacks/**'
-      - 'docs/STANDALONE.md'
+      - 'docs/**'
       - 'charts/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -54,6 +60,16 @@ jobs:
           pnpm --filter @minecraft-servers/web build
           mkdir -p apps/site/dist/panel
           command cp -R -f apps/web/dist/. apps/site/dist/panel/
+
+      - name: Build static documentation portal for /docs
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          DOCS_BASE: ${{ steps.pages.outputs.base_path }}/docs
+        run: |
+          pnpm run docs:build
+          mkdir -p apps/site/dist/docs
+          command cp -R -f apps/docs/dist/. apps/site/dist/docs/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

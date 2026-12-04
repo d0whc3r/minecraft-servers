@@ -7,6 +7,8 @@ on:
     branches: [master]
     paths:
       - 'apps/web/**'
+      - 'packages/ui/**'
+      - 'packages/profiles/**'
       - 'charts/**'
       - 'config/modpacks/**'
       - 'docs/modpacks/**'
@@ -57,7 +59,7 @@ jobs:
             exit 0
           fi
           changed_files=$(git diff --name-only "$BEFORE" "$SHA" -- \
-            apps/web charts config/modpacks docs/modpacks scripts/k8s-jobs \
+            apps/web packages/ui packages/profiles charts config/modpacks docs/modpacks scripts/k8s-jobs \
             package.json pnpm-lock.yaml pnpm-workspace.yaml .github/workflows/publish-ghcr.yml)
           if [[ -n "$changed_files" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"

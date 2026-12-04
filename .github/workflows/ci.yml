@@ -35,8 +35,8 @@ jobs:
       - name: Check formatting and lint
         run: pnpm run lint
 
-      - name: Type-check web panel
-        run: pnpm --filter @minecraft-servers/web check
+      - name: Type-check web apps
+        run: pnpm --filter @minecraft-servers/site --filter @minecraft-servers/docs --filter @minecraft-servers/web check
 
       - name: Unit tests (web panel)
         run: pnpm --filter @minecraft-servers/web test
@@ -47,6 +47,39 @@ jobs:
 
       - name: Run fast BATS tests
         run: pnpm exec bats tests/bats/config-validation.bats tests/bats/mcservers-installer.bats
+
+  web-builds:
+    name: Web builds and interaction tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Dependencies
+        uses: ./.github/actions/setup-deps
+
+      - name: Build presentation site and documentation
+        run: |
+          pnpm run site:build
+          pnpm run docs:build
+
+      - name: Build Pages panel
+        env:
+          PANEL_STATIC: '1'
+          PANEL_BASE: /minecraft-servers/panel
+        run: pnpm run web:build
+
+      - name: Build SSR panel
+        run: pnpm run web:build
+
+      - name: Install Chromium for panel tests
+        run: pnpm --filter @minecraft-servers/web exec playwright install --with-deps chromium
+
+      - name: Test panel interactions
+        run: pnpm --filter @minecraft-servers/web test:e2e
 
   go:
     name: Go CLI and TUI
