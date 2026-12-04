@@ -16,7 +16,7 @@ vanilla feel while adding new biomes, structures, dungeons, weapons, tech
 
 ```bash
 # Start the server
-./scripts/start-server.sh better-mc-bmc4
+mcservers start better-mc-bmc4
 
 # Monitor startup (first time will take 5-10 minutes)
 docker logs -f mc-better-mc-bmc4
@@ -85,17 +85,17 @@ INIT_MEMORY=8G
 MAX_MEMORY=8G
 ```
 
-After changes: `./scripts/restart-server.sh better-mc-bmc4`
+After changes: `mcservers restart better-mc-bmc4`
 
 ## Server Management
 
 ```bash
-./scripts/start-server.sh better-mc-bmc4
-./scripts/stop-server.sh better-mc-bmc4
-./scripts/restart-server.sh better-mc-bmc4
+mcservers start better-mc-bmc4
+mcservers stop better-mc-bmc4
+mcservers restart better-mc-bmc4
 docker logs -f mc-better-mc-bmc4
-./scripts/list-servers.sh
-./scripts/backup.sh better-mc-bmc4
+mcservers tui --dump table
+mcservers tui  # select better-mc-bmc4 and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -121,7 +121,7 @@ update re-adds them, keep `CF_EXCLUDE_MODS="oculus,colorwheel"` up to date.
 ### Clients can't connect
 
 1. Ensure the client has Better MC BMC4 (Forge) installed — not the Fabric variant
-2. Verify the route `better-mc-bmc4.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `better-mc-bmc4.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify the server is running: `docker ps | grep better-mc-bmc4`
 
 ## Resources

@@ -75,9 +75,12 @@ mcservers logs <name>                  # follow server logs
 mcservers tui                          # open the built-in interactive terminal UI
 mcservers serve                        # start the management API for the hosted web panel
 mcservers panel start                  # deploy the self-hosted web panel container in Docker
+mcservers completion install           # install and verify shell autocomplete (zsh, bash, fish)
+mcservers upgrade                      # download, SHA-256 verify, and install the latest CLI
+mcservers uninstall                    # remove the mcservers binary and shell autocomplete
 ```
 
-Connect the hosted [web panel](https://d0whc3r.github.io/minecraft-servers/panel/) to `mcservers serve` (`http://127.0.0.1:8080`, SSH tunnel, Tailscale Serve, or built-in Cloudflare Tunnel via `--tunnel cloudflare` / `--tunnel-token`), or deploy the self-hosted panel container (`ghcr.io/d0whc3r/minecraft-servers/panel:latest`) with `mcservers panel start` ([docs/STANDALONE.md](docs/STANDALONE.md#terminal-ui-and-web-panel)). For advanced repository-based setups — including Bash scripts and the standalone `mc-tui` binary — see [docs/QUICKSTART.md](docs/QUICKSTART.md). For Helm-based deployments, see [docs/KUBERNETES.md](docs/KUBERNETES.md).
+Connect the hosted [web panel](https://d0whc3r.github.io/minecraft-servers/panel/) to `mcservers serve` (`http://127.0.0.1:8080`, SSH tunnel, Tailscale Serve, or built-in Cloudflare Tunnel via `--tunnel cloudflare` / `--tunnel-token`), toggle official servers from the **Official catalog** modal in Admin so they appear in Admin and Overview, or deploy the self-hosted panel container (`ghcr.io/d0whc3r/minecraft-servers/panel:latest`) with `mcservers panel start` ([docs/STANDALONE.md](docs/STANDALONE.md#terminal-ui-and-web-panel)). For Helm-based deployments, see [docs/KUBERNETES.md](docs/KUBERNETES.md).
 
 ## Requirements
 
@@ -91,7 +94,7 @@ Connect the hosted [web panel](https://d0whc3r.github.io/minecraft-servers/panel
 - 🚀 **Multi-server**: 49 pre-configured server profiles included in the `mcservers` catalog (add as many custom profiles as you want)
 - 📦 **Single executable**: install `mcservers` with one `curl | sh` command on Linux/macOS or download the binary on Windows — includes the official catalog and Docker Compose templates
 - 🌐 **One entry point**: [mc-router](docs/ROUTER.md) fronts every server and routes by hostname — a single port for all of them, no per-server ports
-- 🖥️ **Flexible management**: standalone Go CLI (`mcservers`), plus optional Bash scripts, [terminal dashboard](docs/TUI.md), and [web panel](apps/web/README.md) with live logs and RCON console
+- 🖥️ **Unified management**: single Go CLI (`mcservers`) with built-in [terminal dashboard](docs/TUI.md) (`mcservers tui`), dynamic shell autocomplete (`bash`, `zsh`, `fish`, `powershell`), and [web panel](apps/web/README.md) with live logs, RCON console, and official catalog picker
 - ☸️ **Kubernetes**: the same stack as Helm charts — the [web panel](docs/KUBERNETES.md) starts/stops servers as `mc-<server>` releases, mc-router discovers them in-cluster
 - 💾 **Backups & monitoring**: atomic backups with SHA256 verification, Docker health checks, and auto-restart scripts in the repository stack
 - 🎮 **CurseForge & Modrinth**: modpacks auto-download on first start (CurseForge needs an API key)
@@ -122,24 +125,24 @@ By default, `mcservers` stores everything in `~/minecraft-servers` (override wit
 
 ## Documentation
 
-| Doc                                                    | Contents                                                |
-| ------------------------------------------------------ | ------------------------------------------------------- |
-| [Standalone CLI](docs/STANDALONE.md)                   | Install the executable and manage Docker servers        |
-| [Custom Profiles](docs/CUSTOM_PROFILES.md)             | Create your own `.env` config via CLI, web, or manually |
-| [Quick Start](docs/QUICKSTART.md)                      | Repository setup, Bash scripts, daily operations        |
-| [Modpack Catalog](docs/MODPACKS.md)                    | Server versions and memory                              |
-| [Web Panel](apps/web/README.md)                        | Browser dashboard + admin panel (Astro/React)           |
-| [Terminal UI](docs/TUI.md)                             | Keyboard-driven dashboard (mc-tui)                      |
-| [Router](docs/ROUTER.md)                               | The single entry point: domains, nip.io, API            |
-| [Kubernetes](docs/KUBERNETES.md)                       | Helm charts: the panel starts servers as releases       |
-| [Architecture](docs/ARCHITECTURE.md)                   | How the template system works internally                |
-| [Environment Variables](docs/ENVIRONMENT_VARIABLES.md) | Full configuration reference per server                 |
-| [Adding Modpacks](docs/ADDING_MODPACKS.md)             | Add custom CurseForge/Modrinth/Forge servers            |
-| [Backup & Restore](docs/BACKUP_RESTORE.md)             | Backup strategy, restore, disaster recovery             |
-| [Monitoring](docs/MONITORING.md)                       | Health checks and the auto-restart daemon               |
-| [Troubleshooting](docs/TROUBLESHOOTING.md)             | Common problems and fixes                               |
-| [CI/CD](docs/CI_CD.md)                                 | GitHub Actions workflows and testing                    |
-| [Modpack Guides](docs/modpacks/)                       | One page per modpack with tuning tips                   |
+| Doc                                                    | Contents                                                                    |
+| ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| [Standalone CLI](docs/STANDALONE.md)                   | Install, autocomplete, upgrade, uninstall, and manage Docker/Podman servers |
+| [Custom Profiles](docs/CUSTOM_PROFILES.md)             | Create your own `.env` config via CLI, web, or manually                     |
+| [Quick Start](docs/QUICKSTART.md)                      | Quick start guide with `mcservers`                                          |
+| [Modpack Catalog](docs/MODPACKS.md)                    | Server versions and memory                                                  |
+| [Web Panel](apps/web/README.md)                        | Browser dashboard + admin panel (Astro/React)                               |
+| [Terminal UI](docs/TUI.md)                             | Built-in keyboard-driven dashboard (`mcservers tui`)                        |
+| [Router](docs/ROUTER.md)                               | The single entry point: domains, nip.io, API                                |
+| [Kubernetes](docs/KUBERNETES.md)                       | Helm charts: the panel starts servers as releases                           |
+| [Architecture](docs/ARCHITECTURE.md)                   | How the template system works internally                                    |
+| [Environment Variables](docs/ENVIRONMENT_VARIABLES.md) | Full configuration reference per server                                     |
+| [Adding Modpacks](docs/ADDING_MODPACKS.md)             | Add custom CurseForge/Modrinth/Forge servers                                |
+| [Backup & Restore](docs/BACKUP_RESTORE.md)             | Backup strategy, restore, disaster recovery                                 |
+| [Monitoring](docs/MONITORING.md)                       | Health checks and the auto-restart daemon                                   |
+| [Troubleshooting](docs/TROUBLESHOOTING.md)             | Common problems and fixes                                                   |
+| [CI/CD](docs/CI_CD.md)                                 | GitHub Actions workflows and testing                                        |
+| [Modpack Guides](docs/modpacks/)                       | One page per modpack with tuning tips                                       |
 
 ## Contributing
 

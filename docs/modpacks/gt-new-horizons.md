@@ -26,8 +26,8 @@ The native GTNH installer selects the official Java 17–26 server archive on Ja
 ## Quick start
 
 ```bash
-./scripts/validate-config.sh gt-new-horizons
-./scripts/start-server.sh gt-new-horizons
+mcservers profile validate official:gt-new-horizons
+mcservers start gt-new-horizons
 docker logs -f mc-gt-new-horizons
 ```
 
@@ -36,8 +36,8 @@ Wait for the server to log `Done!` before connecting. First boot and client conn
 Stop and back up the server with the repository scripts.
 
 ```bash
-./scripts/stop-server.sh gt-new-horizons
-./scripts/backup.sh gt-new-horizons
+mcservers stop gt-new-horizons
+mcservers tui  # select gt-new-horizons and press b to back up (or use the web panel)
 ```
 
 ## Client and connection

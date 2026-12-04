@@ -31,8 +31,8 @@ Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned mai
 This release belongs to the main ATM9 project. Install the pinned client file to match the server's mod list.
 
 ```bash
-./scripts/validate-config.sh all-the-mods-9
-./scripts/start-server.sh all-the-mods-9
+mcservers profile validate official:all-the-mods-9
+mcservers start all-the-mods-9
 docker logs -f mc-all-the-mods-9
 ```
 
@@ -41,6 +41,6 @@ Players install the pinned client release and connect to `all-the-mods-9.<MC_ROU
 ## Server management
 
 ```bash
-./scripts/stop-server.sh all-the-mods-9
-./scripts/backup.sh all-the-mods-9
+mcservers stop all-the-mods-9
+mcservers tui  # select all-the-mods-9 and press b to back up (or use the web panel)
 ```

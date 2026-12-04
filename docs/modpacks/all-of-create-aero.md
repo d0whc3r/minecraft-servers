@@ -30,8 +30,8 @@ Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned mai
 The flight setting allows legitimate movement aboard aircraft. Include aircraft assembly and movement with two clients in the first gameplay check.
 
 ```bash
-./scripts/validate-config.sh all-of-create-aero
-./scripts/start-server.sh all-of-create-aero
+mcservers profile validate official:all-of-create-aero
+mcservers start all-of-create-aero
 docker logs -f mc-all-of-create-aero
 ```
 
@@ -40,6 +40,6 @@ Players install the pinned client release and connect to `all-of-create-aero.<MC
 ## Server management
 
 ```bash
-./scripts/stop-server.sh all-of-create-aero
-./scripts/backup.sh all-of-create-aero
+mcservers stop all-of-create-aero
+mcservers tui  # select all-of-create-aero and press b to back up (or use the web panel)
 ```

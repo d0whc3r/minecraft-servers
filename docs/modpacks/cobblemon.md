@@ -16,7 +16,7 @@ Cobbleverse (the adventure-heavy Cobblemon spin-off, also configured here).
 ## Quick Start
 
 ```bash
-./scripts/start-server.sh cobblemon
+mcservers start cobblemon
 docker logs -f mc-cobblemon
 # Wait for: "Done! For help, type 'help'"
 ```
@@ -83,7 +83,7 @@ servers/cobblemon/data/config/cobblemon/
 ### Clients can't connect
 
 1. Ensure the client is on Fabric 1.21.1 with a matching Cobblemon version
-2. Verify the route resolves and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route resolves and mc-router is running (`mcservers tui --dump table`)
 3. Verify the server is running: `docker ps | grep cobblemon`
 
 ## Resources

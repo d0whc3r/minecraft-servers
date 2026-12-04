@@ -16,7 +16,7 @@ new biomes and structures, dungeons, tech (Create, Mekanism) and magic
 ## Quick Start
 
 ```bash
-./scripts/start-server.sh better-mc-bmc5
+mcservers start better-mc-bmc5
 docker logs -f mc-better-mc-bmc5
 # Wait for: "Done! For help, type 'help'"
 ```
@@ -85,7 +85,7 @@ MAX_MEMORY=10G
 
 1. Ensure the client has the **NeoForge** BMC5 variant — the Forge BMC4 client
    will not connect
-2. Verify the route resolves and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route resolves and mc-router is running (`mcservers tui --dump table`)
 3. Verify the server is running: `docker ps | grep better-mc-bmc5`
 
 ## Resources

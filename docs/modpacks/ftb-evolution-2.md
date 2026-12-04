@@ -26,8 +26,8 @@ Minecraft 26.1 requires Java 25. The pack release number 1.12.0 is separate from
 ## Quick start
 
 ```bash
-./scripts/validate-config.sh ftb-evolution-2
-./scripts/start-server.sh ftb-evolution-2
+mcservers profile validate official:ftb-evolution-2
+mcservers start ftb-evolution-2
 docker logs -f mc-ftb-evolution-2
 ```
 
@@ -36,8 +36,8 @@ Wait for the server to log `Done!` before connecting. First boot and client conn
 Stop and back up the server with the repository scripts.
 
 ```bash
-./scripts/stop-server.sh ftb-evolution-2
-./scripts/backup.sh ftb-evolution-2
+mcservers stop ftb-evolution-2
+mcservers tui  # select ftb-evolution-2 and press b to back up (or use the web panel)
 ```
 
 ## Client and connection

@@ -14,7 +14,7 @@ All The Mods 10 (ATM10) is the ultimate Minecraft modpack experience, featuring 
 
 ```bash
 # Start the server
-./scripts/start-server.sh all-the-mods-10
+mcservers start all-the-mods-10
 
 # Monitor startup (first time will take 20-30 minutes)
 docker logs -f mc-all-the-mods-10
@@ -113,7 +113,7 @@ Edit `config/modpacks/all-the-mods-10.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh all-the-mods-10
+mcservers restart all-the-mods-10
 ```
 
 ## Client Setup
@@ -131,22 +131,22 @@ Players need to install the All The Mods 10 modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh all-the-mods-10
+mcservers start all-the-mods-10
 
 # Stop server
-./scripts/stop-server.sh all-the-mods-10
+mcservers stop all-the-mods-10
 
 # Restart server
-./scripts/restart-server.sh all-the-mods-10
+mcservers restart all-the-mods-10
 
 # View logs
 docker logs -f mc-all-the-mods-10
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh all-the-mods-10
+mcservers tui  # select all-the-mods-10 and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -237,7 +237,7 @@ MEMORY=12G
 ### Clients can't connect
 
 1. Ensure client has All The Mods 10 modpack installed
-2. Verify the route `all-the-mods-10.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `all-the-mods-10.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep all-the-mods-10`
 4. Check server logs for errors
 
@@ -259,7 +259,7 @@ ENABLE_WHITELIST=true
 WHITELIST=player1,player2,player3
 
 # Restart server
-./scripts/restart-server.sh all-the-mods-10
+mcservers restart all-the-mods-10
 ```
 
 ## Modpack Updates
@@ -268,7 +268,7 @@ To update the modpack to the latest version:
 
 ```bash
 # Stop server
-./scripts/stop-server.sh all-the-mods-10
+mcservers stop all-the-mods-10
 
 # Update happens automatically on next start
 # Or force update:
@@ -276,7 +276,7 @@ To update the modpack to the latest version:
 CF_FORCE_SYNCHRONIZE=true
 
 # Start server
-./scripts/start-server.sh all-the-mods-10
+mcservers start all-the-mods-10
 
 # Remove force flag after update
 ```
@@ -298,10 +298,10 @@ CF_FORCE_SYNCHRONIZE=true
 
 ```bash
 # Manual backup
-./scripts/backup.sh all-the-mods-10
+mcservers tui  # select all-the-mods-10 and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh all-the-mods-10
+0 2 * * * mcservers tui  # back up all-the-mods-10 via TUI or web panel
 ```
 
 ## Support

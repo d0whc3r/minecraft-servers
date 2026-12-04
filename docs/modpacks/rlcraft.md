@@ -56,7 +56,7 @@ RLCraft is memory-intensive due to complex mechanics:
 
 ```bash
 # Start RLCraft server
-./scripts/start-server.sh rlcraft
+mcservers start rlcraft
 
 # First start: 5-8 minutes (large mod pack)
 docker logs -f mc-rlcraft
@@ -186,11 +186,11 @@ entity-tracking-range.monsters=64
 
 ```bash
 # Backup before major events
-./scripts/backup.sh rlcraft
+mcservers tui  # select rlcraft and press b to back up (or use the web panel)
 
 # Automate daily backups
 crontab -e
-0 3 * * * /path/to/scripts/backup.sh rlcraft
+0 3 * * * mcservers tui  # back up rlcraft via TUI or web panel
 ```
 
 ## Admin Commands
@@ -240,7 +240,7 @@ Can happen with complex mob spawning:
 
 ```bash
 # Backup first!
-./scripts/backup.sh rlcraft
+mcservers tui  # select rlcraft and press b to back up (or use the web panel)
 
 # Remove corrupted region file
 rm servers/rlcraft/data/world/region/r.X.Z.mca

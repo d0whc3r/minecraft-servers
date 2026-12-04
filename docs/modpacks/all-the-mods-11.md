@@ -19,7 +19,7 @@ tech, magic, exploration and quests, updated continuously by the ATM team.
 ## Quick Start
 
 ```bash
-./scripts/start-server.sh all-the-mods-11
+mcservers start all-the-mods-11
 docker logs -f mc-all-the-mods-11
 # Wait for: "Done! For help, type 'help'"
 ```
@@ -88,7 +88,7 @@ keep it when tuning.
 
 Beta builds can be breaking. The pin keeps the server on 0.7.0-beta until you
 explicitly update `CF_FILE_ID`; worlds should be backed up
-(`./scripts/backup.sh all-the-mods-11`) before bumping.
+(`mcservers tui  # select all-the-mods-11 and press b to back up (or use the web panel)`) before bumping.
 
 ## Resources
 

@@ -15,7 +15,7 @@ label when the container exists, or derived from the `.env` for servers that
 have not been created yet. Players always connect through `MC_ROUTER_PORT`;
 RCON stays on loopback and the TUI console reaches it via `docker exec`.
 
-Usage: `./scripts/tui.sh` or `pnpm tui` (from the repository root).
+Usage: `mcservers tui` (built into the unified Go CLI; see [docs/TUI.md](../../docs/TUI.md)).
 
 ## Architecture (layers)
 

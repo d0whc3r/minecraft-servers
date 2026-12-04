@@ -46,8 +46,8 @@ and has no unsafe archive paths.
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh prehistoric-world
-./scripts/start-server.sh prehistoric-world
+mcservers profile validate official:prehistoric-world
+mcservers start prehistoric-world
 docker logs -f mc-prehistoric-world
 ```
 
@@ -98,16 +98,16 @@ can expose further upstream packaging mistakes.
 
 ```bash
 # Start
-./scripts/start-server.sh prehistoric-world
+mcservers start prehistoric-world
 
 # Follow logs
 docker logs -f mc-prehistoric-world
 
 # Stop
-./scripts/stop-server.sh prehistoric-world
+mcservers stop prehistoric-world
 
 # Back up
-./scripts/backup.sh prehistoric-world
+mcservers tui  # select prehistoric-world and press b to back up (or use the web panel)
 ```
 
 ## Troubleshooting

@@ -32,8 +32,8 @@ The pack author recommends 8 GB for the server. OTG uses both the level type and
 3. Stage the ZIP at `servers/rlcraft-dregora/mods/rlcraft-dregora-1.1.2b-server.zip`. The profile requires that file on first start and applies it to the mounted data directory. Keep the world-generation settings from the profile, including `LEVEL=DregoraRL` and `LEVEL_TYPE=OTG`.
 
 ```bash
-./scripts/validate-config.sh rlcraft-dregora
-./scripts/start-server.sh rlcraft-dregora
+mcservers profile validate official:rlcraft-dregora
+mcservers start rlcraft-dregora
 docker logs -f mc-rlcraft-dregora
 ```
 
@@ -42,8 +42,8 @@ Wait for the server to log `Done!` before connecting. First boot and client conn
 Stop and back up the server with the repository scripts.
 
 ```bash
-./scripts/stop-server.sh rlcraft-dregora
-./scripts/backup.sh rlcraft-dregora
+mcservers stop rlcraft-dregora
+mcservers tui  # select rlcraft-dregora and press b to back up (or use the web panel)
 ```
 
 ## Client and connection

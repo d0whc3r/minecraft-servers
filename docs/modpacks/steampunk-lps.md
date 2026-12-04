@@ -30,8 +30,8 @@ Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned mai
 SteamPunk also has a separately versioned Minecraft 1.19.2 branch. Use the 1.20.1 v19 files linked above.
 
 ```bash
-./scripts/validate-config.sh steampunk-lps
-./scripts/start-server.sh steampunk-lps
+mcservers profile validate official:steampunk-lps
+mcservers start steampunk-lps
 docker logs -f mc-steampunk-lps
 ```
 
@@ -40,6 +40,6 @@ Players install the pinned client release and connect to `steampunk-lps.<MC_ROUT
 ## Server management
 
 ```bash
-./scripts/stop-server.sh steampunk-lps
-./scripts/backup.sh steampunk-lps
+mcservers stop steampunk-lps
+mcservers tui  # select steampunk-lps and press b to back up (or use the web panel)
 ```

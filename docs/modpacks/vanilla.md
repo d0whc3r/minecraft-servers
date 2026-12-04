@@ -51,7 +51,7 @@ VIEW_DISTANCE=10
 
 ```bash
 # Start vanilla server
-./scripts/start-server.sh vanilla
+mcservers start vanilla
 
 # First start: ~2 minutes
 docker logs -f mc-vanilla
@@ -150,11 +150,11 @@ Vanilla worlds typically smaller than modded:
 
 ```bash
 # Create backup
-./scripts/backup.sh vanilla
+mcservers tui  # select vanilla and press b to back up (or use the web panel)
 
 # Automate
 crontab -e
-0 3 * * * /path/to/scripts/backup.sh vanilla
+0 3 * * * mcservers tui  # back up vanilla via TUI or web panel
 ```
 
 ## Admin Commands
@@ -210,7 +210,7 @@ mkdir servers/vanilla/data/plugins
 # Place plugin .jar files here
 
 # Restart server
-./scripts/restart-server.sh vanilla
+mcservers restart vanilla
 ```
 
 **Note**: Plugins are optional. Server works perfectly without any.
@@ -275,7 +275,7 @@ docker exec -it mc-vanilla rcon-cli timings paste
 
 ```bash
 # Backup first!
-./scripts/backup.sh vanilla
+mcservers tui  # select vanilla and press b to back up (or use the web panel)
 
 # Delete corrupted region file
 rm servers/vanilla/data/world/region/r.X.Z.mca
@@ -346,7 +346,7 @@ rm servers/vanilla/data/world/region/r.X.Z.mca
 
 ```bash
 # Backup world first!
-./scripts/backup.sh vanilla
+mcservers tui  # select vanilla and press b to back up (or use the web panel)
 
 # Stop server
 docker stop mc-vanilla

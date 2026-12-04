@@ -26,8 +26,8 @@ The pack combines automation and creature spawning. Start with the configured al
 ## Quick start
 
 ```bash
-./scripts/validate-config.sh all-the-mons
-./scripts/start-server.sh all-the-mons
+mcservers profile validate official:all-the-mons
+mcservers start all-the-mons
 docker logs -f mc-all-the-mons
 ```
 
@@ -36,8 +36,8 @@ Wait for the server to log `Done!` before connecting. First boot and client conn
 Stop and back up the server with the repository scripts.
 
 ```bash
-./scripts/stop-server.sh all-the-mons
-./scripts/backup.sh all-the-mons
+mcservers stop all-the-mons
+mcservers tui  # select all-the-mons and press b to back up (or use the web panel)
 ```
 
 ## Client and connection

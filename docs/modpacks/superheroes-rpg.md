@@ -41,8 +41,8 @@ the Minecraft 1.21.1 and NeoForge 21.1 requirements.
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh superheroes-rpg
-./scripts/start-server.sh superheroes-rpg
+mcservers profile validate official:superheroes-rpg
+mcservers start superheroes-rpg
 docker logs -f mc-superheroes-rpg
 ```
 
@@ -105,16 +105,16 @@ Verified on `2026-12-02`:
 
 ```bash
 # Start
-./scripts/start-server.sh superheroes-rpg
+mcservers start superheroes-rpg
 
 # Follow logs
 docker logs -f mc-superheroes-rpg
 
 # Stop
-./scripts/stop-server.sh superheroes-rpg
+mcservers stop superheroes-rpg
 
 # Back up
-./scripts/backup.sh superheroes-rpg
+mcservers tui  # select superheroes-rpg and press b to back up (or use the web panel)
 ```
 
 ## Troubleshooting

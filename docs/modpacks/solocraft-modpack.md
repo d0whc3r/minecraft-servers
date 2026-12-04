@@ -14,7 +14,7 @@ SoloCraft is a carefully curated survival modpack designed specifically for solo
 
 ```bash
 # Start the server
-./scripts/start-server.sh solocraft-modpack
+mcservers start solocraft-modpack
 
 # Monitor startup (first time will take 5-10 minutes)
 docker logs -f mc-solocraft-modpack
@@ -94,7 +94,7 @@ Edit `config/modpacks/solocraft-modpack.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh solocraft-modpack
+mcservers restart solocraft-modpack
 ```
 
 ### Autopause (Recommended for Solo Play)
@@ -125,22 +125,22 @@ Players need to install the SoloCraft modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh solocraft-modpack
+mcservers start solocraft-modpack
 
 # Stop server
-./scripts/stop-server.sh solocraft-modpack
+mcservers stop solocraft-modpack
 
 # Restart server
-./scripts/restart-server.sh solocraft-modpack
+mcservers restart solocraft-modpack
 
 # View logs
 docker logs -f mc-solocraft-modpack
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh solocraft-modpack
+mcservers tui  # select solocraft-modpack and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -196,7 +196,7 @@ MEMORY=4G
 ### Clients can't connect
 
 1. Ensure client has SoloCraft modpack installed
-2. Verify the route `solocraft-modpack.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `solocraft-modpack.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep solocraft`
 4. Check server logs for errors
 
@@ -204,7 +204,7 @@ MEMORY=4G
 
 ```bash
 # Restore from backup
-./scripts/restore.sh solocraft-modpack backups/solocraft-modpack/backup-YYYY-MM-DD.tar.gz
+mcservers serve  # restore solocraft-modpack from the web panel Backups tab
 ```
 
 ## Gameplay Tips
@@ -229,7 +229,7 @@ ENABLE_WHITELIST=true
 WHITELIST=player1,player2,player3
 
 # Restart server
-./scripts/restart-server.sh solocraft-modpack
+mcservers restart solocraft-modpack
 ```
 
 ## Modpack Updates
@@ -238,7 +238,7 @@ To update the modpack to the latest version:
 
 ```bash
 # Stop server
-./scripts/stop-server.sh solocraft-modpack
+mcservers stop solocraft-modpack
 
 # Update happens automatically on next start
 # Or force update:
@@ -246,7 +246,7 @@ To update the modpack to the latest version:
 MODRINTH_FORCE_SYNCHRONIZE=true
 
 # Start server
-./scripts/start-server.sh solocraft-modpack
+mcservers start solocraft-modpack
 
 # Remove force flag after update
 ```
@@ -261,10 +261,10 @@ MODRINTH_FORCE_SYNCHRONIZE=true
 
 ```bash
 # Manual backup
-./scripts/backup.sh solocraft-modpack
+mcservers tui  # select solocraft-modpack and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh solocraft-modpack
+0 2 * * * mcservers tui  # back up solocraft-modpack via TUI or web panel
 ```
 
 ## Support

@@ -14,7 +14,7 @@ Solo Leveling - Shadows is the ultimate Solo Leveling experience, featuring over
 
 ```bash
 # Start the server
-./scripts/start-server.sh solo-leveling-shadows
+mcservers start solo-leveling-shadows
 
 # Monitor startup (first time will take 15-20 minutes)
 docker logs -f mc-solo-leveling-shadows
@@ -113,7 +113,7 @@ Edit `config/modpacks/solo-leveling-shadows.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh solo-leveling-shadows
+mcservers restart solo-leveling-shadows
 ```
 
 ## Client Setup
@@ -131,22 +131,22 @@ Players need to install the Solo Leveling - Shadows modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh solo-leveling-shadows
+mcservers start solo-leveling-shadows
 
 # Stop server
-./scripts/stop-server.sh solo-leveling-shadows
+mcservers stop solo-leveling-shadows
 
 # Restart server
-./scripts/restart-server.sh solo-leveling-shadows
+mcservers restart solo-leveling-shadows
 
 # View logs
 docker logs -f mc-solo-leveling-shadows
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh solo-leveling-shadows
+mcservers tui  # select solo-leveling-shadows and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -247,7 +247,7 @@ MEMORY=8G
 ### Clients can't connect
 
 1. Ensure client has Solo Leveling - Shadows modpack installed
-2. Verify the route `solo-leveling-shadows.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `solo-leveling-shadows.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep solo-leveling-shadows`
 4. Check server logs for errors
 
@@ -282,7 +282,7 @@ ENABLE_WHITELIST=true
 WHITELIST=player1,player2,player3
 
 # Restart server
-./scripts/restart-server.sh solo-leveling-shadows
+mcservers restart solo-leveling-shadows
 ```
 
 ## Modpack Updates
@@ -291,7 +291,7 @@ To update the modpack to the latest version:
 
 ```bash
 # Stop server
-./scripts/stop-server.sh solo-leveling-shadows
+mcservers stop solo-leveling-shadows
 
 # Update happens automatically on next start
 # Or force update:
@@ -299,7 +299,7 @@ To update the modpack to the latest version:
 CF_FORCE_SYNCHRONIZE=true
 
 # Start server
-./scripts/start-server.sh solo-leveling-shadows
+mcservers start solo-leveling-shadows
 
 # Remove force flag after update
 ```
@@ -322,10 +322,10 @@ CF_FORCE_SYNCHRONIZE=true
 
 ```bash
 # Manual backup
-./scripts/backup.sh solo-leveling-shadows
+mcservers tui  # select solo-leveling-shadows and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh solo-leveling-shadows
+0 2 * * * mcservers tui  # back up solo-leveling-shadows via TUI or web panel
 ```
 
 ## Support

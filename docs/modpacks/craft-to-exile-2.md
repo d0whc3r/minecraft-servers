@@ -31,8 +31,8 @@ Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned mai
 The pack author's server instructions specify Java 17. Include entry to a shared map instance with two clients when checking gameplay.
 
 ```bash
-./scripts/validate-config.sh craft-to-exile-2
-./scripts/start-server.sh craft-to-exile-2
+mcservers profile validate official:craft-to-exile-2
+mcservers start craft-to-exile-2
 docker logs -f mc-craft-to-exile-2
 ```
 
@@ -41,6 +41,6 @@ Players install the pinned client release and connect to `craft-to-exile-2.<MC_R
 ## Server management
 
 ```bash
-./scripts/stop-server.sh craft-to-exile-2
-./scripts/backup.sh craft-to-exile-2
+mcservers stop craft-to-exile-2
+mcservers tui  # select craft-to-exile-2 and press b to back up (or use the web panel)
 ```

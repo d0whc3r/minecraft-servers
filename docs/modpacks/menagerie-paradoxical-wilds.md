@@ -16,8 +16,8 @@ from the older `menagerie` profile and has its own world, container, and backups
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh menagerie-paradoxical-wilds
-./scripts/start-server.sh menagerie-paradoxical-wilds
+mcservers profile validate official:menagerie-paradoxical-wilds
+mcservers start menagerie-paradoxical-wilds
 docker logs -f mc-menagerie-paradoxical-wilds
 # Wait for: "Done! For help, type 'help'"
 ```
@@ -72,8 +72,8 @@ be used as the manifest input.
 Before changing the pinned release:
 
 ```bash
-./scripts/backup.sh menagerie-paradoxical-wilds
-./scripts/stop-server.sh menagerie-paradoxical-wilds
+mcservers tui  # select menagerie-paradoxical-wilds and press b to back up (or use the web panel)
+mcservers stop menagerie-paradoxical-wilds
 ```
 
 Update the main-file URL only after checking its Minecraft, loader, and Java

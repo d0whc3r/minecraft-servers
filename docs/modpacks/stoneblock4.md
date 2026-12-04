@@ -16,7 +16,7 @@ top-rated packs of 2025 and actively updated into 2026.
 ## Quick Start
 
 ```bash
-./scripts/start-server.sh stoneblock4
+mcservers start stoneblock4
 docker logs -f mc-stoneblock4
 # Wait for: "Done! For help, type 'help'"
 ```

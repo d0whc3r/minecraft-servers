@@ -17,7 +17,7 @@ and collect hundreds of unique weapons and artifacts.
 
 ```bash
 # Start the server
-./scripts/start-server.sh prominence-2
+mcservers start prominence-2
 
 # Monitor startup (first time will take 5-10 minutes)
 docker logs -f mc-prominence-2
@@ -62,7 +62,7 @@ MEMORY=6G
 USE_AIKAR_FLAGS=true
 ```
 
-After changes: `./scripts/restart-server.sh prominence-2`
+After changes: `mcservers restart prominence-2`
 
 The config excludes a few client-side helpers (`MODRINTH_EXCLUDE_FILES`) that the pack
 mistakenly marks as server-compatible; they depend on client-only mods and break mod
@@ -71,12 +71,12 @@ resolution on a dedicated server. Keep that exclusion if you tune the config.
 ## Server Management
 
 ```bash
-./scripts/start-server.sh prominence-2
-./scripts/stop-server.sh prominence-2
-./scripts/restart-server.sh prominence-2
+mcservers start prominence-2
+mcservers stop prominence-2
+mcservers restart prominence-2
 docker logs -f mc-prominence-2
-./scripts/list-servers.sh
-./scripts/backup.sh prominence-2
+mcservers tui --dump table
+mcservers tui  # select prominence-2 and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -97,7 +97,7 @@ docker logs mc-prominence-2
 ### Clients can't connect
 
 1. Ensure the client has Prominence II: Hasturian Era (Fabric) installed
-2. Verify the route `prominence-2.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `prominence-2.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify the server is running: `docker ps | grep prominence-2`
 
 ## Resources

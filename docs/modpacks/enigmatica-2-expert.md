@@ -26,8 +26,8 @@ Use an itzg Java 25 image that includes Cleanroom integration from release 2026.
 ## Quick start
 
 ```bash
-./scripts/validate-config.sh enigmatica-2-expert
-./scripts/start-server.sh enigmatica-2-expert
+mcservers profile validate official:enigmatica-2-expert
+mcservers start enigmatica-2-expert
 docker logs -f mc-enigmatica-2-expert
 ```
 
@@ -36,8 +36,8 @@ Wait for the server to log `Done!` before connecting. First boot and client conn
 Stop and back up the server with the repository scripts.
 
 ```bash
-./scripts/stop-server.sh enigmatica-2-expert
-./scripts/backup.sh enigmatica-2-expert
+mcservers stop enigmatica-2-expert
+mcservers tui  # select enigmatica-2-expert and press b to back up (or use the web panel)
 ```
 
 ## Client and connection

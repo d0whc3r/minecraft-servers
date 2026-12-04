@@ -16,7 +16,7 @@ want an RPG, not a kitchen sink.
 ## Quick Start
 
 ```bash
-./scripts/start-server.sh dawncraft
+mcservers start dawncraft
 docker logs -f mc-dawncraft
 # Wait for: "Done! For help, type 'help'"
 ```

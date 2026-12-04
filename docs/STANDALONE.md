@@ -21,13 +21,29 @@ Both download methods use the [latest stable GitHub Release](https://github.com/
 
 ### Install with curl
 
-On Linux or macOS, pipe the installer from GitHub Releases into `sh`. It selects the executable for your platform, checks its SHA-256 against the release's `SHA256SUMS`, and installs it to `~/.local/bin`.
+On Linux or macOS, pipe the installer from GitHub Releases into `sh`. It selects the executable for your platform, checks its SHA-256 against the release's `SHA256SUMS`, installs it to `~/.local/bin`, and automatically installs and verifies shell autocomplete (pass `--no-completion` to skip).
 
 ```sh
 curl -fsSL https://github.com/d0whc3r/minecraft-servers/releases/latest/download/install-mcservers.sh | sh
 ```
 
 Run `~/.local/bin/mcservers version` and `~/.local/bin/mcservers doctor` to check the installation. Add `~/.local/bin` to your `PATH` to use `mcservers` from any directory.
+
+### Shell autocomplete
+
+`mcservers` includes dynamic autocomplete for all commands, subcommands, flags, enum values, catalog profiles (`official:*` / `local:*`), and configured workspace servers (`start`, `stop`, `restart`, `status`, `logs`), respecting `--dir`:
+
+```sh
+mcservers completion install    # install & verify autocomplete for your current shell (zsh, bash, fish)
+mcservers completion status     # verify autocomplete is active
+mcservers completion uninstall  # remove only the managed autocomplete files and rc block
+```
+
+For manual or PowerShell setup, print the script directly:
+
+```powershell
+mcservers completion powershell | Out-String | Invoke-Expression
+```
 
 ### Download the executable
 
@@ -154,9 +170,21 @@ Select your custom profile with `mcservers create NAME local:PROFILE`. The name 
 - **CurseForge:** Add `CF_API_KEY` to `.mcservers/shared.env` for profiles that use the API. Keep that file private.
 - **Local files:** Put server-side mods under `servers/NAME/mods/` before first start. For a required pack archive, match its path in the profile. For example, [RLCraft Dregora](modpacks/rlcraft-dregora.md) uses `servers/NAME/mods/`, while [SuperHeroes RPG](modpacks/superheroes-rpg.md) uses `servers/NAME/data/`. Guides using `$MINECRAFT_ROOT` or the repository scripts refer to the cloned setup. Use the `mcservers` workspace paths for the standalone setup.
 
-## Manage servers and updates
+## Manage servers, updates, and uninstall
 
-Use `mcservers stop NAME` to stop a server and `mcservers restart NAME` to restart it. Worlds live under `servers/NAME/data/`. Back up that data and your workspace configuration before making manual instance changes. Each instance records the source revision of its copied profile. Profiles without a fixed upstream release still use the provider’s configured defaults when downloading mods. `mcservers catalog sync` downloads and verifies the latest official catalog for future instances. Upgrade the executable in place with `mcservers upgrade` (downloads the latest GitHub Release and verifies `SHA256SUMS`; pass `--version vX.Y.Z` or `--force` if needed).
+Use `mcservers stop NAME` to stop a server and `mcservers restart NAME` to restart it. Worlds live under `servers/NAME/data/`. Back up that data and your workspace configuration before making manual instance changes. Each instance records the source revision of its copied profile. Profiles without a fixed upstream release still use the provider’s configured defaults when downloading mods. `mcservers catalog sync` downloads and verifies the latest official catalog for future instances.
+
+Upgrade the executable in place with `mcservers upgrade` (downloads the latest GitHub Release, verifies `SHA256SUMS`, and verifies/refreshes shell autocomplete automatically; pass `--version vX.Y.Z`, `--force`, or `--no-completion` if needed).
+
+Uninstall `mcservers` and its managed shell autocomplete at any time while preserving your workspace (`~/minecraft-servers` worlds and backups):
+
+```sh
+mcservers uninstall
+# or via curl:
+curl -fsSL https://github.com/d0whc3r/minecraft-servers/releases/latest/download/install-mcservers.sh | sh -s -- --uninstall
+```
+
+Pass `--purge-workspace --yes` to `mcservers uninstall` if you also want to delete the workspace directory.
 
 Additional servers share the router and are addressed as `NAME.<routeDomain>`. Set `routeDomain`, `bindAddress`, and `port` in `.mcservers/workspace.json` for the network you intend to use. Configure DNS or a hosts entry for each name. Use one auto-discovering mc-router stack per Docker daemon, including any stack started from a repository checkout. For LAN access, use a profile with `ONLINE_MODE=true` before changing the bind address. An explicit workspace path keeps instances and credentials separate from a repository checkout.
 

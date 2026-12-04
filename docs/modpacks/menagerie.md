@@ -56,7 +56,7 @@ RCON_PORT=26577
 
 ```bash
 # Start Menagerie server
-./scripts/start-server.sh menagerie
+mcservers start menagerie
 
 # First start: 5-10 minutes (modpack download and setup)
 docker logs -f mc-menagerie
@@ -153,11 +153,11 @@ Common sources of lag in modded servers:
 
 ```bash
 # Create backup
-./scripts/backup.sh menagerie
+mcservers tui  # select menagerie and press b to back up (or use the web panel)
 
 # Automate daily backups
 crontab -e
-0 3 * * * /path/to/scripts/backup.sh menagerie
+0 3 * * * mcservers tui  # back up menagerie via TUI or web panel
 ```
 
 ## Admin Commands
@@ -259,7 +259,7 @@ exit
 
 ```bash
 # Backup world first!
-./scripts/backup.sh menagerie
+mcservers tui  # select menagerie and press b to back up (or use the web panel)
 
 # Stop server
 docker stop mc-menagerie
@@ -269,7 +269,7 @@ nano config/modpacks/menagerie.env
 # Verify CF_PAGE_URL is current
 
 # Restart server (will auto-download latest)
-./scripts/start-server.sh menagerie
+mcservers start menagerie
 ```
 
 ## Troubleshooting
@@ -305,7 +305,7 @@ cp -r servers/menagerie/data/world servers/menagerie/data/world.backup
 # rm servers/menagerie/data/world/region/r.X.Z.mca
 
 # Restart server
-./scripts/start-server.sh menagerie
+mcservers start menagerie
 ```
 
 ## Performance Monitoring

@@ -15,7 +15,7 @@ Cobbleverse is a comprehensive Pokemon-themed modpack featuring Cobblemon, the p
 
 ```bash
 # Start the server
-./scripts/start-server.sh cobbleverse
+mcservers start cobbleverse
 
 # Monitor startup (first time will take 5-10 minutes)
 docker logs -f mc-cobbleverse
@@ -106,7 +106,7 @@ Edit `config/modpacks/cobbleverse.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh cobbleverse
+mcservers restart cobbleverse
 ```
 
 ## Client Setup
@@ -124,22 +124,22 @@ Players need to install the Cobbleverse modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh cobbleverse
+mcservers start cobbleverse
 
 # Stop server
-./scripts/stop-server.sh cobbleverse
+mcservers stop cobbleverse
 
 # Restart server
-./scripts/restart-server.sh cobbleverse
+mcservers restart cobbleverse
 
 # View logs
 docker logs -f mc-cobbleverse
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh cobbleverse
+mcservers tui  # select cobbleverse and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -204,7 +204,7 @@ VIEW_DISTANCE=8
 ### Clients can't connect
 
 1. Ensure client has Cobbleverse modpack installed
-2. Verify the route `cobbleverse.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `cobbleverse.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep cobbleverse`
 4. Check server logs for errors
 
@@ -212,7 +212,7 @@ VIEW_DISTANCE=8
 
 ```bash
 # Restore from backup
-./scripts/restore.sh cobbleverse backups/cobbleverse/backup-YYYY-MM-DD.tar.gz
+mcservers serve  # restore cobbleverse from the web panel Backups tab
 ```
 
 ## Gameplay Notes
@@ -242,15 +242,15 @@ The server pins `MODRINTH_VERSION` in `config/modpacks/cobbleverse.env`. The Mod
 2. Confirm the server is empty and stop it. Use `stop-server.sh`, not `restart-server.sh`: a Compose restart keeps the old environment.
 3. Take a cold backup of `servers/cobbleverse/data`. Keep it until players confirm their Pokemon and items are intact.
 4. Set the new `MODRINTH_VERSION` and set `MODRINTH_FORCE_SYNCHRONIZE=true`.
-5. Start the server with `./scripts/start-server.sh cobbleverse`. The first start downloads the pack.
+5. Start the server with `mcservers start cobbleverse`. The first start downloads the pack.
 6. Wait for `Done (…)! For help, type "help"`.
 7. Check `.install-modrinth.env`, the mod list, and the datapack list. Join the server and load a chunk with player builds.
 8. Set `MODRINTH_FORCE_SYNCHRONIZE=false`.
 
 ```bash
-./scripts/stop-server.sh cobbleverse
+mcservers stop cobbleverse
 # take the backup here
-./scripts/start-server.sh cobbleverse
+mcservers start cobbleverse
 docker logs -f mc-cobbleverse
 ```
 
@@ -292,10 +292,10 @@ Automatic backups recommended for this modpack due to:
 
 ```bash
 # Manual backup
-./scripts/backup.sh cobbleverse
+mcservers tui  # select cobbleverse and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh cobbleverse
+0 2 * * * mcservers tui  # back up cobbleverse via TUI or web panel
 ```
 
 ## Support

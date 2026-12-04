@@ -32,8 +32,8 @@ Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned mai
 Upstream documents that the CurseForge server ZIP omits `vinery-1.1.4.jar`. If the installer requests the file, copy that exact JAR from the 2.1.5b client instance into `servers/create-astral/data/` and start again. If the manifest install completes but Fabric reports missing Vinery, copy the JAR into `servers/create-astral/data/mods/` before restarting. Keep Astral Vinery and its dependency installed together.
 
 ```bash
-./scripts/validate-config.sh create-astral
-./scripts/start-server.sh create-astral
+mcservers profile validate official:create-astral
+mcservers start create-astral
 docker logs -f mc-create-astral
 ```
 
@@ -42,6 +42,6 @@ Players install the pinned client release and connect to `create-astral.<MC_ROUT
 ## Server management
 
 ```bash
-./scripts/stop-server.sh create-astral
-./scripts/backup.sh create-astral
+mcservers stop create-astral
+mcservers tui  # select create-astral and press b to back up (or use the web panel)
 ```

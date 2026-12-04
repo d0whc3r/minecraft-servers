@@ -14,7 +14,7 @@ Slimes Adventure is an adventure-focused modpack designed for exploration, disco
 
 ```bash
 # Start the server
-./scripts/start-server.sh slimes-adventure
+mcservers start slimes-adventure
 
 # Monitor startup (first time will take 5-10 minutes)
 docker logs -f mc-slimes-adventure
@@ -91,7 +91,7 @@ Edit `config/modpacks/slimes-adventure.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh slimes-adventure
+mcservers restart slimes-adventure
 ```
 
 ## Client Setup
@@ -109,22 +109,22 @@ Players need to install the Slimes Adventure modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh slimes-adventure
+mcservers start slimes-adventure
 
 # Stop server
-./scripts/stop-server.sh slimes-adventure
+mcservers stop slimes-adventure
 
 # Restart server
-./scripts/restart-server.sh slimes-adventure
+mcservers restart slimes-adventure
 
 # View logs
 docker logs -f mc-slimes-adventure
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh slimes-adventure
+mcservers tui  # select slimes-adventure and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -182,7 +182,7 @@ VIEW_DISTANCE=8
 ### Clients can't connect
 
 1. Ensure client has Slimes Adventure modpack installed
-2. Verify the route `slimes-adventure.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `slimes-adventure.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep slimes-adventure`
 4. Check server logs for errors
 
@@ -190,7 +190,7 @@ VIEW_DISTANCE=8
 
 ```bash
 # Restore from backup
-./scripts/restore.sh slimes-adventure backups/slimes-adventure/backup-YYYY-MM-DD.tar.gz
+mcservers serve  # restore slimes-adventure from the web panel Backups tab
 ```
 
 ## Modpack Updates
@@ -199,7 +199,7 @@ To update the modpack to the latest version:
 
 ```bash
 # Stop server
-./scripts/stop-server.sh slimes-adventure
+mcservers stop slimes-adventure
 
 # Update happens automatically on next start
 # Or force update:
@@ -207,7 +207,7 @@ To update the modpack to the latest version:
 MODRINTH_FORCE_SYNCHRONIZE=true
 
 # Start server
-./scripts/start-server.sh slimes-adventure
+mcservers start slimes-adventure
 
 # Remove force flag after update
 ```
@@ -222,10 +222,10 @@ MODRINTH_FORCE_SYNCHRONIZE=true
 
 ```bash
 # Manual backup
-./scripts/backup.sh slimes-adventure
+mcservers tui  # select slimes-adventure and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh slimes-adventure
+0 2 * * * mcservers tui  # back up slimes-adventure via TUI or web panel
 ```
 
 ## Support

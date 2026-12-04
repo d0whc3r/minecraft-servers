@@ -17,7 +17,7 @@ configured in this repo).
 ## Quick Start
 
 ```bash
-./scripts/start-server.sh zombie-invade-100-days
+mcservers start zombie-invade-100-days
 docker logs -f mc-zombie-invade-100-days
 # Wait for: "Done! For help, type 'help'"
 ```
@@ -81,7 +81,7 @@ hours; consider pre-spawn-clearing with `/kill @e[type=...]` via RCON.
 ### Clients can't connect
 
 1. Ensure the client runs the same pack build as the server
-2. Verify the route resolves and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route resolves and mc-router is running (`mcservers tui --dump table`)
 
 ## Resources
 

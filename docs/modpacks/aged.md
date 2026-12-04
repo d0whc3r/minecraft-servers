@@ -16,8 +16,8 @@ This profile pins the stable 3.1.2 release and its exact Fabric Loader version.
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh aged
-./scripts/start-server.sh aged
+mcservers profile validate official:aged
+mcservers start aged
 docker logs -f mc-aged
 # Wait for: "Done! For help, type 'help'"
 ```

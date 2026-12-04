@@ -16,8 +16,8 @@ release unless the authors publish a critical fix.
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh landscapes-reimagined-genesis
-./scripts/start-server.sh landscapes-reimagined-genesis
+mcservers profile validate official:landscapes-reimagined-genesis
+mcservers start landscapes-reimagined-genesis
 docker logs -f mc-landscapes-reimagined-genesis
 # Wait for: "Done! For help, type 'help'"
 ```

@@ -17,8 +17,8 @@ Modrinth modpack release available when it was checked.
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh blockfront
-./scripts/start-server.sh blockfront
+mcservers profile validate official:blockfront
+mcservers start blockfront
 docker logs -f mc-blockfront
 # Wait for: "Done! For help, type 'help'"
 ```
@@ -76,11 +76,11 @@ maps, or player count require it.
 ## Server Management
 
 ```bash
-./scripts/start-server.sh blockfront
-./scripts/stop-server.sh blockfront
-./scripts/restart-server.sh blockfront
+mcservers start blockfront
+mcservers stop blockfront
+mcservers restart blockfront
 docker logs -f mc-blockfront
-./scripts/backup.sh blockfront
+mcservers tui  # select blockfront and press b to back up (or use the web panel)
 ```
 
 ## Troubleshooting

@@ -17,7 +17,7 @@ with skyblock-specific recipes and progression gates.
 
 ```bash
 # Start the server
-./scripts/start-server.sh all-the-mods-10-sky
+mcservers start all-the-mods-10-sky
 
 # Monitor startup (first time will take 5-10 minutes)
 docker logs -f mc-all-the-mods-10-sky
@@ -62,17 +62,17 @@ MEMORY=8G
 USE_AIKAR_FLAGS=true
 ```
 
-After changes: `./scripts/restart-server.sh all-the-mods-10-sky`
+After changes: `mcservers restart all-the-mods-10-sky`
 
 ## Server Management
 
 ```bash
-./scripts/start-server.sh all-the-mods-10-sky
-./scripts/stop-server.sh all-the-mods-10-sky
-./scripts/restart-server.sh all-the-mods-10-sky
+mcservers start all-the-mods-10-sky
+mcservers stop all-the-mods-10-sky
+mcservers restart all-the-mods-10-sky
 docker logs -f mc-all-the-mods-10-sky
-./scripts/list-servers.sh
-./scripts/backup.sh all-the-mods-10-sky
+mcservers tui --dump table
+mcservers tui  # select all-the-mods-10-sky and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -93,7 +93,7 @@ docker logs mc-all-the-mods-10-sky
 ### Clients can't connect
 
 1. Ensure the client has ATM10: To the Sky (not regular ATM10) installed
-2. Verify the route `all-the-mods-10-sky.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `all-the-mods-10-sky.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify the server is running: `docker ps | grep all-the-mods-10-sky`
 
 ## Resources

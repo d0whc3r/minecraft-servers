@@ -317,7 +317,7 @@ func (m Model) emptyView() string {
 		return styleHeaderDim.Render("  no servers match '" + needle + "' — esc to clear the filter")
 	}
 	if len(m.servers) == 0 {
-		return styleHeaderDim.Render("  no servers configured — create one with scripts/add-modpack.sh")
+		return styleHeaderDim.Render("  no servers configured — create one with mcservers create <name> official:<id>")
 	}
 	return ""
 }

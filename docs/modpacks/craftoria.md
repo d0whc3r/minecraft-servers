@@ -35,8 +35,8 @@ The official server ZIP contains a launcher and setup configuration. The profile
 If the installer reports a restricted download for Apothic Nerf or another required mod, use the exact CurseForge file linked in its log and put the downloaded JAR in `servers/craftoria/data/`. The container reads that folder through `CF_DOWNLOADS_REPO` on the next start. Keep the required mod in the pack.
 
 ```bash
-./scripts/validate-config.sh craftoria
-./scripts/start-server.sh craftoria
+mcservers profile validate official:craftoria
+mcservers start craftoria
 docker logs -f mc-craftoria
 ```
 
@@ -45,6 +45,6 @@ Players install the pinned client release and connect to `craftoria.<MC_ROUTER_D
 ## Server management
 
 ```bash
-./scripts/stop-server.sh craftoria
-./scripts/backup.sh craftoria
+mcservers stop craftoria
+mcservers tui  # select craftoria and press b to back up (or use the web panel)
 ```

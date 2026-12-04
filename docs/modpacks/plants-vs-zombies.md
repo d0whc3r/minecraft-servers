@@ -16,7 +16,7 @@ gameplay while adding the PvZ tower-defense flavor.
 
 ```bash
 # Start the server
-./scripts/start-server.sh plants-vs-zombies
+mcservers start plants-vs-zombies
 
 # Monitor startup (first time downloads 174+ dependencies, may take a while)
 docker logs -f mc-plants-vs-zombies
@@ -132,9 +132,9 @@ docker logs mc-plants-vs-zombies
 ### World corruption
 
 ```bash
-./scripts/backup.sh plants-vs-zombies                    # back up current state first
+mcservers tui  # select plants-vs-zombies and press b to back up (or use the web panel)                    # back up current state first
 ls backups/plants-vs-zombies/                            # pick a good backup
-./scripts/restore.sh plants-vs-zombies <backup-file>     # restore
+mcservers serve  # restore plants-vs-zombies from the web panel Backups tab     # restore
 ```
 
 ## Additional Resources

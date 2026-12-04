@@ -26,8 +26,8 @@ Leave world generation to the pack's bundled configuration. Check that the ocean
 ## Quick start
 
 ```bash
-./scripts/validate-config.sh ftb-oceanblock-2
-./scripts/start-server.sh ftb-oceanblock-2
+mcservers profile validate official:ftb-oceanblock-2
+mcservers start ftb-oceanblock-2
 docker logs -f mc-ftb-oceanblock-2
 ```
 
@@ -36,8 +36,8 @@ Wait for the server to log `Done!` before connecting. First boot and client conn
 Stop and back up the server with the repository scripts.
 
 ```bash
-./scripts/stop-server.sh ftb-oceanblock-2
-./scripts/backup.sh ftb-oceanblock-2
+mcservers stop ftb-oceanblock-2
+mcservers tui  # select ftb-oceanblock-2 and press b to back up (or use the web panel)
 ```
 
 ## Client and connection

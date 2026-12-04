@@ -14,7 +14,7 @@ My Hero Adventure brings the world of My Hero Academia to Minecraft! Train to be
 
 ```bash
 # Start the server
-./scripts/start-server.sh my-hero-adventure
+mcservers start my-hero-adventure
 
 # Monitor startup (first time will take 10-15 minutes)
 docker logs -f mc-my-hero-adventure
@@ -112,7 +112,7 @@ Edit `config/modpacks/my-hero-adventure.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh my-hero-adventure
+mcservers restart my-hero-adventure
 ```
 
 ## Client Setup
@@ -130,22 +130,22 @@ Players need to install the My Hero Adventure modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh my-hero-adventure
+mcservers start my-hero-adventure
 
 # Stop server
-./scripts/stop-server.sh my-hero-adventure
+mcservers stop my-hero-adventure
 
 # Restart server
-./scripts/restart-server.sh my-hero-adventure
+mcservers restart my-hero-adventure
 
 # View logs
 docker logs -f mc-my-hero-adventure
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh my-hero-adventure
+mcservers tui  # select my-hero-adventure and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -239,7 +239,7 @@ MEMORY=6G
 ### Clients can't connect
 
 1. Ensure client has My Hero Adventure modpack installed
-2. Verify the route `my-hero-adventure.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `my-hero-adventure.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep my-hero-adventure`
 4. Check server logs for errors
 
@@ -261,7 +261,7 @@ ENABLE_WHITELIST=true
 WHITELIST=player1,player2,player3
 
 # Restart server
-./scripts/restart-server.sh my-hero-adventure
+mcservers restart my-hero-adventure
 ```
 
 ## Modpack Updates
@@ -270,7 +270,7 @@ To update the modpack to the latest version:
 
 ```bash
 # Stop server
-./scripts/stop-server.sh my-hero-adventure
+mcservers stop my-hero-adventure
 
 # Update happens automatically on next start
 # Or force update:
@@ -278,7 +278,7 @@ To update the modpack to the latest version:
 CF_FORCE_SYNCHRONIZE=true
 
 # Start server
-./scripts/start-server.sh my-hero-adventure
+mcservers start my-hero-adventure
 
 # Remove force flag after update
 ```
@@ -300,10 +300,10 @@ CF_FORCE_SYNCHRONIZE=true
 
 ```bash
 # Manual backup
-./scripts/backup.sh my-hero-adventure
+mcservers tui  # select my-hero-adventure and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh my-hero-adventure
+0 2 * * * mcservers tui  # back up my-hero-adventure via TUI or web panel
 ```
 
 ## Support

@@ -16,8 +16,8 @@ not the optional alpha Distant Horizons edition.
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh deceasedcraft
-./scripts/start-server.sh deceasedcraft
+mcservers profile validate official:deceasedcraft
+mcservers start deceasedcraft
 docker logs -f mc-deceasedcraft
 # Wait for: "Done! For help, type 'help'"
 ```
@@ -83,7 +83,7 @@ author recommends generating another world because progression may be affected.
 - The author specifies 8GB as the minimum server allocation and recommends 10GB or more.
 - Keep `MEMORY`, `INIT_MEMORY`, and `MAX_MEMORY` aligned when changing the limit.
 - Generated cities are expensive; reduce view distance before removing content.
-- Run `./scripts/backup.sh deceasedcraft` before updates or world regeneration.
+- Run `mcservers tui  # select deceasedcraft and press b to back up (or use the web panel)` before updates or world regeneration.
 
 ## Troubleshooting
 

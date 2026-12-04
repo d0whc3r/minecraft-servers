@@ -16,8 +16,8 @@ the official Topography settings required to generate the classic world.
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh skyfactory4
-./scripts/start-server.sh skyfactory4
+mcservers profile validate official:skyfactory4
+mcservers start skyfactory4
 docker logs -f mc-skyfactory4
 # Wait for: "Done! For help, type 'help'"
 ```

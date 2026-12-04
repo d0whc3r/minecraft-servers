@@ -26,8 +26,8 @@ Install the official Third Edition release, 3.22.1. Vault Hunters Third Edition 
 ## Quick start
 
 ```bash
-./scripts/validate-config.sh vault-hunters-3
-./scripts/start-server.sh vault-hunters-3
+mcservers profile validate official:vault-hunters-3
+mcservers start vault-hunters-3
 docker logs -f mc-vault-hunters-3
 ```
 
@@ -36,8 +36,8 @@ Wait for the server to log `Done!` before connecting. First boot and client conn
 Stop and back up the server with the repository scripts.
 
 ```bash
-./scripts/stop-server.sh vault-hunters-3
-./scripts/backup.sh vault-hunters-3
+mcservers stop vault-hunters-3
+mcservers tui  # select vault-hunters-3 and press b to back up (or use the web panel)
 ```
 
 ## Client and connection

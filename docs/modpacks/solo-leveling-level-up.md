@@ -14,7 +14,7 @@ Solo Leveling: Level Up! brings the Solo Leveling universe to Minecraft with a c
 
 ```bash
 # Start the server
-./scripts/start-server.sh solo-leveling-level-up
+mcservers start solo-leveling-level-up
 
 # Monitor startup (first time will take 10-15 minutes)
 docker logs -f mc-solo-leveling-level-up
@@ -112,7 +112,7 @@ Edit `config/modpacks/solo-leveling-level-up.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh solo-leveling-level-up
+mcservers restart solo-leveling-level-up
 ```
 
 ## Client Setup
@@ -130,22 +130,22 @@ Players need to install the Solo Leveling - Level Up modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh solo-leveling-level-up
+mcservers start solo-leveling-level-up
 
 # Stop server
-./scripts/stop-server.sh solo-leveling-level-up
+mcservers stop solo-leveling-level-up
 
 # Restart server
-./scripts/restart-server.sh solo-leveling-level-up
+mcservers restart solo-leveling-level-up
 
 # View logs
 docker logs -f mc-solo-leveling-level-up
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh solo-leveling-level-up
+mcservers tui  # select solo-leveling-level-up and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -236,7 +236,7 @@ MEMORY=6G
 ### Clients can't connect
 
 1. Ensure client has Solo Leveling - Level Up modpack installed
-2. Verify the route `solo-leveling-level-up.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `solo-leveling-level-up.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep solo-leveling-level-up`
 4. Check server logs for errors
 
@@ -260,7 +260,7 @@ ENABLE_WHITELIST=true
 WHITELIST=player1,player2,player3
 
 # Restart server
-./scripts/restart-server.sh solo-leveling-level-up
+mcservers restart solo-leveling-level-up
 ```
 
 ## Modpack Updates
@@ -269,7 +269,7 @@ To update the modpack to the latest version:
 
 ```bash
 # Stop server
-./scripts/stop-server.sh solo-leveling-level-up
+mcservers stop solo-leveling-level-up
 
 # Update happens automatically on next start
 # Or force update:
@@ -277,7 +277,7 @@ To update the modpack to the latest version:
 CF_FORCE_SYNCHRONIZE=true
 
 # Start server
-./scripts/start-server.sh solo-leveling-level-up
+mcservers start solo-leveling-level-up
 
 # Remove force flag after update
 ```
@@ -300,10 +300,10 @@ CF_FORCE_SYNCHRONIZE=true
 
 ```bash
 # Manual backup
-./scripts/backup.sh solo-leveling-level-up
+mcservers tui  # select solo-leveling-level-up and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh solo-leveling-level-up
+0 2 * * * mcservers tui  # back up solo-leveling-level-up via TUI or web panel
 ```
 
 ## Support

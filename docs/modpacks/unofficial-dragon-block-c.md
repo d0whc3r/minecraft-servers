@@ -14,7 +14,7 @@ Unofficial Dragon Block C brings the epic Dragon Ball universe to Minecraft. Bec
 
 ```bash
 # Start the server
-./scripts/start-server.sh unofficial-dragon-block-c
+mcservers start unofficial-dragon-block-c
 
 # Monitor startup (first time will take 10-15 minutes)
 docker logs -f mc-unofficial-dragon-block-c
@@ -113,7 +113,7 @@ Edit `config/modpacks/unofficial-dragon-block-c.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh unofficial-dragon-block-c
+mcservers restart unofficial-dragon-block-c
 ```
 
 ## Client Setup
@@ -131,22 +131,22 @@ Players need to install the Unofficial Dragon Block C modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh unofficial-dragon-block-c
+mcservers start unofficial-dragon-block-c
 
 # Stop server
-./scripts/stop-server.sh unofficial-dragon-block-c
+mcservers stop unofficial-dragon-block-c
 
 # Restart server
-./scripts/restart-server.sh unofficial-dragon-block-c
+mcservers restart unofficial-dragon-block-c
 
 # View logs
 docker logs -f mc-unofficial-dragon-block-c
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh unofficial-dragon-block-c
+mcservers tui  # select unofficial-dragon-block-c and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -213,7 +213,7 @@ ENABLE_WHITELIST=true
 WHITELIST=player1,player2,player3
 
 # Restart server
-./scripts/restart-server.sh unofficial-dragon-block-c
+mcservers restart unofficial-dragon-block-c
 ```
 
 ## Troubleshooting
@@ -242,7 +242,7 @@ MEMORY=6G
 ### Clients can't connect
 
 1. Ensure client has Unofficial Dragon Block C modpack installed
-2. Verify the route `unofficial-dragon-block-c.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `unofficial-dragon-block-c.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep unofficial-dragon-block-c`
 4. Check server logs for errors
 
@@ -250,7 +250,7 @@ MEMORY=6G
 
 ```bash
 # Restore from backup
-./scripts/restore.sh unofficial-dragon-block-c backups/unofficial-dragon-block-c/backup-YYYY-MM-DD.tar.gz
+mcservers serve  # restore unofficial-dragon-block-c from the web panel Backups tab
 ```
 
 ## Modpack Updates
@@ -259,7 +259,7 @@ To update the modpack to the latest version:
 
 ```bash
 # Stop server
-./scripts/stop-server.sh unofficial-dragon-block-c
+mcservers stop unofficial-dragon-block-c
 
 # Update happens automatically on next start
 # Or force update:
@@ -267,7 +267,7 @@ To update the modpack to the latest version:
 CF_FORCE_SYNCHRONIZE=true
 
 # Start server
-./scripts/start-server.sh unofficial-dragon-block-c
+mcservers start unofficial-dragon-block-c
 
 # Remove force flag after update
 ```
@@ -288,10 +288,10 @@ CF_FORCE_SYNCHRONIZE=true
 
 ```bash
 # Manual backup
-./scripts/backup.sh unofficial-dragon-block-c
+mcservers tui  # select unofficial-dragon-block-c and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh unofficial-dragon-block-c
+0 2 * * * mcservers tui  # back up unofficial-dragon-block-c via TUI or web panel
 ```
 
 ## Support

@@ -17,7 +17,7 @@ multiplayer servers.
 
 ```bash
 # Start the server
-./scripts/start-server.sh cursed-walking
+mcservers start cursed-walking
 
 # Monitor startup (first time will take 5-10 minutes)
 docker logs -f mc-cursed-walking
@@ -63,7 +63,7 @@ DIFFICULTY=hard
 USE_AIKAR_FLAGS=true
 ```
 
-After changes: `./scripts/restart-server.sh cursed-walking`
+After changes: `mcservers restart cursed-walking`
 
 The config excludes the client-only shader mods (`CF_EXCLUDE_MODS="oculus,colorwheel"`):
 they are not flagged as client-only in the pack manifest and crash the server at mod
@@ -72,12 +72,12 @@ loading. Keep that exclusion if you tune the config.
 ## Server Management
 
 ```bash
-./scripts/start-server.sh cursed-walking
-./scripts/stop-server.sh cursed-walking
-./scripts/restart-server.sh cursed-walking
+mcservers start cursed-walking
+mcservers stop cursed-walking
+mcservers restart cursed-walking
 docker logs -f mc-cursed-walking
-./scripts/list-servers.sh
-./scripts/backup.sh cursed-walking
+mcservers tui --dump table
+mcservers tui  # select cursed-walking and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -98,7 +98,7 @@ docker logs mc-cursed-walking
 ### Clients can't connect
 
 1. Ensure the client has Cursed Walking (same pack version) installed
-2. Verify the route `cursed-walking.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `cursed-walking.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify the server is running: `docker ps | grep cursed-walking`
 
 ## Resources

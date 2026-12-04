@@ -30,8 +30,8 @@ Set `CF_API_KEY` in the shared environment. Auto CurseForge reads the pinned mai
 Upstream labels its matching server ZIP 4.2.2a. Its changelog identifies a fix to the server ZIP's launch arguments. The repository launcher supplies its own JVM arguments while installing the 4.2.2 manifest.
 
 ```bash
-./scripts/validate-config.sh society-sunlit
-./scripts/start-server.sh society-sunlit
+mcservers profile validate official:society-sunlit
+mcservers start society-sunlit
 docker logs -f mc-society-sunlit
 ```
 
@@ -40,6 +40,6 @@ Players install the pinned client release and connect to `society-sunlit.<MC_ROU
 ## Server management
 
 ```bash
-./scripts/stop-server.sh society-sunlit
-./scripts/backup.sh society-sunlit
+mcservers stop society-sunlit
+mcservers tui  # select society-sunlit and press b to back up (or use the web panel)
 ```

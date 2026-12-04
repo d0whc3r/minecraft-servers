@@ -16,8 +16,8 @@ published Modrinth release and its exact Forge version.
 ## Quick Start
 
 ```bash
-./scripts/validate-config.sh parasites-reloaded
-./scripts/start-server.sh parasites-reloaded
+mcservers profile validate official:parasites-reloaded
+mcservers start parasites-reloaded
 docker logs -f mc-parasites-reloaded
 # Wait for: "Done! For help, type 'help'"
 ```

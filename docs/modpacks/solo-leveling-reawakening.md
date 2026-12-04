@@ -14,7 +14,7 @@ Solo Leveling - Reawakening transforms Minecraft into an immersive hunting exper
 
 ```bash
 # Start the server
-./scripts/start-server.sh solo-leveling-reawakening
+mcservers start solo-leveling-reawakening
 
 # Monitor startup (first time will take 10-15 minutes)
 docker logs -f mc-solo-leveling-reawakening
@@ -113,7 +113,7 @@ Edit `config/modpacks/solo-leveling-reawakening.env` to customize:
 After changes, restart the server:
 
 ```bash
-./scripts/restart-server.sh solo-leveling-reawakening
+mcservers restart solo-leveling-reawakening
 ```
 
 ## Client Setup
@@ -131,22 +131,22 @@ Players need to install the Solo Leveling - Reawakening modpack to connect:
 
 ```bash
 # Start server
-./scripts/start-server.sh solo-leveling-reawakening
+mcservers start solo-leveling-reawakening
 
 # Stop server
-./scripts/stop-server.sh solo-leveling-reawakening
+mcservers stop solo-leveling-reawakening
 
 # Restart server
-./scripts/restart-server.sh solo-leveling-reawakening
+mcservers restart solo-leveling-reawakening
 
 # View logs
 docker logs -f mc-solo-leveling-reawakening
 
 # Check status
-./scripts/list-servers.sh
+mcservers tui --dump table
 
 # Create backup
-./scripts/backup.sh solo-leveling-reawakening
+mcservers tui  # select solo-leveling-reawakening and press b to back up (or use the web panel)
 ```
 
 ## Performance Tips
@@ -213,7 +213,7 @@ ENABLE_WHITELIST=true
 WHITELIST=player1,player2,player3
 
 # Restart server
-./scripts/restart-server.sh solo-leveling-reawakening
+mcservers restart solo-leveling-reawakening
 ```
 
 ## Troubleshooting
@@ -242,7 +242,7 @@ MEMORY=6G
 ### Clients can't connect
 
 1. Ensure client has Solo Leveling - Reawakening modpack installed
-2. Verify the route `solo-leveling-reawakening.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route `solo-leveling-reawakening.<MC_ROUTER_DOMAIN>` resolves to this host (nip.io/DNS) and mc-router is running (`mcservers tui --dump table`)
 3. Verify server is running: `docker ps | grep solo-leveling`
 4. Check server logs for errors
 
@@ -250,7 +250,7 @@ MEMORY=6G
 
 ```bash
 # Restore from backup
-./scripts/restore.sh solo-leveling-reawakening backups/solo-leveling-reawakening/backup-YYYY-MM-DD.tar.gz
+mcservers serve  # restore solo-leveling-reawakening from the web panel Backups tab
 ```
 
 ## Modpack Updates
@@ -259,7 +259,7 @@ To update the modpack to the latest version:
 
 ```bash
 # Stop server
-./scripts/stop-server.sh solo-leveling-reawakening
+mcservers stop solo-leveling-reawakening
 
 # Update happens automatically on next start
 # Or force update:
@@ -267,7 +267,7 @@ To update the modpack to the latest version:
 CF_FORCE_SYNCHRONIZE=true
 
 # Start server
-./scripts/start-server.sh solo-leveling-reawakening
+mcservers start solo-leveling-reawakening
 
 # Remove force flag after update
 ```
@@ -283,10 +283,10 @@ CF_FORCE_SYNCHRONIZE=true
 
 ```bash
 # Manual backup
-./scripts/backup.sh solo-leveling-reawakening
+mcservers tui  # select solo-leveling-reawakening and press b to back up (or use the web panel)
 
 # Setup automated daily backups (cron)
-0 2 * * * /path/to/scripts/backup.sh solo-leveling-reawakening
+0 2 * * * mcservers tui  # back up solo-leveling-reawakening via TUI or web panel
 ```
 
 ## Support

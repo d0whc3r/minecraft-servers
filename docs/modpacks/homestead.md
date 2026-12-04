@@ -18,7 +18,7 @@ and light RPG touches. A recurring name in 2025/2026 "cozy modpack" guides.
 ## Quick Start
 
 ```bash
-./scripts/start-server.sh homestead
+mcservers start homestead
 docker logs -f mc-homestead
 # Wait for: "Done! For help, type 'help'"
 ```
@@ -79,7 +79,7 @@ CF_FILE_ID=8110152 # Homestead 1.3.7
 
 1. Ensure the client uses the CurseForge (Forge) build, not the Modrinth
    Fabric variant — they are different packs
-2. Verify the route resolves and mc-router is running (`./scripts/router.sh status`)
+2. Verify the route resolves and mc-router is running (`mcservers tui --dump table`)
 
 ## Resources
 
