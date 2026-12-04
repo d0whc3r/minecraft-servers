@@ -33,6 +33,7 @@ export default defineConfig({
         },
       ],
       sidebar: [
+        { label: "Back to mcservers", link: new URL(siteRoot, siteUrl).href },
         {
           label: "Getting Started",
           items: [
@@ -77,7 +78,6 @@ export default defineConfig({
         {
           label: "Project Links",
           items: [
-            { label: "Catalog Home", link: siteRoot },
             { label: ".env Builder", link: `${siteRoot}builder/` },
             { label: "Web Panel", link: `${siteRoot}panel/` },
           ],
