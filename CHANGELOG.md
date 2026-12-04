@@ -5,6 +5,17 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.7.0...v1.8.0) (2026-12-04)
+
+
+### Features
+
+* **docs:** move main site link to top of sidebar ([3e1cc19](https://github.com/d0whc3r/minecraft-servers/commit/3e1cc1945615d7a51f1de7b3e913f1bb971d522c))
+* **mcservers:** auto-create local profile on official start and add workspace defaults.env ([b267b25](https://github.com/d0whc3r/minecraft-servers/commit/b267b258716878f6dd32a7ffe8e7e9dea97eae48))
+* **mcservers:** format CLI errors with indented detail, color on TTY, and exit 2 for usage errors ([d107486](https://github.com/d0whc3r/minecraft-servers/commit/d1074869125a7d9b60f4b5512b80ef57106ffe83))
+* **mcservers:** include compose output tail and doctor hint in compose errors ([8b5a3d2](https://github.com/d0whc3r/minecraft-servers/commit/8b5a3d20a017b38ce6dff7d1ca9c7856288cd054))
+* **tui:** show the full error of the last action in the output modal ([2ac2911](https://github.com/d0whc3r/minecraft-servers/commit/2ac2911a1886b9edceca8e40a82a0eae4b67ca34))
+
 ## [1.7.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.6.0...v1.7.0) (2026-12-04)
 
 
