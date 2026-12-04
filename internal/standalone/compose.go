@@ -21,6 +21,13 @@ import (
 // Docker Engine 28 fixed local-network access to ports published on the loopback address.
 const minEngineMajor = 28
 
+var (
+	// ErrRequirement indicates a user-fixable workspace or profile requirement is unmet.
+	ErrRequirement = errors.New("unmet server requirement")
+	// ErrConflict indicates another running stack or container conflicts with this action.
+	ErrConflict = errors.New("conflicting server stack")
+)
+
 // Doctor checks for Docker (Engine/Desktop, OrbStack, Colima, Rancher Desktop) or Podman with Compose.
 func Doctor(ctx context.Context) error {
 	rt, bin, err := ResolveRuntime()
@@ -214,7 +221,7 @@ func (w Workspace) checkOtherStacks(ctx context.Context) error {
 	}
 	for _, router := range strings.Fields(routers) {
 		if router != w.routerProject() {
-			return fmt.Errorf("another Minecraft router (%s) is running; stop the other stack first", router)
+			return fmt.Errorf("%w: another Minecraft router (%s) is running; stop the other stack first", ErrConflict, router)
 		}
 	}
 	backends, err := dockerOutput(ctx, "ps", "--format", "{{.Names}}", "--filter", "label=mc-router.host")
@@ -223,7 +230,7 @@ func (w Workspace) checkOtherStacks(ctx context.Context) error {
 	}
 	for _, backend := range strings.Fields(backends) {
 		if !strings.HasPrefix(backend, w.serverPrefix()) {
-			return fmt.Errorf("another Minecraft backend (%s) advertises routes to Docker; stop the other stack first", backend)
+			return fmt.Errorf("%w: another Minecraft backend (%s) advertises routes to Docker; stop the other stack first", ErrConflict, backend)
 		}
 	}
 	return nil
@@ -269,10 +276,10 @@ func (w Workspace) checkRequirements(name string) error {
 		shared[key] = value
 	}
 	if !strings.EqualFold(shared["EULA"], "true") {
-		return fmt.Errorf("the Minecraft EULA must be accepted in %s", sharedPath)
+		return fmt.Errorf("%w: the Minecraft EULA must be accepted in %s", ErrRequirement, sharedPath)
 	}
 	if !w.isLoopback() && !strings.EqualFold(shared["ONLINE_MODE"], "true") {
-		return errors.New("serving outside loopback requires ONLINE_MODE=true in the instance profile")
+		return fmt.Errorf("%w: serving outside loopback requires ONLINE_MODE=true in the instance profile", ErrRequirement)
 	}
 	for _, key := range []string{"GENERIC_PACK", "CF_MODPACK_ZIP"} {
 		if err := checkLocalPack(dir, key, values[key]); err != nil {
@@ -280,7 +287,7 @@ func (w Workspace) checkRequirements(name string) error {
 		}
 	}
 	if strings.EqualFold(values["TYPE"], "AUTO_CURSEFORGE") && shared["CF_API_KEY"] == "" {
-		return fmt.Errorf("this profile requires a CurseForge API key: set CF_API_KEY in %s", sharedPath)
+		return fmt.Errorf("%w: this profile requires a CurseForge API key: set CF_API_KEY in %s", ErrRequirement, sharedPath)
 	}
 	return nil
 }
@@ -291,15 +298,15 @@ func checkLocalPack(dir, key, value string) error {
 		return nil
 	}
 	if !filepath.IsLocal(pack) {
-		return fmt.Errorf("%s must refer to a file inside the instance %s directory", key, mount)
+		return fmt.Errorf("%w: %s must refer to a file inside the instance %s directory", ErrRequirement, key, mount)
 	}
 	path := filepath.Join(dir, mount, filepath.FromSlash(pack))
 	info, err := os.Stat(path)
 	if err != nil {
-		return fmt.Errorf("add the server pack for %s at %s: %w", key, path, err)
+		return fmt.Errorf("%w: add the server pack for %s at %s: %w", ErrRequirement, key, path, err)
 	}
 	if !info.Mode().IsRegular() {
-		return fmt.Errorf("the server pack for %s must be a regular file: %s", key, path)
+		return fmt.Errorf("%w: the server pack for %s must be a regular file: %s", ErrRequirement, key, path)
 	}
 	return nil
 }

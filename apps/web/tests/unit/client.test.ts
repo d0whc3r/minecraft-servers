@@ -115,6 +115,20 @@ describe("api", () => {
     await expect(api("/api/x")).rejects.toThrow("server busy");
   });
 
+  it("falls back to output when an error response omits the error field", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ ok: false, output: "add the server pack for CF_MODPACK_ZIP" }),
+        {
+          status: 500,
+        },
+      ),
+    );
+    await expect(api("/api/action/superheroes-rpg/start", { method: "POST" })).rejects.toThrow(
+      "add the server pack for CF_MODPACK_ZIP",
+    );
+  });
+
   it("falls back to the HTTP status when an error body is not JSON", async () => {
     fetchMock.mockResolvedValue(new Response("<html>502</html>", { status: 502 }));
     await expect(api("/api/x")).rejects.toThrow("Error 502");

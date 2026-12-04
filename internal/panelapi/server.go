@@ -779,8 +779,16 @@ func (s *Server) handleAction(w http.ResponseWriter, r *http.Request) {
 		if out == "" {
 			out = err.Error()
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]any{
+		status := http.StatusInternalServerError
+		switch {
+		case errors.Is(err, standalone.ErrRequirement):
+			status = http.StatusBadRequest
+		case errors.Is(err, standalone.ErrConflict):
+			status = http.StatusConflict
+		}
+		writeJSON(w, status, map[string]any{
 			"ok":         false,
+			"error":      out,
 			"action":     action,
 			"server":     name,
 			"output":     out,
@@ -856,6 +864,7 @@ func (s *Server) handleBackupsRestore(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, status, map[string]any{
 			"ok":         false,
+			"error":      err.Error(),
 			"action":     "restore",
 			"server":     name,
 			"output":     err.Error(),
@@ -1029,6 +1038,7 @@ func (s *Server) handleRcon(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusBadGateway, map[string]any{
 			"ok":     false,
+			"error":  msg,
 			"output": msg,
 		})
 		return

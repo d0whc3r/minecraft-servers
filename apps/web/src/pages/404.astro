@@ -1,5 +1,6 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import { overviewHref } from "@/lib/serverLinks";
 ---
 
 <Layout
@@ -11,7 +12,7 @@ import Layout from "@/layouts/Layout.astro";
     <p class="m-0 text-dim">The address you requested does not exist.</p>
     <a
       class="inline-flex cursor-pointer items-center justify-center rounded-lg border border-transparent bg-ok px-3.5 py-2 text-sm font-semibold text-[#0c130c] no-underline transition-colors hover:bg-[#4fc782]"
-      href="/"
+      href={overviewHref()}
     >
       Back to dashboard
     </a>

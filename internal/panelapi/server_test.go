@@ -466,3 +466,41 @@ func TestOfficialCatalogProfiles(t *testing.T) {
 		t.Fatalf("expected 0 servers after disable, got %d", len(statusResp.Servers))
 	}
 }
+
+func TestActionStartRequirementErrorReturns400WithErrorField(t *testing.T) {
+	srv, _ := newTestServer(t)
+
+	do := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer secret-test-token")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Create a server whose profile requires a local CF_MODPACK_ZIP file that is not present.
+	rec := do(http.MethodPost, "/api/servers", `{"name":"modpack-zip","type":"AUTO_CURSEFORGE","extraEnv":"CF_MODPACK_ZIP=/data/pack.zip"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201 create, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(http.MethodPost, "/api/action/modpack-zip/start", `{}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for unmet CF_MODPACK_ZIP requirement, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var payload struct {
+		OK     bool   `json:"ok"`
+		Error  string `json:"error"`
+		Output string `json:"output"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode start error: %v", err)
+	}
+	if payload.OK {
+		t.Fatalf("expected ok=false, got true")
+	}
+	if !strings.Contains(payload.Error, "CF_MODPACK_ZIP") || payload.Error != payload.Output {
+		t.Fatalf("expected error and output to mention CF_MODPACK_ZIP, got error=%q output=%q", payload.Error, payload.Output)
+	}
+}

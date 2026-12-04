@@ -125,8 +125,8 @@ export async function api<T>(url: string, init?: RequestInit & { json?: unknown 
     body,
     credentials: base ? "omit" : "same-origin",
   });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(data.error ?? `Error ${res.status}`);
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string; output?: string };
+  if (!res.ok) throw new Error(data.error || data.output || `Error ${res.status}`);
   return data;
 }
 
