@@ -678,6 +678,26 @@ func resolveServeAddr(opts serveAddrOptions, lookupIface func(string) ([]net.Add
 	return net.JoinHostPort(host, strconv.Itoa(opts.Port)), nil
 }
 
+// serveToken picks the API token from --token, then MCSERVERS_API_TOKEN in the
+// environment, then MCSERVERS_API_TOKEN in defaults.env. It returns "" when
+// none is set, so the caller generates a random token.
+func serveToken(flagValue string, workspace standalone.Workspace) (string, error) {
+	if token := strings.TrimSpace(flagValue); token != "" {
+		return token, nil
+	}
+	if token := strings.TrimSpace(os.Getenv("MCSERVERS_API_TOKEN")); token != "" {
+		return token, nil
+	}
+	defaults, err := workspace.Defaults()
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(defaults["MCSERVERS_API_TOKEN"]), nil
+}
+
 func runServe(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
 	if len(args) > 0 && (args[0] == "status" || args[0] == "stop") {
 		if len(args) != 1 {
@@ -729,7 +749,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	bind := flags.String("bind", "", `interface name, IP address, or "global" (0.0.0.0)`)
 	port := flags.Int("port", defaultServePort, "TCP port to listen on (used with --bind or --global)")
 	global := flags.Bool("global", false, "listen on all network interfaces (0.0.0.0)")
-	token := flags.String("token", "", "Bearer API token (default: MCSERVERS_API_TOKEN or random)")
+	token := flags.String("token", "", "Bearer API token (default: MCSERVERS_API_TOKEN from the environment or defaults.env, else random)")
 	cors := flags.String("cors-origin", panelapi.DefaultCORSOrigin, "comma-separated allowed CORS origins")
 	tunnel := flags.String("tunnel", "none", "optional HTTPS tunnel provider: none, cloudflare, or tailscale")
 	tunnelToken := flags.String("tunnel-token", "", "Cloudflare Named Tunnel token (default: CLOUDFLARE_TUNNEL_TOKEN; implies --tunnel cloudflare)")
@@ -783,9 +803,9 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		return err
 	}
 
-	apiToken := strings.TrimSpace(*token)
-	if apiToken == "" {
-		apiToken = strings.TrimSpace(os.Getenv("MCSERVERS_API_TOKEN"))
+	apiToken, err := serveToken(*token, workspace)
+	if err != nil {
+		return err
 	}
 	generated := false
 	if apiToken == "" {

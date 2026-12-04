@@ -3,8 +3,11 @@ package main
 import (
 	"errors"
 	"net"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/d0whc3r/minecraft-servers/internal/standalone"
 )
 
 func TestResolveServeAddr(t *testing.T) {
@@ -148,5 +151,38 @@ func TestResolveServeAddr(t *testing.T) {
 				t.Fatalf("got %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestServeTokenSources(t *testing.T) {
+	dir := t.TempDir()
+	if err := standalone.Init(dir); err != nil {
+		t.Fatalf("init: %v", err)
+	}
+	ws, err := standalone.Open(dir)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defaults, err := os.OpenFile(ws.DefaultsEnvPath(), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := defaults.WriteString("MCSERVERS_API_TOKEN=from-defaults\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := defaults.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("MCSERVERS_API_TOKEN", "")
+	if got, err := serveToken("", ws); err != nil || got != "from-defaults" {
+		t.Fatalf("defaults.env token: got %q, %v", got, err)
+	}
+	t.Setenv("MCSERVERS_API_TOKEN", "from-env")
+	if got, err := serveToken("", ws); err != nil || got != "from-env" {
+		t.Fatalf("environment must win over defaults.env: got %q, %v", got, err)
+	}
+	if got, err := serveToken("from-flag", ws); err != nil || got != "from-flag" {
+		t.Fatalf("--token must win: got %q, %v", got, err)
 	}
 }

@@ -127,7 +127,7 @@ Start the management API on your host:
 mcservers serve
 ```
 
-By default it listens on `127.0.0.1:8080`, prints a generated Bearer token (or uses `--token` / `MCSERVERS_API_TOKEN`), and allows CORS + Private Network Access from `https://d0whc3r.github.io` (override with `--cors-origin`). You can also choose a specific interface or expose it on all interfaces:
+By default it listens on `127.0.0.1:8080`, prints a generated Bearer token (or uses `--token`, then `MCSERVERS_API_TOKEN` from the environment or from `defaults.env`, so the token stays the same after each restart), and allows CORS + Private Network Access from `https://d0whc3r.github.io` (override with `--cors-origin`). You can also choose a specific interface or expose it on all interfaces:
 
 ```sh
 mcservers serve --global                  # listen on 0.0.0.0:8080

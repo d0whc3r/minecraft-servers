@@ -68,6 +68,9 @@ const defaultsEnvOptional = `
 
 # CurseForge API key (required for AUTO_CURSEFORGE modpacks)
 #CF_API_KEY=
+
+# Fixed Bearer token for mcservers serve (random on each start when unset)
+#MCSERVERS_API_TOKEN=
 `
 
 var workspacePrefixPattern = regexp.MustCompile(`^mcservers-[0-9a-f]{12}$`)

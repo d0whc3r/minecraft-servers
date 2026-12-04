@@ -290,6 +290,11 @@ func (w Workspace) checkRunningAuthentication(ctx context.Context) error {
 	return nil
 }
 
+// Defaults returns the values of the workspace defaults.env.
+func (w Workspace) Defaults() (map[string]string, error) {
+	return w.mergedEnv(nil)
+}
+
 func (w Workspace) mergedEnv(serverValues map[string]string) (map[string]string, error) {
 	path := w.DefaultsEnvPath()
 	raw, err := os.ReadFile(path)
@@ -322,7 +327,7 @@ func (w Workspace) checkRequirements(name string) error {
 		return fmt.Errorf("%w: serving outside loopback requires ONLINE_MODE=true in the instance profile", ErrRequirement)
 	}
 	for _, key := range []string{"GENERIC_PACK", "CF_MODPACK_ZIP"} {
-		if err := checkLocalPack(dir, key, values[key]); err != nil {
+		if err := checkLocalPack(dir, key, values); err != nil {
 			return err
 		}
 	}
@@ -332,7 +337,16 @@ func (w Workspace) checkRequirements(name string) error {
 	return nil
 }
 
-func checkLocalPack(dir, key, value string) error {
+// localPackKinds names what each local pack key holds: GENERIC_PACK takes a
+// server pack, while CF_MODPACK_ZIP takes the client zip that CurseForge
+// refuses to hand out when the author disables third-party distribution.
+var localPackKinds = map[string]string{
+	"GENERIC_PACK":   "server pack",
+	"CF_MODPACK_ZIP": "client modpack zip",
+}
+
+func checkLocalPack(dir, key string, values map[string]string) error {
+	value, kind := values[key], localPackKinds[key]
 	mount, pack, local := strings.Cut(strings.TrimPrefix(value, "/"), "/")
 	if !strings.HasPrefix(value, "/") || !local || (mount != "data" && mount != "mods") {
 		return nil
@@ -343,12 +357,25 @@ func checkLocalPack(dir, key, value string) error {
 	path := filepath.Join(dir, mount, filepath.FromSlash(pack))
 	info, err := os.Stat(path)
 	if err != nil {
-		return fmt.Errorf("%w: add the server pack for %s at %s: %w", ErrRequirement, key, path, err)
+		hint := ""
+		if page := packDownloadPage(values); page != "" {
+			hint = fmt.Sprintf(" (download it in a browser from %s)", page)
+		}
+		return fmt.Errorf("%w: add the %s for %s at %s%s: %w", ErrRequirement, kind, key, path, hint, err)
 	}
 	if !info.Mode().IsRegular() {
-		return fmt.Errorf("%w: the server pack for %s must be a regular file: %s", ErrRequirement, key, path)
+		return fmt.Errorf("%w: the %s for %s must be a regular file: %s", ErrRequirement, kind, key, path)
 	}
 	return nil
+}
+
+// packDownloadPage returns the release page that serves the local pack, or ""
+// when the profile names none.
+func packDownloadPage(values map[string]string) string {
+	if page, file := values["CF_PAGE_URL"], values["CF_FILE_ID"]; page != "" && file != "" {
+		return strings.TrimSuffix(page, "/") + "/files/" + file
+	}
+	return values["MODPACK_URL"]
 }
 
 func (w Workspace) readServer(name string) (string, map[string]string, error) {

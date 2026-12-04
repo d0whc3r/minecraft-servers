@@ -136,13 +136,16 @@ func TestChecksLocalPackAndInternetAuthentication(t *testing.T) {
 func TestCurseForgeLocalPackStillRequiresKey(t *testing.T) {
 	ws := testWorkspace(t)
 	profile := catalog.Profile{ID: "curse", Env: []byte(
-		"TYPE=AUTO_CURSEFORGE\nVERSION=1.21.1\nMEMORY=4G\nCF_MODPACK_ZIP=/data/pack.zip\n",
+		"TYPE=AUTO_CURSEFORGE\nVERSION=1.21.1\nMEMORY=4G\nCF_MODPACK_ZIP=/data/pack.zip\n" +
+			"CF_PAGE_URL=https://www.curseforge.com/minecraft/modpacks/demo\nCF_FILE_ID=42\n",
 	)}
 	if err := ws.Create("curse", profile); err != nil {
 		t.Fatal(err)
 	}
-	if err := ws.checkRequirements("curse"); err == nil || !strings.Contains(err.Error(), "pack.zip") {
-		t.Fatalf("expected missing ZIP diagnostic, got %v", err)
+	err := ws.checkRequirements("curse")
+	if err == nil || !strings.Contains(err.Error(), "client modpack zip") || strings.Contains(err.Error(), "server pack") ||
+		!strings.Contains(err.Error(), "https://www.curseforge.com/minecraft/modpacks/demo/files/42") {
+		t.Fatalf("expected missing client zip diagnostic with its download page, got %v", err)
 	}
 	pack := filepath.Join(ws.dir, "servers", "curse", "data", "pack.zip")
 	if err := os.WriteFile(pack, nil, 0o600); err != nil {
