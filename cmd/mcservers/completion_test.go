@@ -87,7 +87,7 @@ func TestCompletionCommandsAndGlobalFlags(t *testing.T) {
 func TestCompletionWorkspaceServersRespectsDir(t *testing.T) {
 	wsDir := setupCompletionWorkspace(t)
 
-	for _, cmd := range []string{"start", "stop", "restart", "status", "logs"} {
+	for _, cmd := range []string{"stop", "restart", "status", "logs"} {
 		items, directive := computeCompletions([]string{"--dir", wsDir, cmd, ""}, "/nonexistent", nil)
 		if directive != completeDirectiveDefault {
 			t.Fatalf("%s: expected %s, got %s", cmd, completeDirectiveDefault, directive)
@@ -100,6 +100,18 @@ func TestCompletionWorkspaceServersRespectsDir(t *testing.T) {
 		filtered, _ := computeCompletions([]string{"--dir=" + wsDir, cmd, "al"}, "/nonexistent", nil)
 		if !slices.Equal(completionValues(filtered), []string{"alpha-srv"}) {
 			t.Fatalf("%s prefix filter: got %v", cmd, completionValues(filtered))
+		}
+	}
+
+	// start completes both workspace servers and catalog profiles (official:* / local:*).
+	startItems, directive := computeCompletions([]string{"--dir", wsDir, "start", ""}, "/nonexistent", nil)
+	if directive != completeDirectiveDefault {
+		t.Fatalf("start: expected %s, got %s", completeDirectiveDefault, directive)
+	}
+	startVals := completionValues(startItems)
+	for _, want := range []string{"alpha-srv", "beta-srv", "official:vanilla", "local:custom-pack"} {
+		if !slices.Contains(startVals, want) {
+			t.Fatalf("start: expected %q in completions, got %v", want, startVals)
 		}
 	}
 }

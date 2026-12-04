@@ -237,7 +237,17 @@ func computeCompletions(
 		}
 		return nil, completeDirectiveDefault
 
-	case "start", "stop", "restart", "status", "logs":
+	case "start":
+		if strings.HasPrefix(current, "-") {
+			return filterItems([]completionItem{{Value: "--help", Desc: "Show help"}}, current), completeDirectiveDefault
+		}
+		if len(cmdPrev) == 0 {
+			items := append(workspaceServerItems(workspaceDir), catalogProfileItems(workspaceDir)...)
+			return filterItems(items, current), completeDirectiveDefault
+		}
+		return nil, completeDirectiveDefault
+
+	case "stop", "restart", "status", "logs":
 		if strings.HasPrefix(current, "-") {
 			return filterItems([]completionItem{{Value: "--help", Desc: "Show help"}}, current), completeDirectiveDefault
 		}
@@ -261,8 +271,15 @@ func computeCompletions(
 		}, nil)
 
 	case "serve":
+		if len(cmdPrev) == 0 && !strings.HasPrefix(current, "-") {
+			return filterItems([]completionItem{
+				{Value: "status", Desc: "Show background management API status"},
+				{Value: "stop", Desc: "Stop background management API"},
+			}, current), completeDirectiveDefault
+		}
 		return completeWithSpec(cmdPrev, current, completionSpec{
 			Flags: []completionItem{
+				{Value: "--daemon", Desc: "Run the management API in the background"},
 				{Value: "--listen", Desc: "Address to listen on (HOST:PORT)"},
 				{Value: "--bind", Desc: "Interface name, IP address, or global"},
 				{Value: "--port", Desc: "TCP port to listen on"},

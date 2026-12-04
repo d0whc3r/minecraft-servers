@@ -31,7 +31,9 @@ import (
 
 var version = "dev"
 
-const usage = `Usage: mcservers [--dir PATH] [--runtime auto|docker|podman] <command>
+const usage = `Usage: mcservers [--dir PATH] [--runtime auto|docker|podman] [command]
+
+Running mcservers with no command launches the interactive TUI.
 
   doctor                 Check that Docker or Podman with Compose is available
   init --accept-eula      Initialize the workspace after accepting the Minecraft EULA
@@ -39,13 +41,13 @@ const usage = `Usage: mcservers [--dir PATH] [--runtime auto|docker|podman] <com
   catalog sync           Download and verify the latest official catalog
   profile <action>       Create, validate, or inspect custom .env profiles (init|validate|show)
   create NAME PROFILE    Create a server from official:ID or local:ID
-  start NAME             Start the server and show its connection address
+  start NAME|PROFILE     Start a server (auto-creates from official:ID or matching catalog ID)
   stop NAME              Stop the server
   restart NAME           Restart the server
   status NAME            Show server status
   logs NAME              Follow server logs
   tui [--dump table|json] Launch the interactive terminal UI for this workspace
-  serve [flags]          Start the management HTTP API for the web panel
+  serve [flags|status|stop] Start the management HTTP API (use --daemon for background)
   panel <action> [flags] Deploy/manage the self-hosted web panel in Docker (start|stop|restart|status|logs)
   upgrade [--force]      Download and verify the latest mcservers binary from GitHub Releases
   uninstall [flags]      Remove mcservers binary and shell autocomplete
@@ -54,6 +56,34 @@ const usage = `Usage: mcservers [--dir PATH] [--runtime auto|docker|podman] <com
 
 The default workspace is ~/minecraft-servers.
 Minecraft EULA: https://aka.ms/MinecraftEULA`
+
+var (
+	isInteractive = defaultIsInteractive
+	launchTUI     = defaultLaunchTUI
+)
+
+func defaultIsInteractive(in io.Reader, out io.Writer) bool {
+	inFile, okIn := in.(*os.File)
+	outFile, okOut := out.(*os.File)
+	if !okIn || !okOut {
+		return false
+	}
+	inInfo, err := inFile.Stat()
+	if err != nil || inInfo.Mode()&os.ModeCharDevice == 0 {
+		return false
+	}
+	outInfo, err := outFile.Stat()
+	if err != nil || outInfo.Mode()&os.ModeCharDevice == 0 {
+		return false
+	}
+	return true
+}
+
+func defaultLaunchTUI(svc ui.Service) error {
+	p := tea.NewProgram(ui.New(svc))
+	_, err := p.Run()
+	return err
+}
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -87,9 +117,20 @@ func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr 
 		return err
 	}
 	args = flags.Args()
-	if len(args) == 0 || (len(args) == 1 && args[0] == "help") {
+	if len(args) == 1 && args[0] == "help" {
 		fmt.Fprintln(out, usage)
 		return nil
+	}
+	if len(args) == 0 {
+		if !isInteractive(in, out) {
+			fmt.Fprintln(out, usage)
+			return nil
+		}
+		workspaceDir, err := resolveWorkspaceDir(*dir)
+		if err != nil {
+			return err
+		}
+		return runTUI(workspaceDir, nil, out, stderr)
 	}
 
 	command, operands := args[0], args[1:]
@@ -115,15 +156,22 @@ func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr 
 		return nil
 	}
 
-	workspaceDir := *dir
-	if workspaceDir == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return fmt.Errorf("find default workspace directory: %w", err)
-		}
-		workspaceDir = filepath.Join(home, "minecraft-servers")
+	workspaceDir, err := resolveWorkspaceDir(*dir)
+	if err != nil {
+		return err
 	}
 	return runWorkspace(ctx, workspaceDir, command, operands, in, out, stderr)
+}
+
+func resolveWorkspaceDir(flagDir string) (string, error) {
+	if flagDir != "" {
+		return flagDir, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("find default workspace directory: %w", err)
+	}
+	return filepath.Join(home, "minecraft-servers"), nil
 }
 
 func runWorkspace(ctx context.Context, dir, command string, args []string, in io.Reader, out, stderr io.Writer) error {
@@ -165,6 +213,9 @@ func runWorkspace(ctx context.Context, dir, command string, args []string, in io
 		return nil
 	case "start", "stop", "restart", "status", "logs":
 		if len(args) != 1 {
+			if command == "start" {
+				return errors.New("usage: mcservers start NAME|PROFILE")
+			}
 			return fmt.Errorf("usage: mcservers %s NAME", command)
 		}
 		workspace, err := standalone.Open(dir)
@@ -173,7 +224,11 @@ func runWorkspace(ctx context.Context, dir, command string, args []string, in io
 		}
 		switch command {
 		case "start":
-			return workspace.Start(ctx, args[0], out)
+			name, err := ensureStartTarget(dir, workspace, args[0], out)
+			if err != nil {
+				return err
+			}
+			return workspace.Start(ctx, name, out)
 		case "stop":
 			return workspace.Stop(ctx, args[0], out)
 		case "restart":
@@ -244,6 +299,43 @@ func runCatalog(ctx context.Context, dir string, args []string, out io.Writer) e
 	}
 }
 
+func ensureStartTarget(dir string, workspace standalone.Workspace, target string, out io.Writer) (string, error) {
+	if !strings.Contains(target, ":") {
+		if _, err := workspace.Instance(target); err == nil {
+			return target, nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+	}
+
+	profiles, err := catalog.Open(dir, version)
+	if err != nil {
+		return "", err
+	}
+	profile, err := profiles.Resolve(target)
+	if err != nil {
+		if strings.Contains(err.Error(), "ambiguous") {
+			return "", err
+		}
+		if strings.Contains(target, ":") {
+			return "", err
+		}
+		return "", fmt.Errorf("server %q does not exist and no catalog profile matches it (run 'mcservers catalog list' or 'mcservers')", target)
+	}
+
+	if _, err := workspace.Instance(profile.ID); err == nil {
+		return profile.ID, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+
+	if err := workspace.Create(profile.ID, profile); err != nil {
+		return "", err
+	}
+	fmt.Fprintf(out, "Created %s from %s:%s (%s).\n", profile.ID, profile.Source, profile.ID, profile.Revision)
+	return profile.ID, nil
+}
+
 func runTUI(dir string, args []string, out, stderr io.Writer) error {
 	flags := flag.NewFlagSet("tui", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -257,12 +349,12 @@ func runTUI(dir string, args []string, out, stderr io.Writer) error {
 	if flags.NArg() != 0 {
 		return errors.New("usage: mcservers tui [--dump table|json]")
 	}
-	workspace, err := standalone.Open(dir)
-	if err != nil {
-		return err
-	}
-	svc := tuiadapter.New(workspace)
 	if *dump != "" {
+		workspace, err := standalone.Open(dir)
+		if err != nil {
+			return err
+		}
+		svc := tuiadapter.New(workspace)
 		if *dump != "table" && *dump != "json" {
 			return fmt.Errorf("unknown --dump format %q (use table|json)", *dump)
 		}
@@ -285,9 +377,11 @@ func runTUI(dir string, args []string, out, stderr io.Writer) error {
 		}
 		return nil
 	}
-	p := tea.NewProgram(ui.New(svc))
-	_, err = p.Run()
-	return err
+	svc, err := tuiadapter.OpenOrPending(dir, version)
+	if err != nil {
+		return err
+	}
+	return launchTUI(svc)
 }
 
 func orDash(s string) string {
@@ -430,6 +524,44 @@ func resolveServeAddr(opts serveAddrOptions, lookupIface func(string) ([]net.Add
 }
 
 func runServe(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
+	if len(args) > 0 && (args[0] == "status" || args[0] == "stop") {
+		if len(args) != 1 {
+			return fmt.Errorf("usage: mcservers serve %s", args[0])
+		}
+		workspace, err := standalone.Open(dir)
+		if err != nil {
+			return err
+		}
+		if args[0] == "status" {
+			state, running, err := workspace.ServeStatus()
+			if err != nil {
+				return err
+			}
+			if !running {
+				fmt.Fprintln(out, "Management API is not running.")
+				return nil
+			}
+			fmt.Fprintf(out, "Management API running (PID %d)\n", state.PID)
+			fmt.Fprintf(out, "URL:          %s\n", state.URL)
+			fmt.Fprintf(out, "Bearer token: %s\n", state.Token)
+			fmt.Fprintf(out, "Log file:     %s\n", state.LogFile)
+			if !state.StartedAt.IsZero() {
+				fmt.Fprintf(out, "Started at:   %s\n", state.StartedAt.Format(time.RFC3339))
+			}
+			return nil
+		}
+		state, stopped, err := workspace.StopServe()
+		if err != nil {
+			return err
+		}
+		if !stopped {
+			fmt.Fprintln(out, "Management API is not running.")
+			return nil
+		}
+		fmt.Fprintf(out, "Stopped management API (PID %d).\n", state.PID)
+		return nil
+	}
+
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	listen := flags.String("listen", fmt.Sprintf("%s:%d", defaultServeHost, defaultServePort), "address to listen on (HOST:PORT, e.g. 0.0.0.0:8080)")
@@ -440,6 +572,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	cors := flags.String("cors-origin", panelapi.DefaultCORSOrigin, "comma-separated allowed CORS origins")
 	tunnel := flags.String("tunnel", "none", "optional HTTPS tunnel provider: none or cloudflare")
 	tunnelToken := flags.String("tunnel-token", "", "Cloudflare Named Tunnel token (default: CLOUDFLARE_TUNNEL_TOKEN; implies --tunnel cloudflare)")
+	daemon := flags.Bool("daemon", false, "run the management API in the background")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -447,7 +580,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		return err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("usage: mcservers serve [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare] [--tunnel-token TOKEN]")
+		return errors.New("usage: mcservers serve [--daemon] [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare] [--tunnel-token TOKEN] | status | stop")
 	}
 	addrOpts := serveAddrOptions{
 		Listen: *listen,
@@ -501,6 +634,32 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		}
 		generated = true
 	}
+
+	if *daemon {
+		serveArgs := []string{
+			"--listen", listenAddr,
+			"--token", apiToken,
+			"--cors-origin", *cors,
+		}
+		if tunnelCfg.Enabled {
+			serveArgs = append(serveArgs, "--tunnel", "cloudflare")
+			if resolvedTunnelToken != "" {
+				serveArgs = append(serveArgs, "--tunnel-token", resolvedTunnelToken)
+			}
+		}
+		state, err := workspace.StartServeDaemon("", serveArgs, listenAddr, apiToken)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Management API started in background (PID %d) on %s\n", state.PID, state.URL)
+		fmt.Fprintf(out, "Bearer token: %s\n", state.Token)
+		fmt.Fprintf(out, "Log file:     %s\n", state.LogFile)
+		fmt.Fprintf(out, "Web panel:    %s/minecraft-servers/panel/\n", panelapi.DefaultCORSOrigin)
+		fmt.Fprintln(out, "Stop with:    mcservers serve stop")
+		return nil
+	}
+
+	defer func() { _ = workspace.ClearServeState(os.Getpid()) }()
 
 	var origins []string
 	for part := range strings.SplitSeq(*cors, ",") {
