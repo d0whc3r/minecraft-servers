@@ -1,0 +1,39 @@
+<button
+  type="button"
+  class="site-nav-toggle"
+  id="primary-nav-toggle"
+  aria-controls="primary-nav"
+  aria-expanded="false"
+  hidden
+>
+  Menu
+</button>
+<nav class="site-nav" id="primary-nav" aria-label="Primary">
+  <slot />
+</nav>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("#primary-nav-toggle");
+  const nav = document.getElementById("primary-nav");
+
+  if (toggle && nav) {
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+    });
+
+    nav.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a[href^='#']")) {
+        toggle.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    toggle.parentElement?.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+      }
+    });
+  }
+</script>

@@ -1,5 +1,6 @@
 ---
 import PageHead from "../components/PageHead.astro";
+import PrimaryNav from "../components/PrimaryNav.astro";
 import "../styles/page.css";
 import { loadProfilePresets } from "../lib/catalog";
 import { builderPath, homePath, repoUrl } from "../lib/site";
@@ -34,7 +35,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
           </span>
           <span>minecraft-servers</span>
         </a>
-        <nav class="site-nav" aria-label="Primary">
+        <PrimaryNav>
           <a href={`${homePath}#architecture`}>architecture</a>
           <a href={`${homePath}#catalog`}>catalog</a>
           <a href={builderPath} aria-current="page">
@@ -45,7 +46,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
           <a href={repoUrl} target="_blank" rel="noopener noreferrer">
             github
           </a>
-        </nav>
+        </PrimaryNav>
       </div>
     </header>
 

@@ -1,5 +1,6 @@
 ---
 import PageHead from "../components/PageHead.astro";
+import PrimaryNav from "../components/PrimaryNav.astro";
 import "../styles/page.css";
 import { loadChartNames, loadModpacks } from "../lib/catalog";
 import {
@@ -67,7 +68,7 @@ const platformCounts = {
           </span>
           <span>minecraft-servers</span>
         </a>
-        <nav class="site-nav" aria-label="Primary">
+        <PrimaryNav>
           <a href="#architecture">architecture</a>
           <a href="#interfaces">interfaces</a>
           <a href="#catalog">catalog</a>
@@ -77,7 +78,7 @@ const platformCounts = {
           <a href={repoUrl} target="_blank" rel="noopener noreferrer">
             github
           </a>
-        </nav>
+        </PrimaryNav>
       </div>
     </header>
 
@@ -87,9 +88,15 @@ const platformCounts = {
           <div class="hero-copy">
             <h1 id="hero-title">Self-hosted Minecraft servers</h1>
             <p class="lead">
-              Run {modpacks.length} Minecraft server profiles with Docker Compose or Kubernetes Helm
-              through one port.
+              Run Minecraft with Docker Compose or Kubernetes Helm through one port.
             </p>
+            <a class="catalog-entry" href="#catalog">
+              <span>
+                Browse the pre-configured catalog
+                <span class="catalog-entry__count">{modpacks.length} server profiles</span>
+              </span>
+              <span class="catalog-entry__chevron" aria-hidden="true"></span>
+            </a>
             <div class="hero-actions">
               <a class="btn btn--primary" href="#install">
                 Install
@@ -547,13 +554,18 @@ mc-cobblemon     minecraft-server       deployed
                 <div class="surface-copy">
                   <h3>Keyboard-first Go TUI</h3>
                   <p>
-                    Full-screen Bubble Tea dashboard for SSH sessions. Navigate servers, tail logs,
-                    send RCON commands, and trigger backups without opening a browser.
+                    Full-screen Bubble Tea dashboard built right into <code>mcservers</code> for
+                    local or SSH sessions. Navigate servers, tail logs, send RCON commands, and
+                    trigger backups without opening a browser.
                   </p>
                   <ul class="synopsis">
                     <li>
-                      <code>pnpm tui</code>
-                      <span>build and launch local TUI</span>
+                      <code>mcservers tui</code>
+                      <span>launch the built-in interactive TUI</span>
+                    </li>
+                    <li>
+                      <code>mcservers tui --dump table|json</code>
+                      <span>headless snapshot for scripts and CI</span>
                     </li>
                     <li>
                       <code>j / k</code>
@@ -573,7 +585,7 @@ mc-cobblemon     minecraft-server       deployed
                   class="diagram"
                   aria-label="Terminal UI mockup"
                 ><code>+------------------------------------------------------------------+
-| mc-tui   running: 2/35   players: 6   router: :25565             |
+| mcservers tui   running: 2/35   players: 6   router: :25565      |
 +------------------------------------------------------------------+
 | &gt; vanilla           RUNNING   4/20   2G   vanilla.192.168.1.10   |
 |   cobblemon         RUNNING   2/20   6G   cobblemon.192.168.1.10 |
@@ -594,42 +606,44 @@ mc-cobblemon     minecraft-server       deployed
             >
               <div class="surface-layout">
                 <div class="surface-copy">
-                  <h3>Scriptable Bash CLI</h3>
+                  <h3>
+                    Unified Go CLI (<code>mcservers</code>)
+                  </h3>
                   <p>
-                    Every operation is a standalone Bash script tested with Bats, ready for cron
-                    jobs, systemd timers, and CI pipelines.
+                    One static executable for Linux, macOS, and Windows — with embedded official
+                    profiles, Docker/Podman Compose support, dynamic shell autocomplete, and
+                    in-place upgrades.
                   </p>
                   <ul class="synopsis">
                     <li>
-                      <code>./scripts/start-server.sh &lt;name&gt;</code>
+                      <code>mcservers create &lt;name&gt; official:&lt;id&gt;</code>
+                      <span>create a server from the built-in catalog</span>
+                    </li>
+                    <li>
+                      <code>mcservers start &lt;name&gt;</code>
                       <span>boot server and mc-router</span>
                     </li>
                     <li>
-                      <code>./scripts/list-servers.sh</code>
-                      <span>live status table</span>
+                      <code>mcservers serve</code>
+                      <span>expose the API for the hosted web panel</span>
                     </li>
                     <li>
-                      <code>./scripts/backup.sh &lt;name&gt;</code>
-                      <span>atomic backup with SHA256</span>
+                      <code>mcservers completion install</code>
+                      <span>verify &amp; enable bash/zsh/fish autocomplete</span>
                     </li>
                     <li>
-                      <code>./scripts/health-check.sh --all</code>
-                      <span>health report and alerts</span>
-                    </li>
-                    <li>
-                      <code>./scripts/add-modpack.sh &lt;name&gt;</code>
-                      <span>scaffold a new server profile</span>
+                      <code>mcservers upgrade</code>
+                      <span>SHA-256 verified self-upgrade</span>
                     </li>
                   </ul>
                 </div>
                 <pre
                   class="diagram"
-                  aria-label="CLI list-servers output"
-                ><code>$ ./scripts/list-servers.sh
-SERVER            STATE     MC       RAM   ROUTE
-vanilla           running   26.2     2G    vanilla.192.168.1.10.nip.io
-cobblemon         running   1.21.1   6G    cobblemon.192.168.1.10.nip.io
-all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</code></pre>
+                  aria-label="mcservers CLI output"
+                ><code>$ mcservers tui --dump table
+vanilla                      running/healthy      vanilla.localhost                4G     1.21.4  Up 2 hours
+cobblemon                    running/healthy      cobblemon.localhost              6G     1.21.1  Up 45 minutes
+all-the-mods-10              stopped              all-the-mods-10.localhost        10G    1.21.1  Exited (0)</code></pre>
               </div>
             </div>
           </div>
@@ -815,12 +829,13 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
 
           <div class="well">
             <div class="well__body">
-              <h3>1. Install on Linux or macOS</h3>
+              <h3>1. Install on Linux, macOS, or Windows</h3>
               <p class="muted" style="font-size: var(--text-sm); margin-bottom: var(--space-sm);">
-                Downloads the binary for your platform, checks SHA-256 against{" "}
-                <code>SHA256SUMS</code>, and installs to <code>~/.local/bin</code>. Add{" "}
-                <code>~/.local/bin</code> to your <code>PATH</code>, then verify with{" "}
-                <code>mcservers version</code> and <code>mcservers doctor</code>.
+                <strong>Linux &amp; macOS:</strong> downloads the binary for your platform, checks
+                SHA-256 against <code>SHA256SUMS</code>, installs to <code>~/.local/bin</code>, and
+                automatically enables &amp; verifies shell autocomplete (zsh, bash, fish). Uninstall
+                anytime with <code>mcservers uninstall</code> or{" "}
+                <code>curl ... | sh -s -- --uninstall</code>.
               </p>
               <div class="cmd-row">
                 <pre class="install-command"><code><span class="prompt">$ </span>{installer}</code></pre>
@@ -843,6 +858,22 @@ all-the-mods-10   stopped   1.21.1   8G    all-the-mods-10.192.168.1.10.nip.io</
                   </svg>
                 </button>
               </div>
+              <p
+                class="muted"
+                style="font-size: var(--text-sm); margin-top: var(--space-sm); margin-bottom: 0;"
+              >
+                <strong>Windows:</strong> download{" "}
+                <a href={releaseUrl} target="_blank" rel="noopener noreferrer">
+                  <code>mcservers-windows-amd64.exe</code> (or <code>arm64.exe</code>)
+                </a>{" "}
+                from GitHub Releases, rename to <code>mcservers.exe</code>, add it to{" "}
+                <code>PATH</code>, and enable PowerShell completion with{" "}
+                <code>mcservers completion powershell | Out-String | Invoke-Expression</code> (
+                <a href={windowsDownloadGuide} target="_blank" rel="noopener noreferrer">
+                  Windows guide
+                </a>
+                ).
+              </p>
 
               <h3 style="margin-top: var(--space-lg);">2. Initialize, create &amp; start</h3>
               <p class="muted" style="font-size: var(--text-sm); margin-bottom: var(--space-sm);">

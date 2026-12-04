@@ -76,6 +76,10 @@ h3 {
   gap: var(--space-lg);
 }
 
+.site-nav-toggle {
+  display: none;
+}
+
 .site-nav a {
   font-size: var(--text-sm);
   color: var(--color-ink-2);
@@ -177,6 +181,42 @@ h3 {
   font-size: var(--text-md);
   line-height: 1.65;
   max-width: 48ch;
+}
+
+.catalog-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  max-inline-size: 30rem;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  background: var(--color-paper-2);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.catalog-entry:hover,
+.catalog-entry:focus-visible {
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+}
+
+.catalog-entry__count {
+  display: block;
+  margin-block-start: var(--space-2xs);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+
+.catalog-entry__chevron {
+  flex: none;
+  inline-size: var(--space-xs);
+  block-size: var(--space-xs);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
 }
 
 .hero-actions {
@@ -671,7 +711,48 @@ h3 {
 }
 
 @media (max-width: 40rem) {
-  .site-nav a:not(:last-child) {
+  .site-header__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-sm);
+  }
+
+  .wordmark {
+    min-height: 60px;
+    font-size: var(--text-sm);
+  }
+
+  .site-nav-toggle {
+    display: block;
+    min-height: 44px;
+    padding-inline: var(--space-sm);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .site-nav-toggle[aria-expanded="true"] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .site-nav {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    padding-block: var(--space-xs);
+    border-top: var(--rule-hair) solid var(--color-rule);
+  }
+
+  .site-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .site-nav-toggle:not([hidden])[aria-expanded="false"] + .site-nav {
     display: none;
   }
 
