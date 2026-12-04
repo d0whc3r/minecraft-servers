@@ -5,6 +5,15 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.10.0...v1.11.0) (2026-12-04)
+
+
+### Features
+
+* **mcservers:** read the serve token from defaults.env and name the client zip ([0e2e02b](https://github.com/d0whc3r/minecraft-servers/commit/0e2e02b072c66338efdfcfe19a4661dea034cc84))
+* **web:** fit tables to their container with resizable columns ([51d924b](https://github.com/d0whc3r/minecraft-servers/commit/51d924bdc948beb41e0afbca021c487013e44242))
+* **web:** reach local nip.io APIs under Chrome Local Network Access ([1d77cfb](https://github.com/d0whc3r/minecraft-servers/commit/1d77cfbc45e92e989bd0037847e590cdce8e7b27))
+
 ## [1.10.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.9.0...v1.10.0) (2026-12-04)
 
 
