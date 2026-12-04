@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { createServer, SERVER_TYPES } from "@/lib/serverCreate.js";
+import { getServerRegistry } from "@/lib/servers.js";
 import { json, apiError, guardAuth, guardCsrf } from "@/lib/api.js";
 
 export const prerender = false;
@@ -39,10 +40,22 @@ export const POST: APIRoute = async (context) => {
   }
 };
 
-/** Type catalog for the create form (labels + defaults, no server internals). */
+/** Type catalog and profile presets for the create form (no secrets). */
 export const GET: APIRoute = async (context) => {
   const denied = guardAuth(context);
   if (denied) return denied;
+  const profiles = Array.from(getServerRegistry().values()).map((s) => ({
+    selector: `${s.source === "catalog" ? "official" : "local"}:${s.name}`,
+    id: s.name,
+    source: s.source === "catalog" ? "official" : "local",
+    type: s.type.toUpperCase(),
+    version: s.mcVersion,
+    memory: s.memory,
+    modpack: s.env.MODRINTH_MODPACK || s.env.CF_PAGE_URL || s.env.CF_SLUG || "",
+    difficulty: (s.env.DIFFICULTY || "normal").toLowerCase(),
+    maxPlayers: String(s.maxPlayers || 20),
+    motd: s.env.MOTD || "",
+  }));
   return json({
     types: Object.entries(SERVER_TYPES).map(([id, spec]) => ({
       id,
@@ -50,5 +63,6 @@ export const GET: APIRoute = async (context) => {
       defaultVersion: spec.defaultVersion,
       modpackRequired: spec.modpackRequired ?? false,
     })),
+    profiles,
   });
 };

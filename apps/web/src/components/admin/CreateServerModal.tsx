@@ -9,12 +9,48 @@ interface ServerTypeOption {
   modpackRequired: boolean;
 }
 
+interface ProfilePresetOption {
+  selector: string;
+  id: string;
+  source: string;
+  type: string;
+  version: string;
+  memory: string;
+  modpack?: string;
+  difficulty?: string;
+  maxPlayers?: string;
+  motd?: string;
+}
+
 type TypeCatalog =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; types: ServerTypeOption[] };
+  | { status: "ready"; types: ServerTypeOption[]; profiles: ProfilePresetOption[] };
 
 const MEMORY_OPTIONS = ["2G", "4G", "6G", "8G", "12G", "16G"];
+
+function matchTypeId(types: ServerTypeOption[], rawType: string): string | null {
+  const upper = rawType.toUpperCase();
+  const exact = types.find((t) => t.id.toUpperCase() === upper);
+  if (exact) return exact.id;
+  if (upper === "AUTO_CURSEFORGE") {
+    return types.find((t) => t.id.toLowerCase().includes("curseforge"))?.id ?? null;
+  }
+  return types.find((t) => t.id.toLowerCase() === upper.toLowerCase())?.id ?? null;
+}
+
+function resolveEnvType(typeId: string): string {
+  const upper = typeId.toUpperCase();
+  if (upper === "CURSEFORGE") return "AUTO_CURSEFORGE";
+  return upper;
+}
+
+function formatEnvValue(value: string): string {
+  if (/[\s#"']/.test(value)) {
+    return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+  }
+  return value;
+}
 
 export function CreateServerModal({
   onClose,
@@ -27,6 +63,7 @@ export function CreateServerModal({
 }) {
   const [catalog, setCatalog] = useState<TypeCatalog>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [selectedPreset, setSelectedPreset] = useState("");
   const [type, setType] = useState("paper");
   const [name, setName] = useState("");
   const [modpack, setModpack] = useState("");
@@ -36,19 +73,20 @@ export function CreateServerModal({
   const [difficulty, setDifficulty] = useState("normal");
   const [motd, setMotd] = useState("");
   const [extraEnv, setExtraEnv] = useState("");
+  const [showEnvPreview, setShowEnvPreview] = useState(false);
   const [startNow, setStartNow] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    api<{ types: ServerTypeOption[] }>("/api/servers", {
+    api<{ types: ServerTypeOption[]; profiles?: ProfilePresetOption[] }>("/api/servers", {
       signal: controller.signal,
     })
-      .then(({ types }) => {
+      .then(({ types, profiles = [] }) => {
         if (controller.signal.aborted) return;
         if (!types.length) throw new Error("No server types are available.");
-        setCatalog({ status: "ready", types });
+        setCatalog({ status: "ready", types, profiles });
         setType((current) =>
           types.some((option) => option.id === current) ? current : types[0].id,
         );
@@ -62,7 +100,78 @@ export function CreateServerModal({
   }, [loadAttempt]);
 
   const types = catalog.status === "ready" ? catalog.types : [];
+  const profiles = catalog.status === "ready" ? catalog.profiles : [];
   const typeSpec = types.find((t) => t.id === type);
+
+  const applyPreset = (selector: string) => {
+    setSelectedPreset(selector);
+    const preset = profiles.find((p) => p.selector === selector);
+    if (!preset) return;
+    const matched = matchTypeId(types, preset.type);
+    if (matched) setType(matched);
+    if (!name.trim()) setName(`my-${preset.id}`.slice(0, 40).replace(/-+$/, ""));
+    setModpack(preset.modpack ?? "");
+    setVersion(preset.version || "");
+    if (preset.memory && MEMORY_OPTIONS.includes(preset.memory.toUpperCase())) {
+      setMemory(preset.memory.toUpperCase());
+    }
+    if (preset.maxPlayers) setMaxPlayers(preset.maxPlayers);
+    if (preset.difficulty && ["peaceful", "easy", "normal", "hard"].includes(preset.difficulty)) {
+      setDifficulty(preset.difficulty);
+    }
+    setMotd(preset.motd ?? "");
+  };
+
+  const buildEnvPreview = () => {
+    const serverName = name.trim().toLowerCase() || "my-server";
+    const envType = resolveEnvType(type);
+    const lines = [
+      `# ${serverName} - Custom Minecraft server profile`,
+      `SERVER_NAME=${serverName}`,
+      `TYPE=${envType}`,
+      `VERSION=${version.trim() || typeSpec?.defaultVersion || "LATEST"}`,
+      `MEMORY=${memory}`,
+    ];
+    if (modpack.trim()) {
+      if (envType === "MODRINTH") {
+        lines.push(`MODRINTH_MODPACK=${modpack.trim()}`);
+      } else if (envType === "AUTO_CURSEFORGE") {
+        const key = /^https?:\/\//.test(modpack.trim()) ? "CF_PAGE_URL" : "CF_SLUG";
+        lines.push(`${key}=${modpack.trim()}`);
+      }
+    }
+    lines.push("ENABLE_RCON=true");
+    if (maxPlayers.trim()) lines.push(`MAX_PLAYERS=${maxPlayers.trim()}`);
+    if (difficulty) lines.push(`DIFFICULTY=${difficulty}`);
+    if (motd.trim()) lines.push(`MOTD=${formatEnvValue(motd.trim())}`);
+    for (const line of extraEnv.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed && !trimmed.startsWith("#")) lines.push(trimmed);
+    }
+    return `${lines.join("\n")}\n`;
+  };
+
+  const copyEnv = async () => {
+    try {
+      await navigator.clipboard.writeText(buildEnvPreview());
+      push("ok", "Copied .env", "Profile copied to clipboard.");
+    } catch {
+      push("err", "Copy failed", "Could not access the clipboard.");
+    }
+  };
+
+  const downloadEnv = () => {
+    const serverName = name.trim().toLowerCase() || "my-server";
+    const blob = new Blob([buildEnvPreview()], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${serverName}.env`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -124,6 +233,23 @@ export function CreateServerModal({
             >
               {error}
             </p>
+          )}
+          {profiles.length > 0 && (
+            <Field label="Start from a profile (optional)">
+              <select
+                name="profile-preset"
+                className={cn(inputClass, "w-full font-mono text-[0.85rem]")}
+                value={selectedPreset}
+                onChange={(e) => applyPreset(e.target.value)}
+              >
+                <option value="">Start from scratch</option>
+                {profiles.map((p) => (
+                  <option key={p.selector} value={p.selector}>
+                    {p.selector} ({p.type}, {p.memory})
+                  </option>
+                ))}
+              </select>
+            </Field>
           )}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3.5">
             <Field label="Server type">
@@ -269,6 +395,18 @@ export function CreateServerModal({
             The config is written to disk immediately (a free RCON port is assigned automatically);
             the first start downloads the server or modpack and can take several minutes.
           </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => setShowEnvPreview((v) => !v)}>
+              {showEnvPreview ? "Hide .env preview" : "Preview .env"}
+            </Button>
+            <Button onClick={copyEnv}>Copy .env</Button>
+            <Button onClick={downloadEnv}>Download .env</Button>
+          </div>
+          {showEnvPreview && (
+            <pre className="m-0 max-h-48 overflow-auto rounded-lg border border-border bg-black/30 p-3 font-mono text-[0.8rem] leading-relaxed">
+              {buildEnvPreview()}
+            </pre>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" type="submit" disabled={sending || !typeSpec}>
               {sending ? "Creating…" : "Create server"}

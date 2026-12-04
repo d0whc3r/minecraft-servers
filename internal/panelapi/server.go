@@ -407,7 +407,35 @@ func (s *Server) handleServersList(w http.ResponseWriter, _ *http.Request) {
 		{"id": "AUTO_CURSEFORGE", "label": "CurseForge Modpack", "defaultVersion": "LATEST", "modpackRequired": true},
 		{"id": "MODRINTH", "label": "Modrinth Modpack", "defaultVersion": "LATEST", "modpackRequired": true},
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"types": types})
+	profiles := []map[string]any{}
+	if cat, err := catalog.Open(s.cfg.Workspace.Dir(), s.cfg.Version); err == nil {
+		for _, p := range cat.List() {
+			env, err := catalog.ParseEnv(p.Env)
+			if err != nil {
+				continue
+			}
+			modpack := env["MODRINTH_MODPACK"]
+			if modpack == "" {
+				modpack = env["CF_PAGE_URL"]
+			}
+			if modpack == "" {
+				modpack = env["CF_SLUG"]
+			}
+			profiles = append(profiles, map[string]any{
+				"selector":   p.Source + ":" + p.ID,
+				"id":         p.ID,
+				"source":     p.Source,
+				"type":       strings.ToUpper(env["TYPE"]),
+				"version":    env["VERSION"],
+				"memory":     env["MEMORY"],
+				"modpack":    modpack,
+				"difficulty": strings.ToLower(env["DIFFICULTY"]),
+				"maxPlayers": env["MAX_PLAYERS"],
+				"motd":       env["MOTD"],
+			})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"types": types, "profiles": profiles})
 }
 
 func (s *Server) handleServersCreate(w http.ResponseWriter, r *http.Request) {
