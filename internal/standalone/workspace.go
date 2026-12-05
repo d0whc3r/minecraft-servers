@@ -76,10 +76,47 @@ const defaultsEnvOptional = `
 var workspacePrefixPattern = regexp.MustCompile(`^mcservers-[0-9a-f]{12}$`)
 
 type settings struct {
-	Project     string `json:"project"`
-	RouteDomain string `json:"routeDomain"`
-	BindAddress string `json:"bindAddress"`
-	Port        int    `json:"port"`
+	Project       string              `json:"project"`
+	RouteDomain   string              `json:"routeDomain"`
+	BindAddress   string              `json:"bindAddress"`
+	Port          int                 `json:"port"`
+	Tunnel        TunnelConfig        `json:"tunnel,omitzero"`
+	CloudflareDNS CloudflareDNSConfig `json:"cloudflareDns,omitzero"`
+}
+
+// Tunnel providers of the tunnel block of workspace.json. They are the tunnel
+// choices of the TUI and the values of mcservers serve --tunnel.
+const (
+	TunnelNone            = "none"
+	TunnelCloudflare      = "cloudflare"       // Cloudflare Quick Tunnel
+	TunnelCloudflareNamed = "cloudflare-named" // Cloudflare Named Tunnel, needs cloudflareTunnelToken
+	TunnelTailscale       = "tailscale"
+)
+
+// TunnelConfig is the tunnel block of .mcservers/workspace.json: how
+// mcservers serve listens and which tunnel exposes it. It stays out of
+// defaults.env because every server container receives defaults.env.
+type TunnelConfig struct {
+	// Enabled makes mcservers serve start the tunnel without --tunnel. When it
+	// is false, the block keeps its values and serve starts no tunnel.
+	Enabled bool `json:"enabled"`
+	// Provider is cloudflare, cloudflare-named, or tailscale. Empty means
+	// cloudflare-named when a tunnel token is set.
+	Provider string `json:"provider,omitempty"`
+	// Listen is the HOST:PORT of mcservers serve when no address flag is given,
+	// with or without a tunnel.
+	Listen                string `json:"listen,omitempty"`
+	CloudflareTunnelToken string `json:"cloudflareTunnelToken,omitempty"`
+}
+
+// CloudflareDNSConfig is the cloudflareDns block of .mcservers/workspace.json:
+// the DNS-only records that point the route domain at mc-router.
+type CloudflareDNSConfig struct {
+	// Enabled makes the TUI sync the records each time it saves the network settings.
+	Enabled  bool   `json:"enabled"`
+	APIToken string `json:"apiToken,omitempty"`
+	// TargetIP is the IPv4 of the records. Empty means the detected public IP.
+	TargetIP string `json:"targetIp,omitempty"`
 }
 
 type provenance struct {
@@ -215,6 +252,28 @@ func (s settings) validate() error {
 		if !catalog.NameValid(label) {
 			return errors.New("routeDomain must be a hostname with lowercase DNS labels")
 		}
+	}
+	switch s.Tunnel.Provider {
+	case "", TunnelCloudflare, TunnelCloudflareNamed, TunnelTailscale:
+	default:
+		return fmt.Errorf("tunnel.provider %q must be cloudflare, cloudflare-named, or tailscale", s.Tunnel.Provider)
+	}
+	if s.Tunnel.Enabled && s.Tunnel.Provider == "" && s.Tunnel.CloudflareTunnelToken == "" {
+		return errors.New("tunnel.enabled needs tunnel.provider or tunnel.cloudflareTunnelToken")
+	}
+	if s.Tunnel.Enabled && s.Tunnel.Provider == TunnelCloudflareNamed && s.Tunnel.CloudflareTunnelToken == "" {
+		return errors.New("tunnel.provider cloudflare-named needs tunnel.cloudflareTunnelToken")
+	}
+	if s.CloudflareDNS.Enabled && s.CloudflareDNS.APIToken == "" {
+		return errors.New("cloudflareDns.enabled needs cloudflareDns.apiToken")
+	}
+	if s.Tunnel.Listen != "" {
+		if _, _, err := net.SplitHostPort(s.Tunnel.Listen); err != nil {
+			return fmt.Errorf("tunnel.listen must be HOST:PORT: %w", err)
+		}
+	}
+	if ip := s.CloudflareDNS.TargetIP; ip != "" && (net.ParseIP(ip) == nil || net.ParseIP(ip).To4() == nil) {
+		return errors.New("cloudflareDns.targetIp must be an IPv4 address")
 	}
 	return nil
 }

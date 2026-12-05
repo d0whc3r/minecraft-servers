@@ -186,3 +186,63 @@ func TestServeTokenSources(t *testing.T) {
 		t.Fatalf("--token must win: got %q, %v", got, err)
 	}
 }
+
+func TestServeTunnelSources(t *testing.T) {
+	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "")
+	dir := t.TempDir()
+	if err := standalone.Init(dir); err != nil {
+		t.Fatalf("init: %v", err)
+	}
+	ws, err := standalone.Open(dir)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	save := func(cfg standalone.TunnelConfig) {
+		t.Helper()
+		if err := ws.SaveTunnel(cfg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(name, flagProvider string, providerSet bool, flagToken, wantProvider, wantToken string) {
+		t.Helper()
+		provider, token, err := serveTunnel(flagProvider, providerSet, flagToken, ws)
+		if err != nil || provider != wantProvider || token != wantToken {
+			t.Fatalf("%s: got (%q, %q, %v), want (%q, %q)", name, provider, token, err, wantProvider, wantToken)
+		}
+	}
+
+	check("nothing set", "none", false, "", "", "")
+	if _, _, err := serveTunnel("cloudflare-named", true, "", ws); err == nil {
+		t.Fatal("--tunnel cloudflare-named without a token must fail")
+	}
+
+	save(standalone.TunnelConfig{CloudflareTunnelToken: "from-workspace"})
+	check("disabled block does not start a tunnel from its token", "none", false, "", "", "")
+	check("explicit --tunnel cloudflare-named uses workspace token", "cloudflare-named", true, "", "cloudflare", "from-workspace")
+
+	save(standalone.TunnelConfig{Enabled: true, CloudflareTunnelToken: "from-workspace"})
+	check("enabled token implies named tunnel", "none", false, "", "cloudflare", "from-workspace")
+	check("explicit --tunnel none wins over enabled block", "none", true, "", "none", "")
+	check("explicit --tunnel tailscale ignores workspace token", "tailscale", true, "", "tailscale", "")
+
+	save(standalone.TunnelConfig{Enabled: true, Provider: "cloudflare-named", CloudflareTunnelToken: "from-workspace"})
+	check("enabled named tunnel", "none", false, "", "cloudflare", "from-workspace")
+	save(standalone.TunnelConfig{Enabled: false, Provider: "cloudflare-named", CloudflareTunnelToken: "from-workspace"})
+	check("disabled named tunnel", "none", false, "", "", "")
+
+	save(standalone.TunnelConfig{Enabled: true, Provider: "cloudflare", CloudflareTunnelToken: "from-workspace"})
+	check("enabled quick tunnel keeps no token", "none", false, "", "cloudflare", "")
+
+	save(standalone.TunnelConfig{Enabled: true, Provider: "tailscale", CloudflareTunnelToken: "from-workspace"})
+	check("enabled tailscale", "none", false, "", "tailscale", "")
+	check("--tunnel-token wins over workspace provider", "none", false, "from-flag", "cloudflare", "from-flag")
+
+	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "from-env")
+	save(standalone.TunnelConfig{Enabled: false, Provider: "tailscale"})
+	check("disabled block wins over environment token", "none", false, "", "", "")
+	save(standalone.TunnelConfig{})
+	check("environment token alone starts a named tunnel", "none", false, "", "cloudflare", "from-env")
+	save(standalone.TunnelConfig{Enabled: true, Provider: "cloudflare-named", CloudflareTunnelToken: "from-workspace"})
+	check("environment wins over workspace token", "none", false, "", "cloudflare", "from-env")
+	check("--tunnel-token wins over environment", "cloudflare", true, "from-flag", "cloudflare", "from-flag")
+}

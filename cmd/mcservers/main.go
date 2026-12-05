@@ -688,6 +688,49 @@ func serveToken(flagValue string, workspace standalone.Workspace) (string, error
 	return workspace.ServeToken()
 }
 
+// serveTunnel picks the tunnel provider from --tunnel, then from the tunnel
+// block of workspace.json when it is enabled, and returns it in the values of
+// resolveTunnelConfig. The Cloudflare token comes from --tunnel-token, then
+// from the workspace (see Workspace.CloudflareTunnelToken). A token without a
+// provider means a Named Tunnel. CLOUDFLARE_TUNNEL_TOKEN alone starts a Named
+// Tunnel only while workspace.json has no tunnel provider.
+func serveTunnel(flagProvider string, providerSet bool, flagToken string, workspace standalone.Workspace) (provider, token string, err error) {
+	saved := workspace.Tunnel()
+	provider = strings.ToLower(strings.TrimSpace(flagProvider))
+	token = strings.TrimSpace(flagToken)
+	if !providerSet {
+		provider = ""
+		if token == "" {
+			switch {
+			case saved.Enabled && saved.Provider == standalone.TunnelCloudflare:
+				return standalone.TunnelCloudflare, "", nil
+			case saved.Enabled:
+				provider = saved.Provider
+			case saved.Provider != "":
+				return "", "", nil
+			}
+		}
+	}
+	named := provider == standalone.TunnelCloudflareNamed
+	if named {
+		provider = standalone.TunnelCloudflare
+	}
+	if token == "" && (provider == "" || provider == standalone.TunnelCloudflare) {
+		token = workspace.CloudflareTunnelToken()
+		if provider == "" && !providerSet && !saved.Enabled {
+			// A disabled block must not start a tunnel from its own token.
+			token = strings.TrimSpace(os.Getenv("CLOUDFLARE_TUNNEL_TOKEN"))
+		}
+	}
+	if named && token == "" {
+		return "", "", errors.New("--tunnel cloudflare-named needs --tunnel-token, CLOUDFLARE_TUNNEL_TOKEN, or tunnel.cloudflareTunnelToken in workspace.json")
+	}
+	if provider == "" && token != "" {
+		provider = standalone.TunnelCloudflare
+	}
+	return provider, token, nil
+}
+
 func runServe(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
 	if len(args) > 0 && (args[0] == "status" || args[0] == "stop") {
 		if len(args) != 1 {
@@ -735,14 +778,14 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	listen := flags.String("listen", fmt.Sprintf("%s:%d", defaultServeHost, defaultServePort), "address to listen on (HOST:PORT, e.g. 0.0.0.0:8080)")
+	listen := flags.String("listen", fmt.Sprintf("%s:%d", defaultServeHost, defaultServePort), "address to listen on (HOST:PORT, e.g. 0.0.0.0:8080; tunnel.listen in workspace.json replaces the default)")
 	bind := flags.String("bind", "", `interface name, IP address, or "global" (0.0.0.0)`)
 	port := flags.Int("port", defaultServePort, "TCP port to listen on (used with --bind or --global)")
 	global := flags.Bool("global", false, "listen on all network interfaces (0.0.0.0)")
 	token := flags.String("token", "", "Bearer API token (default: MCSERVERS_API_TOKEN from the environment or defaults.env, else random)")
 	cors := flags.String("cors-origin", panelapi.DefaultCORSOrigin, "comma-separated allowed CORS origins")
-	tunnel := flags.String("tunnel", "none", "optional HTTPS tunnel provider: none, cloudflare, or tailscale")
-	tunnelToken := flags.String("tunnel-token", "", "Cloudflare Named Tunnel token (default: CLOUDFLARE_TUNNEL_TOKEN; implies --tunnel cloudflare)")
+	tunnel := flags.String("tunnel", "none", "optional HTTPS tunnel provider: none, cloudflare, cloudflare-named, or tailscale (default: tunnel.provider in workspace.json, else none)")
+	tunnelToken := flags.String("tunnel-token", "", "Cloudflare Named Tunnel token (default: CLOUDFLARE_TUNNEL_TOKEN, then tunnel.cloudflareTunnelToken in workspace.json; implies --tunnel cloudflare)")
 	daemon := flags.Bool("daemon", false, "run the management API in the background")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -751,7 +794,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		return err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("usage: mcservers serve [--daemon] [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare|tailscale] [--tunnel-token TOKEN] | status | stop")
+		return errors.New("usage: mcservers serve [--daemon] [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare|cloudflare-named|tailscale] [--tunnel-token TOKEN] | status | stop")
 	}
 	addrOpts := serveAddrOptions{
 		Listen: *listen,
@@ -772,23 +815,22 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 			tunnelSet = true
 		}
 	})
+	workspace, err := standalone.Open(dir)
+	if err != nil {
+		return err
+	}
+	if saved := workspace.Tunnel().Listen; saved != "" && !addrOpts.ListenSet && !addrOpts.BindSet && !addrOpts.PortSet && !addrOpts.Global {
+		addrOpts.Listen, addrOpts.ListenSet = saved, true
+	}
 	listenAddr, err := resolveServeAddr(addrOpts, defaultInterfaceAddrs)
 	if err != nil {
 		return err
 	}
-	resolvedTunnelToken := strings.TrimSpace(*tunnelToken)
-	if resolvedTunnelToken == "" {
-		resolvedTunnelToken = strings.TrimSpace(os.Getenv("CLOUDFLARE_TUNNEL_TOKEN"))
-	}
-	tunnelProvider := *tunnel
-	if !tunnelSet && resolvedTunnelToken != "" {
-		tunnelProvider = "cloudflare"
-	}
-	tunnelCfg, err := resolveTunnelConfig(tunnelProvider, resolvedTunnelToken, listenAddr, exec.LookPath)
+	tunnelProvider, resolvedTunnelToken, err := serveTunnel(*tunnel, tunnelSet, *tunnelToken, workspace)
 	if err != nil {
 		return err
 	}
-	workspace, err := standalone.Open(dir)
+	tunnelCfg, err := resolveTunnelConfig(tunnelProvider, resolvedTunnelToken, listenAddr, exec.LookPath)
 	if err != nil {
 		return err
 	}

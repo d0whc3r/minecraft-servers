@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"cmp"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 
@@ -47,20 +47,37 @@ func (m *Model) openServeForm() tea.Cmd {
 	m.netFormOpen = false
 	m.serveErr = ""
 	m.serveFocus = 0 // 0: tunnel selector, 1: listen, 2: token
-	if m.serveTunnelIdx < 0 || m.serveTunnelIdx >= len(serveTunnelChoices) {
-		m.serveTunnelIdx = 0
+	if m.serveTunnelIdx <= 0 || m.serveTunnelIdx >= len(serveTunnelChoices) {
+		m.serveTunnelIdx = savedTunnelChoice(m.netInfo)
 	}
 	if strings.TrimSpace(m.serveInputs[0].Value()) == "" {
-		m.serveInputs[0].SetValue("127.0.0.1:8080")
+		m.serveInputs[0].SetValue(cmp.Or(m.netInfo.ServeListen, "127.0.0.1:8080"))
 	}
 	if strings.TrimSpace(m.serveInputs[1].Value()) == "" {
-		if envTok := strings.TrimSpace(os.Getenv("CLOUDFLARE_TUNNEL_TOKEN")); envTok != "" {
-			m.serveInputs[1].SetValue(envTok)
-		}
+		m.serveInputs[1].SetValue(m.netInfo.CloudflareTunnelToken)
 	}
 	m.serveInputs[0].Blur()
 	m.serveInputs[1].Blur()
 	return nil
+}
+
+// savedTunnelChoice returns the index in serveTunnelChoices of the tunnel saved
+// in workspace.json. A disabled tunnel is "none", and with no saved provider a
+// token means a Named Tunnel.
+func savedTunnelChoice(info NetworkInfo) int {
+	if !info.TunnelEnabled {
+		return 0
+	}
+	id := info.TunnelProvider
+	if id == "" && info.CloudflareTunnelToken != "" {
+		id = "cloudflare-named"
+	}
+	for i, choice := range serveTunnelChoices {
+		if choice.id == id {
+			return i
+		}
+	}
+	return 0
 }
 
 func (m Model) serveMaxFocus() int {
@@ -119,7 +136,7 @@ func (m Model) handleServeFormKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		tok := strings.TrimSpace(m.serveInputs[1].Value())
 		if choice.id == "cloudflare-named" && tok == "" {
-			m.serveErr = "Cloudflare Named Tunnel requires a token (paste token or set CLOUDFLARE_TUNNEL_TOKEN)"
+			m.serveErr = "Cloudflare Named Tunnel requires a token (paste it once: it is saved in workspace.json)"
 			m.serveFocus = 2
 			return m, m.syncServeFocus()
 		}
@@ -229,10 +246,12 @@ func (m *Model) openNetworkForm() tea.Cmd {
 	m.netInputs[1].SetValue(strconv.Itoa(port))
 	m.netInputs[2].SetValue(domain)
 	if strings.TrimSpace(m.netInputs[3].Value()) == "" {
-		if envTok := strings.TrimSpace(os.Getenv("CLOUDFLARE_DNS_API_TOKEN")); envTok != "" {
-			m.netInputs[3].SetValue(envTok)
-		}
+		m.netInputs[3].SetValue(m.netInfo.CloudflareDNSAPIToken)
 	}
+	if strings.TrimSpace(m.netInputs[4].Value()) == "" {
+		m.netInputs[4].SetValue(m.netInfo.CloudflareDNSTargetIP)
+	}
+	m.netDNSEnabled = m.netInfo.CloudflareDNSEnabled
 	for i := range m.netInputs {
 		m.netInputs[i].Blur()
 	}
@@ -275,6 +294,10 @@ func (m Model) handleNetworkFormKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.netInputs[2].Focus()
 		m.netErr = ""
 		return m, textinput.Blink
+	case "f4", "alt+c":
+		m.netDNSEnabled = !m.netDNSEnabled
+		m.netErr = ""
+		return m, nil
 	case "tab", "down":
 		m.netInputs[m.netFocus].Blur()
 		m.netFocus = (m.netFocus + 1) % len(m.netInputs)
@@ -301,6 +324,11 @@ func (m Model) handleNetworkFormKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.netErr = "bind IP and route domain are required"
 			return m, nil
 		}
+		dnsEnabled := m.netDNSEnabled
+		if dnsEnabled && cfToken == "" {
+			m.netErr = "Cloudflare DNS sync is on: enter the API token, or press F4 to turn it off"
+			return m, nil
+		}
 
 		m.netFormOpen = false
 		m.netErr = ""
@@ -313,7 +341,10 @@ func (m Model) handleNetworkFormKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			if err != nil {
 				return "", err
 			}
-			if cfToken != "" {
+			if err := m.ws.SaveCloudflareDNS(dnsEnabled, cfToken, cfIP); err != nil {
+				return out, fmt.Errorf("network saved, but saving the Cloudflare DNS settings failed: %w", err)
+			}
+			if dnsEnabled {
 				cfOut, cfErr := m.ws.SyncCloudflareDNS(cfToken, domain, cfIP, port)
 				if cfErr != nil {
 					return out, fmt.Errorf("network saved, but Cloudflare DNS sync failed: %w", cfErr)
@@ -340,6 +371,11 @@ func (m Model) networkFormLines(innerW int) []string {
 	for i := range m.netInputs {
 		lines = append(lines, m.netInputs[i].View())
 	}
+	if m.netDNSEnabled {
+		lines = append(lines, "CF DNS sync:  ON  · syncs on save (F4/Alt+C turns it off)")
+	} else {
+		lines = append(lines, styleHeaderDim.Render("CF DNS sync:  OFF · token and IP stay saved (F4/Alt+C turns it on)"))
+	}
 	domain := strings.TrimSpace(m.netInputs[2].Value())
 	if domain != "" && domain != "localhost" && !strings.HasSuffix(domain, ".nip.io") {
 		lines = append(lines, styleHeaderDim.Render("Cloudflare: creates DNS-only (grey cloud) A *."+domain+" + SRV if port != 25565"))
@@ -349,7 +385,7 @@ func (m Model) networkFormLines(innerW int) []string {
 	}
 	lines = append(lines, "")
 	lines = append(lines, renderHints([]hint{
-		{"tab", "field"}, {"F2", "LAN nip.io"}, {"enter", "save (+CF sync)"}, {"esc", "cancel"},
+		{"tab", "field"}, {"F2", "LAN nip.io"}, {"F4", "CF DNS on/off"}, {"enter", "save"}, {"esc", "cancel"},
 	}, innerW))
 	return lines
 }

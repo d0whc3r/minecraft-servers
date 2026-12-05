@@ -44,6 +44,57 @@ func (w *Workspace) UpdateNetwork(cfg NetworkConfig) error {
 	next.BindAddress = strings.TrimSpace(cfg.BindAddress)
 	next.RouteDomain = strings.ToLower(strings.TrimSpace(cfg.RouteDomain))
 	next.Port = cfg.Port
+	return w.writeSettings(next)
+}
+
+// Tunnel returns the tunnel block of workspace.json.
+func (w Workspace) Tunnel() TunnelConfig { return w.settings.Tunnel }
+
+// SaveTunnel validates and persists the tunnel block of workspace.json.
+func (w *Workspace) SaveTunnel(cfg TunnelConfig) error {
+	next := w.settings
+	next.Tunnel = TunnelConfig{
+		Enabled:               cfg.Enabled,
+		Provider:              strings.ToLower(strings.TrimSpace(cfg.Provider)),
+		Listen:                strings.TrimSpace(cfg.Listen),
+		CloudflareTunnelToken: strings.TrimSpace(cfg.CloudflareTunnelToken),
+	}
+	return w.writeSettings(next)
+}
+
+// CloudflareDNS returns the cloudflareDns block of workspace.json.
+func (w Workspace) CloudflareDNS() CloudflareDNSConfig { return w.settings.CloudflareDNS }
+
+// SaveCloudflareDNS validates and persists the cloudflareDns block of workspace.json.
+func (w *Workspace) SaveCloudflareDNS(cfg CloudflareDNSConfig) error {
+	next := w.settings
+	next.CloudflareDNS = CloudflareDNSConfig{
+		Enabled:  cfg.Enabled,
+		APIToken: strings.TrimSpace(cfg.APIToken),
+		TargetIP: strings.TrimSpace(cfg.TargetIP),
+	}
+	return w.writeSettings(next)
+}
+
+// CloudflareTunnelToken returns the Cloudflare Named Tunnel token from
+// CLOUDFLARE_TUNNEL_TOKEN in the environment, then from workspace.json.
+func (w Workspace) CloudflareTunnelToken() string {
+	if token := strings.TrimSpace(os.Getenv("CLOUDFLARE_TUNNEL_TOKEN")); token != "" {
+		return token
+	}
+	return w.settings.Tunnel.CloudflareTunnelToken
+}
+
+// CloudflareDNSAPIToken returns the Cloudflare DNS API token from
+// CLOUDFLARE_DNS_API_TOKEN in the environment, then from workspace.json.
+func (w Workspace) CloudflareDNSAPIToken() string {
+	if token := strings.TrimSpace(os.Getenv("CLOUDFLARE_DNS_API_TOKEN")); token != "" {
+		return token
+	}
+	return w.settings.CloudflareDNS.APIToken
+}
+
+func (w *Workspace) writeSettings(next settings) error {
 	if err := next.validate(); err != nil {
 		return err
 	}

@@ -167,6 +167,26 @@ Because the hosted panel runs on HTTPS, browsers block plain `http://` calls to 
 
   `mcservers` starts `tailscale serve http://127.0.0.1:8080`, records the `https://<host>.ts.net` URL in `.mcservers/serve.json` (visible in `mcservers serve status` and `mcservers tui`), and tears down the serve listener automatically when `mcservers serve` stops.
 
+- **Saved tunnel settings:** set the `tunnel` block in `.mcservers/workspace.json` once, and `mcservers serve` starts the same tunnel with no flags. `mcservers tui` writes this block each time it starts the management API.
+
+  ```json
+  "tunnel": {
+    "enabled": true,
+    "provider": "cloudflare-named",
+    "listen": "127.0.0.1:8080",
+    "cloudflareTunnelToken": "eyJ..."
+  }
+  ```
+
+  - `enabled`: `true` starts the tunnel. `false` starts no tunnel and keeps the other values, so you can turn the tunnel on again later.
+  - `provider`: `cloudflare` (Quick Tunnel), `cloudflare-named` (needs `cloudflareTunnelToken`), or `tailscale`. When it is empty, a token starts a Named Tunnel.
+  - `listen`: the `HOST:PORT` of `mcservers serve` when you give no `--listen`, `--bind`, `--port`, or `--global`. It applies with or without a tunnel.
+  - `cloudflareTunnelToken`: the Named Tunnel token.
+
+  A flag wins over the environment (`CLOUDFLARE_TUNNEL_TOKEN`), and the environment wins over `workspace.json`. `CLOUDFLARE_TUNNEL_TOKEN` alone starts a Named Tunnel only while the block has no `provider`. `workspace.json` has mode `0600` and no server container reads it, so the token does not reach the servers the way a value in `defaults.env` does.
+
+  `mcservers serve --daemon` refuses to start when another process already listens on the address. When the tunnel process exits, the error quotes its last output, for example `Provided Tunnel token is not valid.` A Named Tunnel writes `Cloudflare Named Tunnel connected.` to `.mcservers/serve.log` when Cloudflare accepts it.
+
 - **Scope and alternatives:** Cloudflare Tunnel and Tailscale Serve handle the HTTP/HTTPS management API — not raw Minecraft TCP game traffic on port `25565`. For exposing Minecraft players on a custom Cloudflare domain, see [Cloudflare custom domains in `docs/ROUTER.md`](ROUTER.md#making-the-hostnames-resolve). You can also pick any tunnel provider interactively inside `mcservers tui` (`w` → `1`).
 
 ### Self-Hosted Web Panel with Docker

@@ -32,6 +32,8 @@ type Service struct {
 	initialized bool
 	// statesFn overrides Docker state inspection in tests.
 	statesFn func(context.Context) (map[string]standalone.ContainerInfo, error)
+	// startServeFn overrides the background serve process in tests.
+	startServeFn func(ws standalone.Workspace, serveArgs []string, listenAddr, token, providerLabel string) (standalone.ServeState, error)
 }
 
 var (
@@ -433,34 +435,52 @@ func (s *Service) StartServe(opts ui.ServeOptions) (ui.ServeInfo, error) {
 		"--cors-origin", panelapi.DefaultCORSOrigin,
 	}
 
+	ws := s.workspace()
+	saved := ws.Tunnel()
+	saved.Listen = listenAddr
 	tunnelMode := strings.ToLower(strings.TrimSpace(opts.Tunnel))
 	providerLabel := ""
 	switch tunnelMode {
-	case "", "none":
-		// Local / LAN only.
-	case "cloudflare":
-		serveArgs = append(serveArgs, "--tunnel", "cloudflare")
-		providerLabel = "cloudflare"
-	case "cloudflare-named":
+	case "", standalone.TunnelNone:
+		// Local / LAN only turns the tunnel off and keeps the saved provider and token.
+		saved.Enabled = false
+	case standalone.TunnelCloudflare:
+		serveArgs = append(serveArgs, "--tunnel", standalone.TunnelCloudflare)
+		providerLabel = standalone.TunnelCloudflare
+	case standalone.TunnelCloudflareNamed:
 		tunnelTok := strings.TrimSpace(opts.TunnelToken)
 		if tunnelTok == "" {
-			tunnelTok = strings.TrimSpace(os.Getenv("CLOUDFLARE_TUNNEL_TOKEN"))
+			tunnelTok = ws.CloudflareTunnelToken()
 		}
 		if tunnelTok == "" {
 			return ui.ServeInfo{}, errors.New("Cloudflare Named Tunnel requires a tunnel token")
 		}
-		serveArgs = append(serveArgs, "--tunnel", "cloudflare", "--tunnel-token", tunnelTok)
-		providerLabel = "cloudflare-named"
-	case "tailscale":
-		serveArgs = append(serveArgs, "--tunnel", "tailscale")
-		providerLabel = "tailscale"
+		serveArgs = append(serveArgs, "--tunnel", standalone.TunnelCloudflare, "--tunnel-token", tunnelTok)
+		providerLabel = standalone.TunnelCloudflareNamed
+		saved.CloudflareTunnelToken = tunnelTok
+	case standalone.TunnelTailscale:
+		serveArgs = append(serveArgs, "--tunnel", standalone.TunnelTailscale)
+		providerLabel = standalone.TunnelTailscale
 	default:
 		return ui.ServeInfo{}, fmt.Errorf("unsupported tunnel mode %q", opts.Tunnel)
 	}
+	if providerLabel != "" {
+		saved.Enabled = true
+		saved.Provider = tunnelMode
+	}
 
-	state, err := s.workspace().StartServeDaemonWithTunnel("", serveArgs, listenAddr, token, providerLabel)
+	start := func(ws standalone.Workspace, serveArgs []string, listenAddr, token, providerLabel string) (standalone.ServeState, error) {
+		return ws.StartServeDaemonWithTunnel("", serveArgs, listenAddr, token, providerLabel)
+	}
+	if s.startServeFn != nil {
+		start = s.startServeFn
+	}
+	state, err := start(ws, serveArgs, listenAddr, token, providerLabel)
 	if err != nil {
 		return ui.ServeInfo{}, err
+	}
+	if err := s.saveTunnel(saved); err != nil {
+		return ui.ServeInfo{}, fmt.Errorf("management API started, but saving the tunnel settings failed: %w", err)
 	}
 	return ui.ServeInfo{
 		Running:        true,
@@ -512,13 +532,21 @@ func (s *Service) UpdateServerConfig(cfg ui.ServerConfig) (string, error) {
 
 // NetworkInfo returns the workspace mc-router settings and detected LAN IPv4 addresses.
 func (s *Service) NetworkInfo() (ui.NetworkInfo, error) {
-	netCfg := s.workspace().Network()
+	ws := s.workspace()
+	netCfg := ws.Network()
 	lanIPs, _ := standalone.DetectLANIPs()
 	return ui.NetworkInfo{
-		BindAddress: netCfg.BindAddress,
-		Port:        netCfg.Port,
-		RouteDomain: netCfg.RouteDomain,
-		LANIPs:      lanIPs,
+		BindAddress:           netCfg.BindAddress,
+		Port:                  netCfg.Port,
+		RouteDomain:           netCfg.RouteDomain,
+		LANIPs:                lanIPs,
+		TunnelEnabled:         ws.Tunnel().Enabled,
+		TunnelProvider:        ws.Tunnel().Provider,
+		ServeListen:           ws.Tunnel().Listen,
+		CloudflareTunnelToken: ws.CloudflareTunnelToken(),
+		CloudflareDNSEnabled:  ws.CloudflareDNS().Enabled,
+		CloudflareDNSAPIToken: ws.CloudflareDNSAPIToken(),
+		CloudflareDNSTargetIP: ws.CloudflareDNS().TargetIP,
 	}, nil
 }
 
@@ -552,6 +580,20 @@ func (s *Service) SyncCloudflareDNS(apiToken, routeDomain, ip string, port int) 
 		return "", err
 	}
 	return fmt.Sprintf("Cloudflare DNS synced (zone %s, IP %s):\n%s", res.ZoneName, res.IP, strings.Join(res.Records, "\n")), nil
+}
+
+// SaveCloudflareDNS writes the cloudflareDns block of workspace.json.
+func (s *Service) SaveCloudflareDNS(enabled bool, apiToken, targetIP string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.Workspace.SaveCloudflareDNS(standalone.CloudflareDNSConfig{Enabled: enabled, APIToken: apiToken, TargetIP: targetIP})
+}
+
+// saveTunnel writes the tunnel block of workspace.json and keeps the cached workspace in step.
+func (s *Service) saveTunnel(cfg standalone.TunnelConfig) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.Workspace.SaveTunnel(cfg)
 }
 
 // StopServe stops the background management API if running.

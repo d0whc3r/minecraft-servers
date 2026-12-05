@@ -1,9 +1,14 @@
 package standalone
 
 import (
+	"bytes"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -159,5 +164,103 @@ func TestSyncCloudflareDNS(t *testing.T) {
 	}
 	if created[1].Type != "SRV" || !strings.HasPrefix(created[1].Name, "_minecraft._tcp.") {
 		t.Fatalf("expected SRV record, got %+v", created[1])
+	}
+}
+
+func TestSaveTunnelAndDNSSurviveOpenAndNetworkChange(t *testing.T) {
+	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "")
+	t.Setenv("CLOUDFLARE_DNS_API_TOKEN", "")
+	ws := testWorkspace(t)
+	wantTunnel := TunnelConfig{Enabled: true, Provider: TunnelCloudflareNamed, Listen: "0.0.0.0:9090", CloudflareTunnelToken: "tunnel-tok"}
+	wantDNS := CloudflareDNSConfig{Enabled: true, APIToken: "dns-tok", TargetIP: "203.0.113.10"}
+	if err := ws.SaveTunnel(TunnelConfig{Enabled: true, Provider: " Cloudflare-Named ", Listen: "0.0.0.0:9090", CloudflareTunnelToken: " tunnel-tok "}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ws.SaveCloudflareDNS(CloudflareDNSConfig{Enabled: true, APIToken: "dns-tok", TargetIP: " 203.0.113.10 "}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ws.UpdateNetwork(NetworkConfig{BindAddress: "0.0.0.0", Port: 25565, RouteDomain: "localhost"}); err != nil {
+		t.Fatal(err)
+	}
+
+	file := filepath.Join(ws.Dir(), workspaceDir, workspaceConfig)
+	info, err := os.Stat(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Fatalf("workspace.json mode = %v, want 0600", info.Mode().Perm())
+	}
+	reopened, err := Open(ws.Dir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reopened.Tunnel(); got != wantTunnel {
+		t.Fatalf("Tunnel() = %+v, want %+v", got, wantTunnel)
+	}
+	if got := reopened.CloudflareDNS(); got != wantDNS {
+		t.Fatalf("CloudflareDNS() = %+v, want %+v", got, wantDNS)
+	}
+	if reopened.CloudflareTunnelToken() != "tunnel-tok" || reopened.CloudflareDNSAPIToken() != "dns-tok" {
+		t.Fatal("expected tokens from workspace.json")
+	}
+
+	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "env-tunnel")
+	t.Setenv("CLOUDFLARE_DNS_API_TOKEN", "env-dns")
+	if reopened.CloudflareTunnelToken() != "env-tunnel" || reopened.CloudflareDNSAPIToken() != "env-dns" {
+		t.Fatal("expected environment tokens to win over workspace.json")
+	}
+}
+
+func TestTunnelAndDNSSettingsAreValidated(t *testing.T) {
+	ws := testWorkspace(t)
+	for _, cfg := range []TunnelConfig{
+		{Provider: "ngrok"},
+		{Provider: TunnelNone},
+		{Enabled: true},
+		{Enabled: true, Provider: TunnelCloudflareNamed},
+		{Provider: TunnelTailscale, Listen: "no-port"},
+	} {
+		if err := ws.SaveTunnel(cfg); err == nil {
+			t.Fatalf("expected SaveTunnel(%+v) to fail", cfg)
+		}
+	}
+	if err := ws.SaveCloudflareDNS(CloudflareDNSConfig{TargetIP: "2001:db8::1"}); err == nil {
+		t.Fatal("expected SaveCloudflareDNS to reject an IPv6 target")
+	}
+	if err := ws.SaveCloudflareDNS(CloudflareDNSConfig{Enabled: true}); err == nil {
+		t.Fatal("expected SaveCloudflareDNS to reject an enabled sync without a token")
+	}
+	// A disabled block keeps an incomplete Named Tunnel: the token can come later.
+	if err := ws.SaveTunnel(TunnelConfig{Provider: TunnelCloudflareNamed}); err != nil {
+		t.Fatalf("disabled tunnel block: %v", err)
+	}
+
+	ws = testWorkspace(t) // a fresh workspace.json with no tunnel block
+	file := filepath.Join(ws.Dir(), workspaceDir, workspaceConfig)
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw = bytes.Replace(raw, []byte(`"port": 25565`), []byte(`"port": 25565, "tunnel": {"provider": "ngrok"}`), 1)
+	if err := os.WriteFile(file, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(ws.Dir()); err == nil || !strings.Contains(err.Error(), "tunnel.provider") {
+		t.Fatalf("Open error = %v, want tunnel.provider error", err)
+	}
+}
+
+func TestStartServeDaemonRefusesPortInUse(t *testing.T) {
+	ws := testWorkspace(t)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+
+	_, err = ws.StartServeDaemonWithTunnel("/nonexistent/mcservers", nil, ln.Addr().String(), "tok", "")
+	if err == nil || !strings.Contains(err.Error(), "already in use") {
+		t.Fatalf("StartServeDaemonWithTunnel error = %v, want already in use", err)
 	}
 }

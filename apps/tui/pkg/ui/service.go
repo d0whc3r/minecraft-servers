@@ -63,6 +63,15 @@ type NetworkInfo struct {
 	Port        int
 	RouteDomain string
 	LANIPs      []string
+	// Saved settings from the tunnel and cloudflareDns blocks of workspace.json.
+	// CLOUDFLARE_TUNNEL_TOKEN and CLOUDFLARE_DNS_API_TOKEN override the tokens.
+	TunnelEnabled         bool
+	TunnelProvider        string // a ServeOptions.Tunnel value
+	ServeListen           string
+	CloudflareTunnelToken string
+	CloudflareDNSEnabled  bool
+	CloudflareDNSAPIToken string
+	CloudflareDNSTargetIP string
 }
 
 // ServerConfig holds the editable settings of an existing configured server (official or custom).
@@ -129,6 +138,7 @@ type WorkspaceService interface {
 	NetworkInfo() (NetworkInfo, error)
 	UpdateNetwork(bindAddr string, port int, routeDomain string) (string, error)
 	SyncCloudflareDNS(apiToken, routeDomain, ip string, port int) (string, error)
+	SaveCloudflareDNS(enabled bool, apiToken, targetIP string) error
 
 	PanelStatus() (PanelInfo, error)
 	StartPanel() (string, error)

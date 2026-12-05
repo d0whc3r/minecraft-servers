@@ -142,6 +142,7 @@ type Model struct {
 	netFocus       int
 	netLANIdx      int
 	netInputs      [5]textinput.Model // bind, port, domain, cf token, cf ip
+	netDNSEnabled  bool               // Cloudflare DNS sync switch of the network form
 	netErr         string
 
 	// edit configured server modal

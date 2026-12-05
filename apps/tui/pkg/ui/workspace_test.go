@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -37,6 +38,7 @@ type fakeWorkspaceService struct {
 	network        NetworkInfo
 	updatedNetwork string
 	cfSynced       string
+	savedDNS       string
 
 	serverCfg     ServerConfig
 	updatedServer ServerConfig
@@ -149,6 +151,10 @@ func (f *fakeWorkspaceService) UpdateNetwork(bindAddr string, port int, routeDom
 	f.network.RouteDomain = routeDomain
 	f.updatedNetwork = bindAddr + ":" + routeDomain
 	return "Network updated.", nil
+}
+func (f *fakeWorkspaceService) SaveCloudflareDNS(enabled bool, apiToken, targetIP string) error {
+	f.savedDNS = fmt.Sprintf("%t:%s:%s", enabled, apiToken, targetIP)
+	return nil
 }
 func (f *fakeWorkspaceService) SyncCloudflareDNS(apiToken, routeDomain, ip string, port int) (string, error) {
 	f.cfSynced = routeDomain + ":" + ip
@@ -435,6 +441,11 @@ func TestNetworkNipIOAndCloudflareSyncFlow(t *testing.T) {
 	m.netInputs[2].SetValue("mc.example.com")
 	m.netInputs[3].SetValue("cf-token-123")
 	m.netInputs[4].SetValue("203.0.113.10")
+	next, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyF4})
+	m = next.(Model)
+	if !m.netDNSEnabled {
+		t.Fatal("expected F4 to turn Cloudflare DNS sync on")
+	}
 	next, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = next.(Model)
 	if cmd == nil {
@@ -447,6 +458,53 @@ func TestNetworkNipIOAndCloudflareSyncFlow(t *testing.T) {
 	}
 	if ws.cfSynced != "mc.example.com:203.0.113.10" {
 		t.Fatalf("cfSynced = %q, want mc.example.com:203.0.113.10", ws.cfSynced)
+	}
+	if ws.savedDNS != "true:cf-token-123:203.0.113.10" {
+		t.Fatalf("savedDNS = %q, want the enabled settings", ws.savedDNS)
+	}
+}
+
+func TestNetworkFormTurnsCloudflareDNSOff(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+	ws.network.CloudflareDNSEnabled = true
+	ws.network.CloudflareDNSAPIToken = "saved-dns"
+	ws.network.CloudflareDNSTargetIP = "203.0.113.10"
+	m := resized(sampleModelWith(ws), 120, 30)
+	next, cmd := m.Update(tea.KeyPressMsg{Code: 'w', Text: "w"})
+	m = next.(Model)
+	if cmd != nil {
+		next, _ = m.Update(cmd())
+		m = next.(Model)
+	}
+	next, _ = m.Update(tea.KeyPressMsg{Code: '2', Text: "2"})
+	m = next.(Model)
+	if !m.netDNSEnabled {
+		t.Fatal("expected the saved enabled switch")
+	}
+
+	// Turning it on without a token is refused.
+	m.netInputs[3].SetValue("")
+	next, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if cmd != nil || !strings.Contains(m.netErr, "API token") {
+		t.Fatalf("expected a missing token error, got %q", m.netErr)
+	}
+
+	m.netInputs[3].SetValue("saved-dns")
+	next, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyF4})
+	m = next.(Model)
+	next, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected update network command")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if ws.cfSynced != "" {
+		t.Fatalf("cfSynced = %q, want no sync while the switch is off", ws.cfSynced)
+	}
+	if ws.savedDNS != "false:saved-dns:203.0.113.10" {
+		t.Fatalf("savedDNS = %q, want the token and IP kept with the switch off", ws.savedDNS)
 	}
 }
 
@@ -619,5 +677,65 @@ func TestServeInfoKeepsActionOutput(t *testing.T) {
 	m = next.(Model)
 	if m.lastLabel != "sync catalog" || m.lastOut != "catalog synced" {
 		t.Fatalf("serve info replaced the action output: %q: %q", m.lastLabel, m.lastOut)
+	}
+}
+
+func TestFormsPrefillSavedTunnelSettings(t *testing.T) {
+	ws := newFakeWorkspaceService(true)
+	ws.network.TunnelEnabled = true
+	ws.network.TunnelProvider = "cloudflare-named"
+	ws.network.ServeListen = "0.0.0.0:9090"
+	ws.network.CloudflareTunnelToken = "saved-tunnel"
+	ws.network.CloudflareDNSEnabled = true
+	ws.network.CloudflareDNSAPIToken = "saved-dns"
+	ws.network.CloudflareDNSTargetIP = "203.0.113.10"
+	m := resized(sampleModelWith(ws), 120, 30)
+
+	next, cmd := m.Update(tea.KeyPressMsg{Code: 'w', Text: "w"})
+	m = next.(Model)
+	if cmd != nil {
+		next, _ = m.Update(cmd())
+		m = next.(Model)
+	}
+
+	next, _ = m.Update(tea.KeyPressMsg{Code: '1', Text: "1"})
+	m = next.(Model)
+	if !m.serveFormOpen {
+		t.Fatal("expected serve form open")
+	}
+	if got := serveTunnelChoices[m.serveTunnelIdx].id; got != "cloudflare-named" {
+		t.Fatalf("tunnel choice = %q, want cloudflare-named from workspace.json", got)
+	}
+	next, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = next.(Model)
+	if cmd == nil {
+		t.Fatal("expected start serve command")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if ws.lastServeOpts.Tunnel != "cloudflare-named" || ws.lastServeOpts.TunnelToken != "saved-tunnel" || ws.lastServeOpts.Listen != "0.0.0.0:9090" {
+		t.Fatalf("serve options = %+v, want the saved Named Tunnel token", ws.lastServeOpts)
+	}
+
+	m.openNetworkForm()
+	if m.netInputs[3].Value() != "saved-dns" || m.netInputs[4].Value() != "203.0.113.10" || !m.netDNSEnabled {
+		t.Fatalf("DNS fields = %q %q %t, want the saved settings", m.netInputs[3].Value(), m.netInputs[4].Value(), m.netDNSEnabled)
+	}
+}
+
+func TestSavedTunnelChoice(t *testing.T) {
+	for _, tc := range []struct {
+		info NetworkInfo
+		want string
+	}{
+		{NetworkInfo{}, "none"},
+		{NetworkInfo{TunnelEnabled: false, TunnelProvider: "cloudflare-named", CloudflareTunnelToken: "t"}, "none"},
+		{NetworkInfo{TunnelEnabled: true, TunnelProvider: "tailscale"}, "tailscale"},
+		{NetworkInfo{TunnelEnabled: true, TunnelProvider: "cloudflare", CloudflareTunnelToken: "t"}, "cloudflare"},
+		{NetworkInfo{TunnelEnabled: true, CloudflareTunnelToken: "t"}, "cloudflare-named"},
+	} {
+		if got := serveTunnelChoices[savedTunnelChoice(tc.info)].id; got != tc.want {
+			t.Fatalf("savedTunnelChoice(%+v) = %q, want %q", tc.info, got, tc.want)
+		}
 	}
 }
