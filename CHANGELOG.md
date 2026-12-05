@@ -5,6 +5,13 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.1](https://github.com/d0whc3r/minecraft-servers/compare/v1.12.0...v1.12.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **serve:** reject malformed Cloudflare tunnel tokens ([1414828](https://github.com/d0whc3r/minecraft-servers/commit/14148286cbba137832a81429408ec41d504218de))
+
 ## [1.12.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.11.5...v1.12.0) (2026-12-05)
 
 
