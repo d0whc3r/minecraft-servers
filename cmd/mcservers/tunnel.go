@@ -13,6 +13,9 @@ import (
 	"sync"
 )
 
+// tunnelErrorLines is how many stderr lines of the tunnel process an exit error quotes.
+const tunnelErrorLines = 2
+
 var (
 	quickTunnelURLPattern = regexp.MustCompile(`https://[a-z0-9-]+\.trycloudflare\.com`)
 	tailscaleURLPattern   = regexp.MustCompile(`https://[a-zA-Z0-9.-]+\.ts\.net(?::[0-9]+)?`)
@@ -147,7 +150,7 @@ func startTunnel(
 	switch cfg.Provider {
 	case "cloudflare":
 		if cfg.IsNamed {
-			fmt.Fprintln(out, "Cloudflare Named Tunnel started (cloudflared).")
+			fmt.Fprintln(out, "Cloudflare Named Tunnel starting (cloudflared)…")
 		} else {
 			fmt.Fprintln(out, "Starting Cloudflare Quick Tunnel (cloudflared)…")
 		}
@@ -157,11 +160,26 @@ func startTunnel(
 
 	errCh := make(chan error, 1)
 	go func() {
-		var once sync.Once
+		var once, connected sync.Once
+		// lastLines keeps the last stderr lines of the tunnel process, so an exit
+		// error says why: cloudflared prints "Provided Tunnel token is not valid."
+		var lastMu sync.Mutex
+		var lastLines []string
 		scanPipe := func(r io.Reader, isStderr bool) {
 			scanner := bufio.NewScanner(r)
 			for scanner.Scan() {
 				line := scanner.Text()
+				if isStderr && strings.TrimSpace(line) != "" {
+					lastMu.Lock()
+					lastLines = append(lastLines, strings.TrimSpace(line))
+					if len(lastLines) > tunnelErrorLines {
+						lastLines = lastLines[1:]
+					}
+					lastMu.Unlock()
+				}
+				if cfg.IsNamed && strings.Contains(line, "Registered tunnel connection") {
+					connected.Do(func() { fmt.Fprintln(out, "Cloudflare Named Tunnel connected.") })
+				}
 				if !cfg.IsNamed {
 					if url := extractTunnelURL(cfg.Provider, line); url != "" {
 						once.Do(func() {
@@ -205,6 +223,13 @@ func startTunnel(
 			return
 		}
 		if waitErr != nil {
+			lastMu.Lock()
+			detail := strings.Join(lastLines, " ")
+			lastMu.Unlock()
+			if detail != "" {
+				errCh <- fmt.Errorf("%s tunnel exited: %w: %s", cfg.Provider, waitErr, detail)
+				return
+			}
 			errCh <- fmt.Errorf("%s tunnel exited: %w", cfg.Provider, waitErr)
 			return
 		}

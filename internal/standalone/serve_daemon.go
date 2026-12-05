@@ -176,6 +176,12 @@ func (w Workspace) StartServeDaemonWithTunnel(exePath string, serveArgs []string
 	} else if running {
 		return state, fmt.Errorf("management API is already running (PID %d) at %s", state.PID, state.URL)
 	}
+	// The readiness probe below only dials the port, so a port that another
+	// process holds would look like a started API.
+	if conn, err := net.DialTimeout("tcp", serveProbeAddr(listenAddr), 200*time.Millisecond); err == nil {
+		_ = conn.Close()
+		return ServeState{}, fmt.Errorf("%s is already in use by another process: pick another address with --listen or tunnel.listen in workspace.json", listenAddr)
+	}
 
 	if exePath == "" {
 		var err error

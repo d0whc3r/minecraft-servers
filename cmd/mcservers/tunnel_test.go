@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"errors"
+	"io"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -169,5 +172,26 @@ func TestExtractTailscaleURL(t *testing.T) {
 	}
 	if got := extractTailscaleURL("no url"); got != "" {
 		t.Fatalf("expected empty string, got %q", got)
+	}
+}
+
+func TestStartTunnelExitErrorQuotesStderr(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses /bin/sh")
+	}
+	cfg := tunnelConfig{
+		Enabled:  true,
+		Provider: "cloudflare",
+		Binary:   "/bin/sh",
+		Args:     []string{"-c", "echo 'Provided Tunnel token is not valid.' >&2; exit 3"},
+		IsNamed:  true,
+	}
+	errCh, stop, err := startTunnel(context.Background(), cfg, io.Discard, io.Discard, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	if err := <-errCh; err == nil || !strings.Contains(err.Error(), "Provided Tunnel token is not valid.") {
+		t.Fatalf("tunnel exit error = %v, want the stderr reason", err)
 	}
 }
