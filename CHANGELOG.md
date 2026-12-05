@@ -5,6 +5,18 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.11.5...v1.12.0) (2026-12-05)
+
+
+### Features
+
+* **serve:** save tunnel and Cloudflare DNS settings in workspace.json ([1be8594](https://github.com/d0whc3r/minecraft-servers/commit/1be8594b05a2039a62e3c5a4b9aa163b5502c772))
+
+
+### Bug Fixes
+
+* **serve:** report a busy port and the reason a tunnel exits ([1b08166](https://github.com/d0whc3r/minecraft-servers/commit/1b0816620376c745565bfc2098f757812f221607))
+
 ## [1.11.5](https://github.com/d0whc3r/minecraft-servers/compare/v1.11.4...v1.11.5) (2026-12-04)
 
 
