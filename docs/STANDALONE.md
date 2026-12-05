@@ -181,7 +181,7 @@ Because the hosted panel runs on HTTPS, browsers block plain `http://` calls to 
   - `enabled`: `true` starts the tunnel. `false` starts no tunnel and keeps the other values, so you can turn the tunnel on again later.
   - `provider`: `cloudflare` (Quick Tunnel), `cloudflare-named` (needs `cloudflareTunnelToken`), or `tailscale`. When it is empty, a token starts a Named Tunnel.
   - `listen`: the `HOST:PORT` of `mcservers serve` when you give no `--listen`, `--bind`, `--port`, or `--global`. It applies with or without a tunnel.
-  - `cloudflareTunnelToken`: the Named Tunnel token.
+  - `cloudflareTunnelToken`: the Named Tunnel token. You can paste the whole command that Cloudflare shows (`cloudflared tunnel run --token eyJ...`): `mcservers` keeps only the token. A token with a missing or extra character fails with `the Cloudflare tunnel token is not valid` before `cloudflared` starts.
 
   A flag wins over the environment (`CLOUDFLARE_TUNNEL_TOKEN`), and the environment wins over `workspace.json`. `CLOUDFLARE_TUNNEL_TOKEN` alone starts a Named Tunnel only while the block has no `provider`. `workspace.json` has mode `0600` and no server container reads it, so the token does not reach the servers the way a value in `defaults.env` does.
 

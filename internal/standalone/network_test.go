@@ -15,6 +15,11 @@ import (
 	"github.com/d0whc3r/minecraft-servers/internal/catalog"
 )
 
+// Fake Cloudflare Named Tunnel tokens in the format of ParseCloudflareTunnelToken.
+const (
+	tunnelTokToken = "eyJhIjoiYWNjdC10dW5uZWwtdG9rIiwidCI6InR1bm5lbC10dW5uZWwtdG9rIiwicyI6InNlY3JldC10dW5uZWwtdG9rIn0" // base64 of {"a":"acct-tunnel-tok","t":"tunnel-tunnel-tok","s":"secret-tunnel-tok"}
+)
+
 func TestUpdateNetworkAndNipIO(t *testing.T) {
 	ws := testWorkspace(t)
 
@@ -171,9 +176,9 @@ func TestSaveTunnelAndDNSSurviveOpenAndNetworkChange(t *testing.T) {
 	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "")
 	t.Setenv("CLOUDFLARE_DNS_API_TOKEN", "")
 	ws := testWorkspace(t)
-	wantTunnel := TunnelConfig{Enabled: true, Provider: TunnelCloudflareNamed, Listen: "0.0.0.0:9090", CloudflareTunnelToken: "tunnel-tok"}
+	wantTunnel := TunnelConfig{Enabled: true, Provider: TunnelCloudflareNamed, Listen: "0.0.0.0:9090", CloudflareTunnelToken: tunnelTokToken}
 	wantDNS := CloudflareDNSConfig{Enabled: true, APIToken: "dns-tok", TargetIP: "203.0.113.10"}
-	if err := ws.SaveTunnel(TunnelConfig{Enabled: true, Provider: " Cloudflare-Named ", Listen: "0.0.0.0:9090", CloudflareTunnelToken: " tunnel-tok "}); err != nil {
+	if err := ws.SaveTunnel(TunnelConfig{Enabled: true, Provider: " Cloudflare-Named ", Listen: "0.0.0.0:9090", CloudflareTunnelToken: " " + tunnelTokToken + " "}); err != nil {
 		t.Fatal(err)
 	}
 	if err := ws.SaveCloudflareDNS(CloudflareDNSConfig{Enabled: true, APIToken: "dns-tok", TargetIP: " 203.0.113.10 "}); err != nil {
@@ -201,7 +206,7 @@ func TestSaveTunnelAndDNSSurviveOpenAndNetworkChange(t *testing.T) {
 	if got := reopened.CloudflareDNS(); got != wantDNS {
 		t.Fatalf("CloudflareDNS() = %+v, want %+v", got, wantDNS)
 	}
-	if reopened.CloudflareTunnelToken() != "tunnel-tok" || reopened.CloudflareDNSAPIToken() != "dns-tok" {
+	if reopened.CloudflareTunnelToken() != tunnelTokToken || reopened.CloudflareDNSAPIToken() != "dns-tok" {
 		t.Fatal("expected tokens from workspace.json")
 	}
 
@@ -262,5 +267,34 @@ func TestStartServeDaemonRefusesPortInUse(t *testing.T) {
 	_, err = ws.StartServeDaemonWithTunnel("/nonexistent/mcservers", nil, ln.Addr().String(), "tok", "")
 	if err == nil || !strings.Contains(err.Error(), "already in use") {
 		t.Fatalf("StartServeDaemonWithTunnel error = %v, want already in use", err)
+	}
+}
+
+func TestParseCloudflareTunnelToken(t *testing.T) {
+	for _, raw := range []string{
+		tunnelTokToken,
+		"  " + tunnelTokToken + "\n",
+		"cloudflared tunnel run --token " + tunnelTokToken,
+		"sudo cloudflared service install '" + tunnelTokToken + "'",
+	} {
+		got, err := ParseCloudflareTunnelToken(raw)
+		if err != nil || got != tunnelTokToken {
+			t.Fatalf("ParseCloudflareTunnelToken(%q) = %q, %v; want the token", raw, got, err)
+		}
+	}
+	for _, raw := range []string{
+		"",
+		"not-a-token",
+		tunnelTokToken + "C", // a stray character after a pasted token
+		tunnelTokToken[:len(tunnelTokToken)-4],
+		"eyJhIjoiYWNjdCJ9", // {"a":"acct"} without t and s
+	} {
+		if _, err := ParseCloudflareTunnelToken(raw); err == nil {
+			t.Fatalf("ParseCloudflareTunnelToken(%q) must fail", raw)
+		}
+	}
+	ws := testWorkspace(t)
+	if err := ws.SaveTunnel(TunnelConfig{Enabled: true, Provider: TunnelCloudflareNamed, CloudflareTunnelToken: tunnelTokToken + "C"}); err == nil {
+		t.Fatal("SaveTunnel must reject a token with a stray character")
 	}
 }

@@ -8,6 +8,11 @@ import (
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
 )
 
+// Fake Cloudflare Named Tunnel tokens in the format of ParseCloudflareTunnelToken.
+const (
+	typedTokenToken = "eyJhIjoiYWNjdC10eXBlZC10b2tlbiIsInQiOiJ0dW5uZWwtdHlwZWQtdG9rZW4iLCJzIjoic2VjcmV0LXR5cGVkLXRva2VuIn0" // base64 of {"a":"acct-typed-token","t":"tunnel-typed-token","s":"secret-typed-token"}
+)
+
 func tunnelTestService(t *testing.T) *Service {
 	t.Helper()
 	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "")
@@ -32,14 +37,14 @@ func TestStartServeSavesAndReusesTunnelToken(t *testing.T) {
 		return standalone.ServeState{PID: 1, URL: "http://" + listenAddr, Token: token, TunnelProvider: providerLabel}, nil
 	}
 
-	if _, err := svc.StartServe(ui.ServeOptions{Listen: "0.0.0.0:9090", Tunnel: "cloudflare-named", TunnelToken: "typed-token"}); err != nil {
+	if _, err := svc.StartServe(ui.ServeOptions{Listen: "0.0.0.0:9090", Tunnel: "cloudflare-named", TunnelToken: typedTokenToken}); err != nil {
 		t.Fatalf("StartServe: %v", err)
 	}
 	reopened, err := standalone.Open(svc.WorkspaceDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := standalone.TunnelConfig{Enabled: true, Provider: "cloudflare-named", Listen: "0.0.0.0:9090", CloudflareTunnelToken: "typed-token"}
+	want := standalone.TunnelConfig{Enabled: true, Provider: "cloudflare-named", Listen: "0.0.0.0:9090", CloudflareTunnelToken: typedTokenToken}
 	if got := reopened.Tunnel(); got != want {
 		t.Fatalf("saved tunnel = %+v, want %+v", got, want)
 	}
@@ -48,14 +53,14 @@ func TestStartServeSavesAndReusesTunnelToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !info.TunnelEnabled || info.TunnelProvider != "cloudflare-named" || info.ServeListen != "0.0.0.0:9090" || info.CloudflareTunnelToken != "typed-token" {
+	if !info.TunnelEnabled || info.TunnelProvider != "cloudflare-named" || info.ServeListen != "0.0.0.0:9090" || info.CloudflareTunnelToken != typedTokenToken {
 		t.Fatalf("NetworkInfo = %+v, want the saved tunnel settings", info)
 	}
 
 	if _, err := svc.StartServe(ui.ServeOptions{Tunnel: "cloudflare-named"}); err != nil {
 		t.Fatalf("StartServe without a typed token: %v", err)
 	}
-	if !slices.Contains(gotArgs, "typed-token") {
+	if !slices.Contains(gotArgs, typedTokenToken) {
 		t.Fatalf("serve args %v must reuse the saved token", gotArgs)
 	}
 

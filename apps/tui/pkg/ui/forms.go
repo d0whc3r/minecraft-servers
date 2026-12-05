@@ -34,7 +34,7 @@ func newServeInputs() [2]textinput.Model {
 
 	token := textinput.New()
 	token.Prompt = "Token:  "
-	token.Placeholder = "CLOUDFLARE_TUNNEL_TOKEN (for Named Tunnel)"
+	token.Placeholder = "token, or the whole cloudflared tunnel run --token … command"
 	token.EchoMode = textinput.EchoPassword
 	token.CharLimit = 512
 

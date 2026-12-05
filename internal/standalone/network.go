@@ -3,6 +3,7 @@ package standalone
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,14 +53,47 @@ func (w Workspace) Tunnel() TunnelConfig { return w.settings.Tunnel }
 
 // SaveTunnel validates and persists the tunnel block of workspace.json.
 func (w *Workspace) SaveTunnel(cfg TunnelConfig) error {
+	token := strings.TrimSpace(cfg.CloudflareTunnelToken)
+	if token != "" {
+		var err error
+		if token, err = ParseCloudflareTunnelToken(token); err != nil {
+			return err
+		}
+	}
 	next := w.settings
 	next.Tunnel = TunnelConfig{
 		Enabled:               cfg.Enabled,
 		Provider:              strings.ToLower(strings.TrimSpace(cfg.Provider)),
 		Listen:                strings.TrimSpace(cfg.Listen),
-		CloudflareTunnelToken: strings.TrimSpace(cfg.CloudflareTunnelToken),
+		CloudflareTunnelToken: token,
 	}
 	return w.writeSettings(next)
+}
+
+// ParseCloudflareTunnelToken returns the Named Tunnel token in raw: the token
+// itself, or the command that the Cloudflare dashboard shows, such as
+// "cloudflared tunnel run --token eyJ...". It fails unless the token is base64
+// JSON with the account (a), tunnel (t), and secret (s) fields, so a token with
+// a missing or extra character fails here and not inside cloudflared.
+func ParseCloudflareTunnelToken(raw string) (string, error) {
+	fields := strings.Fields(raw)
+	if len(fields) == 0 {
+		return "", errors.New("the Cloudflare tunnel token is empty")
+	}
+	token := strings.Trim(fields[len(fields)-1], `"'`)
+	var claims struct {
+		Account string `json:"a"`
+		Tunnel  string `json:"t"`
+		Secret  string `json:"s"`
+	}
+	decoded, err := base64.RawStdEncoding.DecodeString(strings.TrimRight(token, "="))
+	if err == nil {
+		err = json.Unmarshal(decoded, &claims)
+	}
+	if err != nil || claims.Account == "" || claims.Tunnel == "" || claims.Secret == "" {
+		return "", fmt.Errorf("the Cloudflare tunnel token is not valid (%d characters): copy the whole value after --token in the command that Cloudflare shows", len(token))
+	}
+	return token, nil
 }
 
 // CloudflareDNS returns the cloudflareDns block of workspace.json.

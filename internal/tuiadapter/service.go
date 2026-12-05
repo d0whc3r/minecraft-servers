@@ -455,6 +455,9 @@ func (s *Service) StartServe(opts ui.ServeOptions) (ui.ServeInfo, error) {
 		if tunnelTok == "" {
 			return ui.ServeInfo{}, errors.New("Cloudflare Named Tunnel requires a tunnel token")
 		}
+		if tunnelTok, err = standalone.ParseCloudflareTunnelToken(tunnelTok); err != nil {
+			return ui.ServeInfo{}, err
+		}
 		serveArgs = append(serveArgs, "--tunnel", standalone.TunnelCloudflare, "--tunnel-token", tunnelTok)
 		providerLabel = standalone.TunnelCloudflareNamed
 		saved.CloudflareTunnelToken = tunnelTok

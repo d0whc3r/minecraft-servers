@@ -728,6 +728,11 @@ func serveTunnel(flagProvider string, providerSet bool, flagToken string, worksp
 	if provider == "" && token != "" {
 		provider = standalone.TunnelCloudflare
 	}
+	if token != "" {
+		if token, err = standalone.ParseCloudflareTunnelToken(token); err != nil {
+			return "", "", fmt.Errorf("%w (from --tunnel-token, CLOUDFLARE_TUNNEL_TOKEN, or tunnel.cloudflareTunnelToken in workspace.json)", err)
+		}
+	}
 	return provider, token, nil
 }
 
