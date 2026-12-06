@@ -56,9 +56,7 @@ You have two paths to create the profile file. Use the quick path when a built-i
 
 ### Quick Path
 
-Run `./scripts/add-modpack.sh <name>` to get a basic Paper profile. Run `./scripts/add-modpack.sh <name> --modpack=<template>` to use a built-in template. Add `--memory=<size>` to choose the memory size. Run `./scripts/add-modpack.sh --help` to see all templates.
-
-The script also creates the directories from Step Four. Edit the file after the script runs. Add `JAVA_VERSION` for a modded server and add `TAGS` for the web panel.
+Run `mcservers profile init <name>` to scaffold a validated `.env` profile interactively, or generate one with the [Web `.env` Builder](https://d0whc3r.github.io/minecraft-servers/builder/). Copy the resulting file to `config/modpacks/<name>.env`, add `JAVA_VERSION` for a modded server, and add `TAGS` for catalog and web panel filtering.
 
 ### Manual Path
 
@@ -87,23 +85,19 @@ Set these extra variables for the type you chose:
 
 Do not set `ENABLE_RCON` or an RCON port. RCON is on by default and listens on 25575 inside the container. The panel and `mcservers` run `rcon-cli` in the container. The RCON password comes from the shared env file. Add `JAVA_VERSION` to every modded profile. The value is an image tag such as `java17`, `java21`, or `java25`. Choose the tag whose Java major runs the modpack. Add `TAGS` with lowercase comma-separated tags so the web panel can filter the server.
 
-The scripts, the web panel, and the TUI discover the new profile from the file. You do not register the server anywhere else.
+`mcservers`, the Web Panel, and the TUI discover the new profile from the file. You do not register the server anywhere else.
 
-## Step Four: Create the Directories
+## Step Four: Validate the Configuration
 
-The server needs three directories. Create them with `mkdir -p servers/<name>/data servers/<name>/mods backups/<name>`. The `data` directory holds the world and the server files. The `mods` directory holds mod jars for Forge and Fabric servers. The `backups/<name>` directory holds the backups of the server. The quick path and `start-server.sh` create these directories for you.
+Run `mcservers profile validate config/modpacks/<name>.env` from the repository root. Fix every error reported (server name, required variables, and memory format).
 
-## Step Five: Validate the Configuration
+## Step Five: Start the Server for a First Test
 
-Run `./scripts/validate-config.sh <name>` from the repository root. The script checks the server name, the required variables, and the memory format. Fix every error the script reports. The script exits with code 3 when it finds errors and with code 4 when it finds only warnings.
+A first boot proves that the profile file works. Import or start the profile with `mcservers start <name>` and follow the logs with `mcservers logs <name>`. The first boot downloads the whole modpack and can take 5 to 10 minutes. Wait until the logs contain `Done! For help, type "help"`. Stop the server with `mcservers stop <name>` when the test is over.
 
-## Step Six: Start the Server for a First Test
+## Step Six: Check the Player Route
 
-A first boot proves that the profile file works. Run `./scripts/start-server.sh <name>` and follow the logs with `docker logs -f mc-<name>`. The first boot downloads the whole modpack and can take 5 to 10 minutes. Wait until the logs contain `Done! For help, type "help"`. Stop the server with `./scripts/stop-server.sh <name>` when the test is over.
-
-## Step Seven: Check the Player Route
-
-Players reach every server through the mc-router proxy. Run `./scripts/router.sh status` to see the route table. The route of the new server is `<name>.<MC_ROUTER_DOMAIN>`. The value of `MC_ROUTER_DOMAIN` comes from the shared `.env` file.
+Players reach every server through the mc-router proxy. Run `mcservers tui --dump table` (or inspect the server card in the [Web Panel](WEB_PANEL.md)) to verify the route `<name>.<route-domain>`.
 
 ## Step Eight: Write the Documentation
 

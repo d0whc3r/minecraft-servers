@@ -54,9 +54,7 @@ services:
       start_period: 5m
 ```
 
-The substitution variables (`CONTAINER_NAME`, `SERVER_CONFIG_FILE`, `SERVER_NAME`,
-`MC_ROUTER_DOMAIN`, `JAVA_VERSION`, `SERVER_*_DIR`) are computed by `scripts/common.sh` for each
-server before invoking `docker compose -p mc-<name> up -d`.
+The substitution variables (`CONTAINER_NAME`, `SERVER_CONFIG_FILE`, `SERVER_NAME`, `MC_ROUTER_DOMAIN`, `JAVA_VERSION`, `SERVER_*_DIR`, `DOCKER_MEM_LIMIT`) are computed by `mcservers` (`internal/standalone`) for each server before invoking `docker compose -p <project>-<name> up -d`.
 
 **Benefits**:
 
@@ -79,9 +77,9 @@ config/modpacks/<name>.env (per server, committed)
     TYPE, VERSION, MEMORY, SERVER_NAME,
     modpack source (CF_PAGE_URL / MODRINTH_MODPACK), gameplay tuning, ...
 │
-docker compose substitution (computed by scripts/common.sh, never edited)
+docker compose substitution (computed by mcservers, never edited)
     CONTAINER_NAME, SERVER_CONFIG_FILE, SERVER_NAME, MC_ROUTER_DOMAIN,
-    JAVA_VERSION, SERVER_DATA_DIR, SERVER_MODS_DIR, SERVER_BACKUP_DIR
+    JAVA_VERSION, SERVER_DATA_DIR, SERVER_MODS_DIR, SERVER_BACKUP_DIR, DOCKER_MEM_LIMIT
 ```
 
 A server publishes no port. mc-router (docker-compose.router.yml) routes every
@@ -93,10 +91,9 @@ container name, volume paths) are exported into the environment by the scripts, 
 variables consumed by **the container** (Minecraft settings) flow through the two
 `env_file` entries.
 
-### 3. Contract-Based Scripting
+### 3. Unified Go CLI, TUI & Management API
 
-All management scripts share `scripts/common.sh`, which provides validation, colored
-output, Docker/Compose helpers, and the naming conventions:
+All lifecycle operations run through the single `mcservers` executable (`cmd/mcservers` + `internal/standalone`), which embeds the official catalog, manages Docker/Podman Compose stacks under OS kernel file locks, powers the interactive TUI (`mcservers tui`), and exposes the HTTP management API (`mcservers serve`) for the [Web Panel](WEB_PANEL.md):
 
 | Concept         | Value                                                                                                                                                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -125,48 +122,41 @@ output, Docker/Compose helpers, and the naming conventions:
 
 ```
 minecraft-servers/
-├── docker-compose.yml          # Single template service definition
-├── .env                        # Shared configuration (from .env.example, git-ignored)
-├── scripts/                    # Management scripts
-│   ├── common.sh               # Shared library (sourced by all management scripts)
-│   ├── start-server.sh         # Single server startup
-│   ├── stop-server.sh          # Single server stop (--purge and granular removal options)
-│   ├── start-all.sh            # Bulk startup
-│   ├── stop-all.sh             # Graceful bulk shutdown
-│   ├── restart-server.sh       # Restart with validation
-│   ├── list-servers.sh         # Status table (or JSON)
-│   ├── health-check.sh         # Health report (text or JSON)
-│   ├── auto-restart.sh         # Auto-restart daemon
-│   ├── backup.sh               # Atomic backup with checksum
-│   ├── restore.sh              # Verified restore
-│   ├── add-modpack.sh          # New server configuration generator
-│   ├── validate-config.sh      # Configuration validation suite
-│   ├── diagnose-failed-servers.sh  # Log analysis helper for failed starts
-│   └── analyze-java-versions.sh    # Java version report (used by CI)
+├── cmd/mcservers/              # Unified Go CLI, TUI launcher, and management API server
+├── internal/
+│   ├── catalog/                # Embedded official profiles + catalog sync/verification
+│   ├── standalone/             # Docker/Podman Compose orchestration, kernel locks, backups, autostart
+│   ├── panelapi/               # HTTP + SSE management API for the Web Panel
+│   └── tuiadapter/             # Bridge between standalone workspace and Bubble Tea TUI
+├── apps/
+│   ├── tui/                    # Interactive Bubble Tea terminal UI
+│   ├── web/                    # Web Panel (Overview + Admin UI)
+│   ├── site/                   # Presentation site, modpack catalog, and .env builder
+│   └── docs/                   # Starlight documentation portal
+├── charts/                     # Helm charts for Kubernetes (mc-router, web-panel, minecraft-server)
 ├── config/
-│   ├── modpacks/               # Per-server .env files
+│   ├── modpacks/               # Official pre-configured .env profiles
 │   └── templates/              # Configuration templates
-├── servers/<name>/             # Runtime data (git-ignored)
-│   ├── data/                   # World, configs, logs
-│   └── mods/                   # Additional mods
-├── backups/<name>/             # Backup archives + SHA256 checksums
+├── docker-compose.yml          # Server container template
+├── docker-compose.router.yml   # mc-router template
+├── docker-compose.panel.yml    # Self-hosted Web Panel template
 └── docs/                       # Documentation (see docs/README.md)
 ```
 
 ### Data Flow
 
 ```
-./scripts/start-server.sh <name>
-        │  validate name, config, Docker daemon
+mcservers start <name>  (or TUI / Web Panel Admin UI)
+        │  acquire kernel lock, validate config, ensure Docker/Podman + mc-router
         ▼
-scripts/common.sh::docker_compose_up
-        │  export CONTAINER_NAME, SERVER_NAME, MC_ROUTER_DOMAIN, JAVA_VERSION,
-        │  SERVER_*_DIR, SERVER_CONFIG_FILE
+internal/standalone::Workspace.Start
+        │  compute CONTAINER_NAME, SERVER_NAME, MC_ROUTER_DOMAIN, JAVA_VERSION,
+        │  DOCKER_MEM_LIMIT, SERVER_*_DIR, SERVER_CONFIG_FILE
         ▼
-docker compose -p mc-<name> up -d
-        │  .env + config/modpacks/<name>.env  →  container environment
+docker compose -p <project>-<name> up -d
+        │  defaults.env + profile.env  →  container environment
         ▼
-itzg/minecraft-server container
+itzg/minecraft-server container (restart: unless-stopped)
         │  downloads server jar + modpack (first start), applies env to server.properties
         ▼
 Persistent data in servers/<name>/data  (bind-mounted /data)
@@ -253,13 +243,12 @@ writes a SHA256 checksum, restarts the server, and prunes old archives (rolling 
 ### Deployment Workflow
 
 ```
-1. Validate setup          ./scripts/validate-config.sh --all
-2. Add server              ./scripts/add-modpack.sh <name> [--modpack=…]
-3. Test start              ./scripts/start-server.sh <name>
-4. Verify health           ./scripts/health-check.sh <name>
-5. Production start        ./scripts/start-all.sh
-6. Monitoring              ./scripts/auto-restart.sh --daemon
-7. Scheduled backups       cron: ./scripts/backup.sh <name>
+1. Check environment       mcservers doctor
+2. Initialize workspace    mcservers init --accept-eula
+3. Start an official pack  mcservers start <name>
+4. Follow logs & health    mcservers logs <name>  /  mcservers tui --dump table
+5. Manage from browser     mcservers serve --daemon --tunnel cloudflare  (or mcservers panel start)
+6. Backups & restore       Web Panel Admin UI (Backups tab) or TUI (`b`)
 ```
 
 ### Maintenance Workflow

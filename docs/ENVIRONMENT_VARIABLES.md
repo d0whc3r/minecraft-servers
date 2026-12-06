@@ -28,44 +28,32 @@ All variables from the `itzg/minecraft-server` Docker image are supported. This 
 
 ## How to Use
 
-Environment variables are defined in `config/modpacks/<server-name>.env` files. The docker compose setup automatically loads these variables when starting a server.
+Environment variables are defined in your workspace `defaults.env` (shared across all servers) and each server's `profile.env` (created from an official or custom profile). `mcservers` automatically passes both layers to Docker Compose when starting a server, and you can edit per-server settings from the TUI (`mcservers`) or the [Web Panel Admin UI](WEB_PANEL.md).
 
 ```bash
-# Example: Starting a server with custom configuration
-./scripts/start-server.sh vanilla
+# Example: Starting a server with mcservers
+mcservers start vanilla
 ```
 
 ## Configuration Layers
 
 Variables live in two layers, and knowing which file to touch is most of the story:
 
-| Layer      | File                                                      | Applies to             | Typical contents                                                                                                   |
-| ---------- | --------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Shared     | `.env` (repo root, gitignored — copy from `.env.example`) | Every server container | `EULA`, `CF_API_KEY`, `RCON_PASSWORD`, `TZ`, `ONLINE_MODE`, personal gameplay settings, all `MC_ROUTER_*` settings |
-| Per server | `config/modpacks/<server-name>.env`                       | One server             | `TYPE`, `VERSION`, `MEMORY`, `SERVER_NAME`, pack settings                                                          |
+| Layer      | File                                             | Applies to             | Typical contents                                                                       |
+| ---------- | ------------------------------------------------ | ---------------------- | -------------------------------------------------------------------------------------- |
+| Shared     | `~/minecraft-servers/defaults.env`               | Every server container | `EULA`, `CF_API_KEY`, `RCON_PASSWORD`, `TZ`, `ONLINE_MODE`, personal gameplay settings |
+| Per server | `~/minecraft-servers/servers/<name>/profile.env` | One server             | `TYPE`, `VERSION`, `MEMORY`, `SERVER_NAME`, pack settings                              |
 
-How the layers combine at `./scripts/start-server.sh <name>`:
+How the layers combine when you run `mcservers start <name>` (or start from the Web Panel):
 
-1. **Container environment**: docker compose loads `.env` first, then
-   `config/modpacks/<name>.env` — the server config **overrides** shared values.
-2. **Compose file interpolation** (ports, the `mc-router.*` labels, image tag):
-   the start scripts export the per-server values from the server config
-   (`JAVA_VERSION`, `SERVER_NAME`, `MC_ROUTER_DEFAULT`)
-   and the shared router settings from `.env` (`load_router_settings` in
-   `scripts/common.sh`).
+1. **Container environment**: Docker Compose loads `defaults.env` first, then `profile.env` — the server config **overrides** shared values.
+2. **Compose file interpolation** (ports, `mc-router.*` labels, image tag, memory limits): `mcservers` computes and passes the per-server values (`JAVA_VERSION`, `SERVER_NAME`, `MC_ROUTER_DEFAULT`, `DOCKER_MEM_LIMIT`) together with workspace router settings from `.mcservers/workspace.json`.
 
 How traffic works now that every server is behind mc-router:
 
-- **Game traffic**: there is **no per-server game port at all** — `SERVER_PORT`
-  no longer exists. Players connect once to `MC_ROUTER_PORT` and the route
-  `<SERVER_NAME>.<MC_ROUTER_DOMAIN>` picks the server.
-- **RCON**: no host port. RCON listens on 25575 inside each container, and
-  the scripts, the panel, and `mcservers` run `docker exec mc-<name> rcon-cli <command>`.
-  mc-router cannot route RCON, because the RCON protocol sends no hostname.
-- **Server discovery**: the route comes from the `mc-router.host` label in
-  `docker-compose.yml`, built from `SERVER_NAME` + `MC_ROUTER_DOMAIN` at
-  container creation. After changing either, recreate the container for the new
-  route to appear (`./scripts/stop-server.sh <name> && ./scripts/start-server.sh <name>`).
+- **Game traffic**: there is **no per-server game port at all** — `SERVER_PORT` no longer exists. Players connect once to the mc-router port (`25565` by default) and the route `<SERVER_NAME>.<MC_ROUTER_DOMAIN>` picks the server.
+- **RCON**: no host port. RCON listens on 25575 inside each container, and both `mcservers` (TUI) and the Web Panel execute `rcon-cli` inside the container. mc-router cannot route RCON, because the RCON protocol sends no hostname.
+- **Server discovery**: the route comes from the `mc-router.host` label in `docker-compose.yml`, built from `SERVER_NAME` + the workspace route domain at container creation. After changing either, recreate the container with `mcservers restart <name>` (or **Restart** in the Web Panel) so the new route appears.
 
 ## Required Variables
 

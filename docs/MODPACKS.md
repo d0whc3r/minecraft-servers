@@ -1,6 +1,6 @@
 # Pre-Configured Modpacks
 
-The catalog lists all 49 pre-configured profiles and links to their installation guides. Check the guide for any required files before starting a server. With the [standalone CLI](STANDALONE.md), run `mcservers create NAME official:PROFILE` and `mcservers start NAME`. From a repository checkout, use `./scripts/start-server.sh <server-name>`.
+The catalog lists all 49 pre-configured profiles and links to their installation guides. Check the guide for any required files before starting a server. With the [standalone CLI](STANDALONE.md), run `mcservers start <server-name>` (official profiles are auto-created on first start) or launch them from the [Terminal UI](TUI.md) or [Web Panel](WEB_PANEL.md).
 
 In a repository checkout, each server gets its own world, config, and backups under `servers/<name>/` and `backups/<name>/`. CurseForge modpacks need `CF_API_KEY` in `defaults.env` (or `.env` in a repo checkout; free at [console.curseforge.com](https://console.curseforge.com/)); Modrinth and Paper servers work without it.
 

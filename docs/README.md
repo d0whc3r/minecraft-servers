@@ -23,12 +23,12 @@ Technical documentation for the Minecraft Multi-Server System. Browse the search
 
 ## Interfaces & Deployment
 
-| Document                           | Description                                               |
-| ---------------------------------- | --------------------------------------------------------- |
-| [Terminal UI](TUI.md)              | Built-in keyboard-driven terminal dashboard (`mcservers`) |
-| [Web Panel](../apps/web/README.md) | Browser dashboard + admin panel (start/stop, RCON, logs)  |
-| [Router](ROUTER.md)                | Single entry point: domains, nip.io, routes API           |
-| [Kubernetes](KUBERNETES.md)        | Helm charts: run mc-router, panel, and servers in-cluster |
+| Document                             | Description                                                       |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| [Terminal UI](TUI.md)                | Built-in keyboard-driven terminal dashboard (`mcservers`)         |
+| [Web Panel & Admin UI](WEB_PANEL.md) | Browser dashboard + admin panel (start/stop, RCON, logs, backups) |
+| [Router](ROUTER.md)                  | Single entry point: domains, nip.io, routes API                   |
+| [Kubernetes](KUBERNETES.md)          | Helm charts: run mc-router, panel, and servers in-cluster         |
 
 ## Operations
 
@@ -45,7 +45,6 @@ Technical documentation for the Minecraft Multi-Server System. Browse the search
 | [Architecture](ARCHITECTURE.md)             | Template orchestration, env layering, component design |
 | [CI/CD](CI_CD.md)                           | GitHub Actions workflows, caching, test pipeline       |
 | [Presentation Site](../apps/site/README.md) | GitHub Pages catalog and `.env` builder                |
-| [Scripts](../scripts/README.md)             | Repository helper scripts and shared `common.sh`       |
 | [Contributing](../CONTRIBUTING.md)          | How to contribute: setup, tests, PR process            |
 
 ## Modpack Guides

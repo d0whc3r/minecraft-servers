@@ -1,17 +1,16 @@
 ---
 import { buttonClass } from "@minecraft-servers/ui/button";
-import { externalLinkProps } from "@minecraft-servers/ui/external-link";
 import CopyButton from "@minecraft-servers/ui/copy-button.astro";
 import PageHead from "../components/PageHead.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/page.css";
 import { loadProfilePresets } from "../lib/catalog";
-import { builderPath, repoUrl } from "../lib/site";
+import { builderPath, docsPath } from "../lib/site";
 
 const presets = loadProfilePresets();
 const presetsJson = JSON.stringify(presets).replaceAll("<", "\\u003c");
-const docsUrl = `${repoUrl}/blob/master/docs/CUSTOM_PROFILES.md`;
-const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
+const docsUrl = `${docsPath}custom-profiles/`;
+const envDocsUrl = `${docsPath}environment-variables/`;
 ---
 
 <!doctype html>
@@ -211,10 +210,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
               spellcheck="false"
             ></textarea>
             <p class="field-note mc-field-hint">
-              See all supported keys in the{" "}
-              <a href={envDocsUrl} {...externalLinkProps}>
-                Environment Variables reference
-              </a>
+              See all supported keys in the <a href={envDocsUrl}>Environment Variables reference</a>
               .
             </p>
           </div>
@@ -258,11 +254,7 @@ const envDocsUrl = `${repoUrl}/blob/master/docs/ENVIRONMENT_VARIABLES.md`;
             </p>
             <pre class="output-card__code"><code id="import-preview"></code></pre>
             <p class="output-card__note">
-              Need more details? Read the{" "}
-              <a href={docsUrl} {...externalLinkProps}>
-                Custom Profiles guide
-              </a>
-              .
+              Need more details? Read the <a href={docsUrl}>Custom Profiles guide</a>.
             </p>
           </div>
         </aside>

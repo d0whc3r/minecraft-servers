@@ -5,7 +5,7 @@ import type { GetStaticPaths } from "astro";
 import CopyButton from "@minecraft-servers/ui/copy-button.astro";
 import PageHead from "../../components/PageHead.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
-import { loadModpackOverview, loadModpacks, officialStartCommand } from "../../lib/catalog";
+import { loadModpacks, officialStartCommand } from "../../lib/catalog";
 import { builderPath, homePath, modpackDocPath, modpackPath } from "../../lib/site";
 import "../../styles/page.css";
 import "../../styles/modpack-profile.css";
@@ -18,10 +18,9 @@ export const getStaticPaths = (() =>
 
 const { pack } = Astro.props;
 const startCommand = officialStartCommand(pack.name);
-const overview = loadModpackOverview(pack.name);
 const guideUrl = modpackDocPath(pack.name);
 const title = `${pack.title} | Minecraft Server Setup`;
-const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} with Docker Compose. See default RAM, profile requirements, and the start command.`;
+const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} with mcservers. See genres, default RAM (${pack.memory}), features, and the start command.`;
 ---
 
 <!doctype html>
@@ -37,7 +36,15 @@ const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} w
       </nav>
       <h1 class="profile-page__title">{pack.title}</h1>
       <article class="modpack-profile" data-modpack-profile>
-        <p class="modpack-profile__overview">{overview}</p>
+        {pack.tags.length > 0 && (
+          <ul class="modpack-profile__tags" aria-label="Genres and tags">
+            {pack.tags.map((tag) => (
+              <li class="tag-pill">{tag}</li>
+            ))}
+          </ul>
+        )}
+        {pack.packType && <p class="modpack-profile__type">{pack.packType}</p>}
+        <p class="modpack-profile__overview">{pack.summary}</p>
         <dl class="modpack-profile__specs">
           <div>
             <dt>Minecraft Java</dt>
@@ -45,13 +52,35 @@ const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} w
           </div>
           <div>
             <dt>Default RAM</dt>
-            <dd>{pack.memory}</dd>
+            <dd>
+              {pack.memory} ({pack.weight})
+            </dd>
           </div>
           <div>
             <dt>Platform</dt>
             <dd>{pack.platform}</dd>
           </div>
+          <div>
+            <dt>Difficulty</dt>
+            <dd>{pack.difficulty}</dd>
+          </div>
+          <div>
+            <dt>Max Players</dt>
+            <dd>{pack.maxPlayers}</dd>
+          </div>
         </dl>
+        {pack.features.length > 0 && (
+          <section aria-labelledby="modpack-features-title">
+            <h2 class="modpack-profile__setup-title" id="modpack-features-title">
+              Key features
+            </h2>
+            <ul class="modpack-profile__features">
+              {pack.features.map((feature) => (
+                <li>{feature}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section class="well" aria-labelledby="modpack-setup-title">
           <div class="well__body">
             <h2 class="modpack-profile__setup-title" id="modpack-setup-title">
@@ -72,7 +101,7 @@ const description = `Set up ${pack.title} for Minecraft Java ${pack.mcVersion} w
         </section>
         <div class="modpack-profile__actions">
           <a class={buttonClass("primary")} href={guideUrl}>
-            Profile guide
+            Full docs guide
           </a>
           <a class={buttonClass()} href={`${builderPath}?from=${encodeURIComponent(pack.name)}`}>
             Customize .env

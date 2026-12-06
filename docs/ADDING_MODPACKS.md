@@ -1,308 +1,94 @@
-# Adding Modpacks
+# Adding Custom Modpacks
 
-Guide for adding new Minecraft server configurations, whether from built-in CLI workflows or completely custom `.env` files (CurseForge, Modrinth, Forge, Fabric, Paper).
+Add any CurseForge, Modrinth, Forge, NeoForge, Fabric, Paper, or Vanilla server using `mcservers`, the [Web `.env` Builder](https://d0whc3r.github.io/minecraft-servers/builder/), or the [Web Panel Admin UI](WEB_PANEL.md). For contributing a new official profile to this repository, see [Adding a Server Environment](ADDING_SERVER_ENV.md).
 
-> **Note:** The legacy `./scripts/add-modpack.sh` script has been replaced by `mcservers profile init` and the [web `.env` builder](https://d0whc3r.github.io/minecraft-servers/builder/). See [Custom Profiles](CUSTOM_PROFILES.md) for personal profiles, or [Adding a Server Environment](ADDING_SERVER_ENV.md) to contribute an official profile to this repository.
+- [Fastest path: Web Builder or Admin UI](#fastest-path-web-builder-or-admin-ui)
+- [CLI path: mcservers profile init](#cli-path-mcservers-profile-init)
+- [Configuring by modpack type](#configuring-by-modpack-type)
+- [Validating and starting](#validating-and-starting)
+- [Naming rules and troubleshooting](#naming-rules-and-troubleshooting)
 
-- [Quick path: templates & CLI](#quick-path-templates)
-- [Manual path: step by step](#manual-path-step-by-step)
-- [Customization reference](#customization-reference)
-- [Validation & error handling](#validation--error-handling)
-- [Troubleshooting](#troubleshooting)
-- [Advanced usage](#advanced-usage)
-- [Best practices](#best-practices)
-- [Related documentation](#related-documentation)
+## Fastest Path: Web Builder or Admin UI
 
-## Quick Path: Templates
+1. **From the Web Panel Admin UI**: Open `/panel/admin/`, click **New Server**, choose an official preset or custom `.env` settings, and save. The server appears immediately and can be started with one click.
+2. **From the `.env` Builder**: Open the [Web `.env` Builder](https://d0whc3r.github.io/minecraft-servers/builder/), pick a preset or start from scratch, download `<name>.env` into `~/minecraft-servers/profiles/`, and run `mcservers create <name> local:<name>`.
 
-Use `mcservers profile init` to generate a custom `.env` profile interactively or with flags (or generate one in the browser with the [`.env` builder](https://d0whc3r.github.io/minecraft-servers/builder/)):
+## CLI Path: `mcservers profile init`
 
-```sh
-# Create a custom local profile interactively
-mcservers profile init
-
-# Validate and start a server using the profile
-mcservers profile validate my-atm8
-mcservers create my-atm8 local:my-atm8
-mcservers start my-atm8
-```
-
-### Legacy Script Syntax (Deprecated)
-
-For historical reference, the old repository script used:
-
-```text
-./scripts/add-modpack.sh <server-name> [options]
-
-Required:
-  <server-name>    Unique identifier (lowercase letters, numbers, hyphens)
-
-Options:
-  --modpack=<name> Use a built-in template (see table below)
-  --memory=<size>  RAM allocation (e.g. 4G, 8G, 2048M)
-```
-
-### Built-in Templates
-
-| Template         | Description                 | Type            | Version | Memory |
-| ---------------- | --------------------------- | --------------- | ------- | ------ |
-| `atm8`           | All The Mods 8              | AUTO_CURSEFORGE | 1.20.1  | 8G     |
-| `atm10sky`       | All The Mods 10: To the Sky | AUTO_CURSEFORGE | 1.21.1  | 8G     |
-| `bmc4`           | Better MC BMC4              | AUTO_CURSEFORGE | 1.20.1  | 6G     |
-| `cursed-walking` | Cursed Walking              | AUTO_CURSEFORGE | 1.20.1  | 8G     |
-| `deceasedcraft`  | DeceasedCraft               | AUTO_CURSEFORGE | 1.20.1  | 10G    |
-| `pixelmon`       | The Pixelmon Modpack        | MODRINTH        | 1.21.1  | 6G     |
-| `prominence2`    | Prominence II RPG           | AUTO_CURSEFORGE | 1.20.1  | 6G     |
-| `rlcraft`        | RLCraft                     | AUTO_CURSEFORGE | 1.12.2  | 6G     |
-| `skyfactory4`    | SkyFactory 4                | AUTO_CURSEFORGE | 1.12.2  | 4G     |
-| `vanilla`        | Vanilla Optimized           | PAPER           | 26.2    | 2G     |
-
-> The script's templates are independent from the pre-configured servers already in
-> `config/modpacks/`. The pre-configured servers are started directly with
-> `./scripts/start-server.sh <name>` — no need to "add" them first.
-
-## Manual Path: Step by Step
-
-### Step 1: Create the Configuration File
+Create and validate a reusable local profile directly from the terminal:
 
 ```bash
-# Copy the documented base template
-cp config/templates/modpack-template.env config/modpacks/your-modpack.env
-nano config/modpacks/your-modpack.env
+# Scaffold ~/minecraft-servers/profiles/my-pack.env interactively
+mcservers profile init my-pack
+
+# Validate syntax, required variables, and memory format
+mcservers profile validate local:my-pack
+
+# Create the server instance and start it
+mcservers create my-pack local:my-pack
+mcservers start my-pack
+mcservers logs my-pack
 ```
 
-### Step 2: Configure the Required Variables
+> [!TIP]
+> All 49 official modpacks in the catalog are already embedded in `mcservers` — run `mcservers start <name>` directly without creating a profile first.
 
-```bash
-# Server type (see Step 3)
+## Configuring by Modpack Type
+
+Every profile sets at least `TYPE`, `VERSION`, and `MEMORY`. Add `JAVA_VERSION` (`java8`, `java17`, `java21`) to match the mod loader's Java requirement, and `TAGS` (comma-separated genres such as `rpg, quests, survival`) so the Web Panel can filter the server.
+
+### CurseForge (`AUTO_CURSEFORGE`)
+
+```dotenv
 TYPE=AUTO_CURSEFORGE
-
-# Minecraft version — MUST match the modpack exactly (critical for MODRINTH)
-VERSION=1.20.1
-
-# RAM allocation (2G-16G depending on the modpack)
-MEMORY=4G
-
-# Identifier name (lowercase, no spaces) — also builds the player-facing
-# route <SERVER_NAME>.<MC_ROUTER_DOMAIN> via mc-router
-SERVER_NAME=your-modpack
-
-# Personal settings stay commented: each user sets them in defaults.env.
-#ONLINE_MODE=false
-#MAX_PLAYERS=20
-#DIFFICULTY=normal
+CF_PAGE_URL=https://www.curseforge.com/minecraft/modpacks/<slug>
+VERSION=1.21.1
+MEMORY=8G
+JAVA_VERSION=java21
+TAGS=rpg, quests, adventure
 ```
 
-The profile publishes no port. Players connect through mc-router, and RCON listens on 25575 inside the container (`docker exec mc-<name> rcon-cli <command>`). Do not set a line that repeats an image default, such as `MODE=survival` or `LEVEL=world`.
+Requires `CF_API_KEY` in `~/minecraft-servers/defaults.env`.
 
-### Step 3: Configure According to Modpack Type
+### Modrinth (`MODRINTH`)
 
-#### CurseForge
-
-```bash
-TYPE=AUTO_CURSEFORGE
-CF_PAGE_URL=https://www.curseforge.com/minecraft/modpacks/modpack-name
-# VERSION is auto-detected for AUTO_CURSEFORGE; set it only to pin
-# Pin an exact release with CF_SLUG + CF_FILE_ID (see plants-vs-zombies.env for an example)
-```
-
-Requires `CF_API_KEY` in the shared `.env`.
-
-#### Modrinth
-
-```bash
+```dotenv
 TYPE=MODRINTH
-MODRINTH_MODPACK=cobbleverse # project slug, ID or URL
-VERSION=1.21.1               # CRITICAL: must match the modpack's Minecraft version
-# MODRINTH_VERSION=1.0.0            # optional: pin a specific modpack release
+MODRINTH_MODPACK=<project-slug>
+VERSION=1.21.1
+MEMORY=6G
+JAVA_VERSION=java21
+TAGS=survival, exploration
 ```
 
-**The `VERSION` is mandatory for Modrinth** — without the exact Minecraft version the
-server installs the wrong MC and fails to load the modpack. Find it with:
+No API key required.
 
-```bash
-curl -s "https://api.modrinth.com/v2/project/<slug>" | grep game_versions
-```
+### Paper / Fabric / Forge / NeoForge
 
-#### Forge / Fabric (manual mods)
-
-```bash
-TYPE=FORGE     # or FABRIC
-VERSION=1.19.2 # match your mods
-```
-
-Then place the mod jars in the server's mods dir (create it first):
-
-```bash
-mkdir -p servers/your-modpack/mods
-cp path/to/mods/*.jar servers/your-modpack/mods/
-```
-
-#### Paper (vanilla + plugins)
-
-```bash
+```dotenv
 TYPE=PAPER
-VERSION=1.20.4
+VERSION=1.21.4
+MEMORY=4G
+JAVA_VERSION=java21
+TAGS=vanilla-plus, lightweight
 ```
 
-Plugins go in `servers/your-modpack/data/plugins/` (created after first start).
+Place custom mod JARs inside `~/minecraft-servers/servers/<name>/mods/` for `FORGE`, `NEOFORGE`, or `FABRIC` servers.
 
-### Step 4: Create the Directories
+## Validating and Starting
 
 ```bash
-mkdir -p servers/your-modpack/data servers/your-modpack/mods backups/your-modpack
+mcservers profile validate local:my-pack
+mcservers create my-pack local:my-pack
+mcservers start my-pack
+mcservers logs my-pack
 ```
 
-### Step 5: Validate and Test
+Once the logs print `Done! For help, type "help"`, connect to the route displayed by `mcservers start` (or in the Web Panel Overview).
 
-```bash
-# Validate the configuration
-./scripts/validate-config.sh your-modpack
+## Naming Rules and Troubleshooting
 
-# Start and watch the first boot (modpack download takes 5-10 min)
-./scripts/start-server.sh your-modpack
-docker logs -f mc-your-modpack
-
-# Verify, then stop if you were just testing
-docker ps | grep mc-your-modpack
-./scripts/stop-server.sh your-modpack
-```
-
-### Final Checklist
-
-- [ ] `.env` created in `config/modpacks/`
-- [ ] `SERVER_NAME` unique and valid (lowercase, hyphens, no spaces)
-- [ ] No RCON port, and personal settings (`ONLINE_MODE`, `MAX_PLAYERS`, ...) commented
-- [ ] Route live in `./scripts/router.sh status` (`<name>.<MC_ROUTER_DOMAIN>`)
-- [ ] `TYPE` correct for the modpack
-- [ ] `VERSION` matches the modpack (mandatory and exact for MODRINTH)
-- [ ] `MEMORY` sufficient for the modpack
-- [ ] `CF_API_KEY` set in shared `.env` (CurseForge only)
-- [ ] Directories created (`servers/`, `backups/`)
-- [ ] `validate-config.sh` passes and the server reaches `Done!` in the logs
-
-## Customization Reference
-
-### Common Gameplay Options
-
-```bash
-MAX_PLAYERS=20
-DIFFICULTY=normal # peaceful | easy | normal | hard
-MODE=survival     # survival | creative | adventure | spectator
-PVP=true
-MOTD="Welcome to My Server"
-VIEW_DISTANCE=10 # 8-12 recommended for modded
-SIMULATION_DISTANCE=10
-```
-
-### Memory Recommendations
-
-| Modpack type       | Memory | Notes                                     |
-| ------------------ | ------ | ----------------------------------------- |
-| Vanilla / Paper    | 2-4G   | Basic gameplay                            |
-| Light modded       | 4-6G   | Few mods                                  |
-| Medium modded      | 6-8G   | Most modpacks                             |
-| Heavy (ATM series) | 8-12G  | Complex automation                        |
-| RLCraft / 1.12.2   | 6G     | Needs Java 8 image (`JAVA_VERSION=java8`) |
-
-Enable optimized JVM flags for 4G+:
-
-```bash
-USE_AIKAR_FLAGS=true
-```
-
-Full variable reference: [Environment Variables](ENVIRONMENT_VARIABLES.md).
-
-## Validation & Error Handling
-
-### Server Name
-
-- Format `^[a-z0-9-]+$`, unique, 3-32 characters recommended
-
-```bash
-./scripts/add-modpack.sh MyServer      # ❌ uppercase
-./scripts/add-modpack.sh server_name   # ❌ underscore
-./scripts/add-modpack.sh server@domain # ❌ special chars
-```
-
-### Memory
-
-Format `<number>G` or `<number>M`: `4G` ✅, `4096M` ✅, `4GB` ❌.
-
-## Troubleshooting
-
-### "Server already exists"
-
-```bash
-ls config/modpacks/                     # check existing names
-./scripts/add-modpack.sh different-name # pick another
-```
-
-### Modpack won't download
-
-```bash
-# Verify the CurseForge URL is reachable
-curl -I "https://www.curseforge.com/minecraft/modpacks/your-modpack"
-
-# Verify the Modrinth slug and its supported versions
-curl -s "https://api.modrinth.com/v2/project/your-modpack" | grep game_versions
-
-# Check container logs for the concrete error
-docker logs mc-your-modpack
-```
-
-Also confirm `CF_API_KEY` is set in `.env` for CurseForge packs.
-
-### Permission errors
-
-```bash
-sudo chown -R $USER:$USER .
-chmod +x scripts/*.sh
-```
-
-More: [Troubleshooting](TROUBLESHOOTING.md).
-
-## Advanced Usage
-
-### Bulk Creation
-
-```bash
-for i in {1..3}; do
-  ./scripts/add-modpack.sh "atm8-test-$i" --modpack=atm8
-done
-```
-
-### Custom Templates
-
-Add your own entries to the `TEMPLATES` map in `scripts/add-modpack.sh`:
-
-```bash
-TEMPLATES["my-template"]="My Modpack,AUTO_CURSEFORGE,1.20.1,6G,https://www.curseforge.com/link,My Server"
-```
-
-### Removing a Server
-
-```bash
-# Stop and remove container + data (keeps config and backups)
-./scripts/stop-server.sh <name> --purge
-
-# Or fully manual (CAUTION: irreversible)
-docker stop mc-<name>
-rm config/modpacks/<name>.env
-rm -rf servers/<name> backups/<name>
-```
-
-## Best Practices
-
-- **Naming**: descriptive and consistent (`atm8-creative`, `vanilla-survival`), under 20 chars
-- **Resources**: start with modest memory, watch `docker stats`, increase as needed
-- **Backups**: configure a cron job after adding the server, and test a restore before going live
-- **Security**: strong `RCON_PASSWORD` in `.env`, limit file access, keep Docker/modpacks updated
-
-## Related Documentation
-
-- [Adding a Server Environment](ADDING_SERVER_ENV.md): step-by-step procedure for AI agents
-- [Quick Start](QUICKSTART.md) — getting started
-- [Environment Variables](ENVIRONMENT_VARIABLES.md) — full configuration reference
-- [Backup & Restore](BACKUP_RESTORE.md) — protecting your new server
-- [Architecture](ARCHITECTURE.md) — how instantiation works internally
+- **Server names**: lowercase letters, numbers, and hyphens only (DNS hostname label: `^[a-z0-9][a-z0-9-]*[a-z0-9]$`). Examples: `my-server`, `atm10`, `sky-01`.
+- **Missing CurseForge API key**: Set `CF_API_KEY` in `~/minecraft-servers/defaults.env` (see [Standalone CLI](STANDALONE.md)).
+- **Wrong Java version**: Check the modpack's Minecraft version (1.12.2 → `java8`, 1.18–1.20.4 → `java17`, 1.20.5+ → `java21`) and update `JAVA_VERSION`, then run `mcservers restart <name>`.
+- **More options**: See [Custom Profiles](CUSTOM_PROFILES.md) and [Environment Variables](ENVIRONMENT_VARIABLES.md).

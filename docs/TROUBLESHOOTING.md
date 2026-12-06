@@ -128,7 +128,7 @@ Servers publish no port. mc-router holds the only public port, and RCON stays on
 2. Restart server:
 
    ```bash
-   ./scripts/restart-server.sh server-name
+   mcservers restart server-name
    ```
 
 3. Check system memory:
@@ -155,14 +155,14 @@ Servers publish no port. mc-router holds the only public port, and RCON stays on
 
   ```bash
   # Valid names
-  ./scripts/add-modpack.sh my-server
-  ./scripts/add-modpack.sh server-01
-  ./scripts/add-modpack.sh testserver
+  mcservers create my-server official:vanilla
+  mcservers create server-01 official:vanilla
+  mcservers create testserver official:vanilla
 
   # Invalid names
-  ./scripts/add-modpack.sh MyServer  # uppercase not allowed
-  ./scripts/add-modpack.sh server_01 # underscores not allowed
-  ./scripts/add-modpack.sh server@1  # special chars not allowed
+  mcservers create MyServer official:vanilla   # uppercase not allowed
+  mcservers create server_01 official:vanilla  # underscores not allowed
+  mcservers create server@1 official:vanilla   # special chars not allowed
   ```
 
 #### "Template not found"
@@ -175,12 +175,8 @@ Servers publish no port. mc-router holds the only public port, and RCON stays on
 
 - Use valid template names:
   ```bash
-  # Available templates
-  ./scripts/add-modpack.sh server --modpack=atm8
-  ./scripts/add-modpack.sh server --modpack=skyfactory4
-  ./scripts/add-modpack.sh server --modpack=prominence2
-  ./scripts/add-modpack.sh server --modpack=rlcraft
-  ./scripts/add-modpack.sh server --modpack=vanilla
+  # List all available official and local profiles
+  mcservers catalog list
   ```
 
 ### Backup/Restore Issues
@@ -196,19 +192,16 @@ Servers publish no port. mc-router holds the only public port, and RCON stays on
 1. Start the server first:
 
    ```bash
-   ./scripts/start-server.sh server-name
+   mcservers start server-name
    ```
 
 2. Wait for server to fully start (check health):
 
    ```bash
-   ./scripts/health-check.sh server-name
+   mcservers tui --dump table
    ```
 
-3. Run backup:
-   ```bash
-   ./scripts/backup.sh server-name
-   ```
+3. Run a backup from the TUI (`mcservers` → select server → `b`) or the [Web Panel Admin UI](WEB_PANEL.md) (**Backups** tab).
 
 #### Restore fails with "checksum mismatch"
 
@@ -281,7 +274,7 @@ Servers publish no port. mc-router holds the only public port, and RCON stays on
 
 3. Common causes:
    - **Server not fully started**: Wait longer (large modpacks take 5-10 minutes)
-   - **Route not answering**: mc-router is down or the route is stale — `./scripts/router.sh status`
+   - **Route not answering**: mc-router is down or the route is stale — check `mcservers tui --dump table` and `docker ps --filter name=router`
    - **Resource constraints**: Check memory, CPU, disk space
 
 #### Auto-restart not working
@@ -301,7 +294,7 @@ Servers publish no port. mc-router holds the only public port, and RCON stays on
 2. Start daemon if not running:
 
    ```bash
-   ./scripts/auto-restart.sh --daemon --verbose &
+   mcservers logs server-name
    ```
 
 3. Check daemon logs for errors
@@ -440,21 +433,19 @@ Servers publish no port. mc-router holds the only public port, and RCON stays on
 
 **Symptoms:**
 
-- Scripts fail with "Permission denied"
+- Container fails with "Permission denied" writing to world or mods directories
 
 **Solutions:**
 
-1. Make scripts executable:
+1. Check Docker/Podman runtime health:
 
    ```bash
-   chmod +x scripts/*.sh
+   mcservers doctor
    ```
 
-2. Fix directory permissions:
+2. Fix workspace directory permissions if files were copied as root:
    ```bash
-   # For Docker volume mounts
-   chown -R 1000:1000 servers/
-   chown -R 1000:1000 backups/
+   chown -R "$(id -u):$(id -g)" ~/minecraft-servers/servers/
    ```
 
 #### Disk space issues
@@ -492,15 +483,10 @@ Error response from daemon: mounts denied:
 The path /repo/backups/<server> is not shared from the host and is not known to Docker.
 ```
 
-The panel runs `scripts/start-server.sh` inside its own container, and the
-script hands bind-mount paths to the **host** Docker daemon. `/repo` is the
-repo path _inside the panel container_ — the daemon needs the path as it
-exists **on the host**.
-
-**Fix:** launch the panel from the repo root with
+The self-hosted panel runs inside Docker and delegates container creation to the host Docker daemon. Always manage the self-hosted panel via `mcservers panel` (or connect the hosted panel to `mcservers serve --daemon`):
 
 ```bash
-pnpm run panel:start
+mcservers panel restart
 ```
 
 which sets `MCPANEL_HOST_ROOT` to your checkout's host path automatically
@@ -544,8 +530,8 @@ docker inspect mc-servername | jq '.[] | {Name: .Name, State: .State, Config: .C
 cat config/modpacks/server-name.env
 
 # Test the router entry point, then confirm the route exists
-telnet localhost 25565
-./scripts/router.sh status
+mcservers tui --dump table
+docker ps --filter name=router
 
 # Check server files
 ls -la servers/server-name/
@@ -561,15 +547,16 @@ If you can't resolve an issue:
 1. Run the validation script:
 
    ```bash
-   ./scripts/validate-config.sh --all --verbose
+   mcservers doctor
+   mcservers profile validate local:<profile-name>
    ```
 
 2. Collect diagnostic information:
 
    ```bash
    # Create diagnostic bundle
-   ./scripts/health-check.sh --all --json > health-status.json
-   ./scripts/list-servers.sh > server-list.txt
+   mcservers tui --dump json > health-status.json
+   mcservers tui --dump table > server-list.txt
    docker ps > docker-status.txt
    ```
 
@@ -586,16 +573,16 @@ If you can't resolve an issue:
 
 ### Regular Maintenance
 
-- Run weekly backups: `./scripts/backup.sh --all`
-- Monitor disk space: `df -h`
-- Check server health: `./scripts/health-check.sh --all`
-- Update modpacks regularly
+- Create regular world backups from the [Web Panel Admin UI](WEB_PANEL.md) (**Backups** tab) or TUI (`b`)
+- Monitor disk space and RAM usage in the Web Panel Admin dashboard or with `df -h`
+- Check server health with `mcservers tui --dump table`
+- Keep `mcservers` and official profiles up to date with `mcservers upgrade` and `mcservers catalog sync`
 
 ### Monitoring Setup
 
 ```bash
-# Start health monitoring daemon
-nohup ./scripts/auto-restart.sh --daemon --interval=300 > monitoring.log 2>&1 &
+# Keep the management API and tunnel running across PC reboots
+mcservers serve --daemon --tunnel cloudflare
 
 # Set up log rotation
 # Add to /etc/logrotate.d/minecraft

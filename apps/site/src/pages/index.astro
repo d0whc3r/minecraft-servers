@@ -6,11 +6,19 @@ import PageHead from "../components/PageHead.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { CatalogDialog } from "../components/CatalogDialog";
 import "../styles/page.css";
-import { loadChartNames, loadModpacks, officialStartCommand } from "../lib/catalog";
+import {
+  buildCategoryFilters,
+  categoryIdsForModpack,
+  loadChartNames,
+  loadModpacks,
+  officialStartCommand,
+} from "../lib/catalog";
 import {
   absoluteSiteUrl,
   builderPath,
+  docsPath,
   homePath,
+  modpackDocPath,
   modpackPath,
   repoUrl,
   siteName,
@@ -18,13 +26,14 @@ import {
 
 const releaseUrl = `${repoUrl}/releases/latest`;
 const installer = `curl -fsSL ${repoUrl}/releases/latest/download/install-mcservers.sh | sh`;
-const standaloneGuide = `${repoUrl}/blob/master/docs/STANDALONE.md`;
+const standaloneGuide = `${docsPath}standalone/`;
 const windowsDownloadGuide = `${standaloneGuide}#download-the-executable`;
 const quickStartCommands = `mcservers init --accept-eula
 mcservers start vanilla
 mcservers logs vanilla`;
 
 const modpacks = loadModpacks();
+const categories = buildCategoryFilters(modpacks);
 const charts = loadChartNames();
 const website = {
   "@context": "https://schema.org",
@@ -585,8 +594,9 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
           <div class="section-head">
             <h2 id="catalog-title">Pre-configured catalog</h2>
             <p>
-              Generated directly from <code>config/modpacks/*.env</code> in this repository. Copy
-              any row’s command to start it.
+              Browse {modpacks.length} ready-to-run profiles by genre, platform, RAM weight, or
+              Minecraft version. Click any modpack for full features, or copy its{" "}
+              <code>mcservers</code> start command.
             </p>
           </div>
 
@@ -598,7 +608,7 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
               id="catalog-search"
               class="mc-field catalog-search"
               type="search"
-              placeholder="filter by server name, modpack, or version..."
+              placeholder="filter by name, genre (rpg, survival, tech…), feature, or mc version..."
               autocomplete="off"
             />
             <div class="filter-tabs" role="group" aria-label="Filter by platform">
@@ -637,48 +647,108 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
             </div>
           </div>
 
-          <div class="table-wrap">
-            <table class="ref-table">
-              <thead>
-                <tr>
-                  <th scope="col">server</th>
-                  <th scope="col">modpack</th>
-                  <th scope="col">mc</th>
-                  <th scope="col">ram</th>
-                  <th scope="col">platform</th>
-                  <th scope="col">start</th>
-                </tr>
-              </thead>
-              <tbody id="catalog-rows">
-                {modpacks.map((pack) => (
-                  <tr
-                    data-platform={
-                      pack.platform === "CurseForge" || pack.platform === "Modrinth"
-                        ? pack.platform
-                        : "Other"
-                    }
-                    data-search={`${pack.name} ${pack.title} ${pack.mcVersion} ${pack.platform}`.toLowerCase()}
-                  >
-                    <td class="slug">{pack.name}</td>
-                    <td>
+          <div class="catalog-categories" role="group" aria-label="Filter by genre">
+            <button type="button" class="mc-choice catalog-cat" data-tag="all" aria-pressed="true">
+              All genres ({modpacks.length})
+            </button>
+            {categories.map((cat) => (
+              <button
+                type="button"
+                class="mc-choice catalog-cat"
+                data-tag={cat.id}
+                aria-pressed="false"
+              >
+                {cat.label} ({cat.count})
+              </button>
+            ))}
+          </div>
+
+          <div class="catalog-grid" id="catalog-rows">
+            {modpacks.map((pack) => {
+              const categoryIds = categoryIdsForModpack(pack.tags);
+              const searchHaystack = [
+                pack.name,
+                pack.title,
+                pack.mcVersion,
+                pack.platform,
+                pack.packType ?? "",
+                pack.summary,
+                ...pack.tags,
+                ...pack.features,
+              ]
+                .join(" ")
+                .toLowerCase();
+              return (
+                <article
+                  class="catalog-card"
+                  data-platform={
+                    pack.platform === "CurseForge" || pack.platform === "Modrinth"
+                      ? pack.platform
+                      : "Other"
+                  }
+                  data-tags={categoryIds.join(" ")}
+                  data-search={searchHaystack}
+                >
+                  <div class="catalog-card__head">
+                    <div>
+                      <h3 class="catalog-card__title">
+                        <a href={modpackPath(pack.name)} data-modpack={pack.name}>
+                          {pack.title}
+                        </a>
+                      </h3>
+                      <span class="catalog-card__slug">{pack.name}</span>
+                    </div>
+                    <span class="catalog-card__platform">{pack.platform}</span>
+                  </div>
+
+                  {pack.tags.length > 0 && (
+                    <div class="catalog-card__tags" aria-label="Genres">
+                      {pack.tags.slice(0, 5).map((tag) => (
+                        <span class="tag-pill">{tag}</span>
+                      ))}
+                    </div>
+                  )}
+
+                  {pack.packType && <p class="catalog-card__type">{pack.packType}</p>}
+                  <p class="catalog-card__summary">{pack.summary}</p>
+
+                  <p class="catalog-card__specs">
+                    <span>
+                      MC <strong>{pack.mcVersion}</strong>
+                    </span>
+                    <span>
+                      RAM <strong>{pack.memory}</strong> ({pack.weight})
+                    </span>
+                    <span>
+                      Difficulty <strong>{pack.difficulty}</strong>
+                    </span>
+                    <span>
+                      Max <strong>{pack.maxPlayers}</strong> players
+                    </span>
+                  </p>
+
+                  <div class="catalog-card__actions">
+                    <CopyButton
+                      text={officialStartCommand(pack.name)}
+                      label={`Copy mcservers command for ${pack.name}`}
+                      title={officialStartCommand(pack.name)}
+                    />
+                    <div class="catalog-card__links">
                       <a href={modpackPath(pack.name)} data-modpack={pack.name}>
-                        {pack.title}
+                        Details &amp; features
                       </a>
-                    </td>
-                    <td class="num">{pack.mcVersion}</td>
-                    <td class="num">{pack.memory}</td>
-                    <td class="muted">{pack.platform}</td>
-                    <td>
-                      <CopyButton
-                        text={officialStartCommand(pack.name)}
-                        label={`Copy mcservers command for ${pack.name}`}
-                        title={officialStartCommand(pack.name)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <a href={modpackDocPath(pack.name)}>Docs guide</a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <div class="catalog-empty" id="catalog-empty" hidden>
+            <p>No profiles match the active filters.</p>
+            <button type="button" class={buttonClass()} id="catalog-reset">
+              Clear filters
+            </button>
           </div>
           <p class="catalog-count" id="catalog-count" aria-live="polite">
             showing {modpacks.length} of {modpacks.length} profiles
@@ -710,11 +780,7 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
                 <span>
                   Download <code>mcservers-windows-amd64.exe</code> (or <code>arm64</code>) +{" "}
                   <code>SHA256SUMS</code>, rename to <code>mcservers.exe</code>, and add to{" "}
-                  <code>PATH</code> (
-                  <a href={windowsDownloadGuide} {...externalLinkProps}>
-                    step-by-step guide
-                  </a>
-                  )
+                  <code>PATH</code> (<a href={windowsDownloadGuide}>step-by-step guide</a>)
                 </span>
               </li>
               <li>
@@ -740,14 +806,10 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
               <a class={buttonClass("primary")} href={releaseUrl} {...externalLinkProps}>
                 Download latest
               </a>
-              <a class={buttonClass()} href={standaloneGuide} {...externalLinkProps}>
+              <a class={buttonClass()} href={standaloneGuide}>
                 Standalone guide
               </a>
-              <a
-                class={buttonClass()}
-                href={`${repoUrl}/blob/master/docs/KUBERNETES.md`}
-                {...externalLinkProps}
-              >
+              <a class={buttonClass()} href={`${docsPath}kubernetes/`}>
                 Kubernetes guide
               </a>
             </div>
@@ -778,9 +840,7 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
                 from GitHub Releases, rename to <code>mcservers.exe</code>, add it to{" "}
                 <code>PATH</code>, and enable PowerShell completion with{" "}
                 <code>mcservers completion powershell | Out-String | Invoke-Expression</code> (
-                <a href={windowsDownloadGuide} {...externalLinkProps}>
-                  Windows guide
-                </a>
+                <a href={windowsDownloadGuide}>Windows guide</a>
                 ).
               </p>
 
@@ -821,18 +881,10 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
             <a href={repoUrl} {...externalLinkProps}>
               repository
             </a>
-            <a href={`${repoUrl}/blob/master/docs/ARCHITECTURE.md`} {...externalLinkProps}>
-              architecture
-            </a>
-            <a href={`${repoUrl}/blob/master/docs/KUBERNETES.md`} {...externalLinkProps}>
-              kubernetes
-            </a>
-            <a href={`${repoUrl}/blob/master/apps/web/README.md`} {...externalLinkProps}>
-              web panel
-            </a>
-            <a href={`${repoUrl}/blob/master/docs/TUI.md`} {...externalLinkProps}>
-              tui
-            </a>
+            <a href={`${docsPath}architecture/`}>architecture</a>
+            <a href={`${docsPath}kubernetes/`}>kubernetes</a>
+            <a href={`${docsPath}web-panel/`}>web panel</a>
+            <a href={`${docsPath}tui/`}>tui</a>
           </nav>
         </div>
       </div>
@@ -860,43 +912,71 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
         tabs.forEach((tab) => tab.addEventListener("click", () => activate(tab)));
       });
 
-      const searchInput = document.getElementById("catalog-search");
-      const filterBtns = Array.from(document.querySelectorAll("[data-platform]"));
-      const rows = Array.from(document.querySelectorAll("#catalog-rows tr"));
+      const searchInput = document.getElementById("catalog-search") as HTMLInputElement | null;
+      const filterBtns = Array.from(document.querySelectorAll("button[data-platform]"));
+      const tagBtns = Array.from(document.querySelectorAll("button[data-tag]"));
+      const cards = Array.from(
+        document.querySelectorAll<HTMLElement>("#catalog-rows .catalog-card"),
+      );
       const countEl = document.getElementById("catalog-count");
+      const emptyEl = document.getElementById("catalog-empty");
+      const resetBtn = document.getElementById("catalog-reset");
       let activePlatform = "all";
+      let activeTag = "all";
 
       const applyFilter = () => {
         const q = (searchInput?.value ?? "").trim().toLowerCase();
         let shown = 0;
-        rows.forEach((row) => {
-          const plat = row.getAttribute("data-platform") ?? "Other";
-          const hay = row.getAttribute("data-search") ?? "";
+        cards.forEach((card) => {
+          const plat = card.getAttribute("data-platform") ?? "Other";
+          const tags = (card.getAttribute("data-tags") ?? "").split(" ").filter(Boolean);
+          const hay = card.getAttribute("data-search") ?? "";
           const visible =
-            (activePlatform === "all" || plat === activePlatform) && (!q || hay.includes(q));
-          row.hidden = !visible;
+            (activePlatform === "all" || plat === activePlatform) &&
+            (activeTag === "all" || tags.includes(activeTag)) &&
+            (!q || hay.includes(q));
+          card.hidden = !visible;
           if (visible) shown += 1;
         });
+        if (emptyEl) emptyEl.hidden = shown > 0;
         if (countEl) {
-          countEl.textContent = `showing ${shown} of ${rows.length} profiles`;
+          countEl.textContent = `showing ${shown} of ${cards.length} profiles`;
         }
       };
 
       searchInput?.addEventListener("input", applyFilter);
       filterBtns.forEach((btn) => {
-        if (btn.tagName !== "BUTTON") return;
         btn.addEventListener("click", () => {
           activePlatform = btn.getAttribute("data-platform") ?? "all";
           filterBtns.forEach((b) => {
-            if (b.tagName === "BUTTON") {
-              b.setAttribute(
-                "aria-pressed",
-                String(b.getAttribute("data-platform") === activePlatform),
-              );
-            }
+            b.setAttribute(
+              "aria-pressed",
+              String(b.getAttribute("data-platform") === activePlatform),
+            );
           });
           applyFilter();
         });
+      });
+      tagBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTag = btn.getAttribute("data-tag") ?? "all";
+          tagBtns.forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.getAttribute("data-tag") === activeTag));
+          });
+          applyFilter();
+        });
+      });
+      resetBtn?.addEventListener("click", () => {
+        activePlatform = "all";
+        activeTag = "all";
+        if (searchInput) searchInput.value = "";
+        filterBtns.forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-platform") === "all")),
+        );
+        tagBtns.forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-tag") === "all")),
+        );
+        applyFilter();
       });
     </script>
   </body>

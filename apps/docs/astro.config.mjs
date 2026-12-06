@@ -51,6 +51,7 @@ export default defineConfig({
           label: "Interfaces & Deployment",
           items: [
             { label: "Terminal UI (mcservers tui)", slug: "tui" },
+            { label: "Web Panel & Admin UI", slug: "web-panel" },
             { label: "mc-router (Single Port)", slug: "router" },
             { label: "Kubernetes (Helm)", slug: "kubernetes" },
           ],
@@ -78,8 +79,8 @@ export default defineConfig({
         {
           label: "Project Links",
           items: [
-            { label: ".env Builder", link: `${siteRoot}builder/` },
-            { label: "Web Panel", link: `${siteRoot}panel/` },
+            { label: ".env Builder", link: new URL(`${siteRoot}builder/`, siteUrl).href },
+            { label: "Web Panel", link: new URL(`${siteRoot}panel/`, siteUrl).href },
           ],
         },
       ],

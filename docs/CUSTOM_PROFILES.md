@@ -109,15 +109,15 @@ mcservers profile show official:vanilla
 mcservers profile show local:my-paper
 ```
 
-For repository-based checkouts, you can also run `./scripts/validate-config.sh <name>`.
+Validate any local or official profile with `mcservers profile validate local:<name>` (or `official:<name>`) before starting it.
 
 ## Where custom profiles live
 
-| Setup                                       | Profile location                                                      | How to use it                                        |
-| ------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
-| Standalone CLI (`mcservers`)                | `~/minecraft-servers/profiles/<name>.env`                             | `mcservers create <name> local:<name>`               |
-| Repository checkout (Bash / Docker Compose) | `config/modpacks/<name>.env`                                          | `./scripts/start-server.sh <name>`                   |
-| Kubernetes (Helm + Web Panel)               | Panel PVC (`data/servers/<name>.env`) or `config/modpacks/<name>.env` | Created via Web Panel or synced with `make k8s-sync` |
+| Setup                         | Profile location                                                      | How to use it                                        |
+| ----------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| Standalone CLI (`mcservers`)  | `~/minecraft-servers/profiles/<name>.env`                             | `mcservers create <name> local:<name>`               |
+| Web Panel Admin UI            | Managed in workspace / panel data                                     | **Admin → Servers → New Server**                     |
+| Kubernetes (Helm + Web Panel) | Panel PVC (`data/servers/<name>.env`) or `config/modpacks/<name>.env` | Created via Web Panel or synced with `make k8s-sync` |
 
 If a local profile shares the same name as an official profile, qualify it explicitly with `local:<name>` or `official:<name>`.
 
