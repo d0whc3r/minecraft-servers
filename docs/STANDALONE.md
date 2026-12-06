@@ -130,6 +130,10 @@ mcservers serve
 By default it listens on `127.0.0.1:8080`, prints a generated Bearer token (or uses `--token`, then `MCSERVERS_API_TOKEN` from the environment or from `defaults.env`, so the token stays the same after each restart), and allows CORS + Private Network Access from `https://d0whc3r.github.io` (override with `--cors-origin`). You can also choose a specific interface or expose it on all interfaces:
 
 ```sh
+mcservers serve start                     # run in background using saved workspace.json + defaults.env settings
+mcservers serve restart                   # restart background API with saved settings
+mcservers serve status                    # inspect running background API
+mcservers serve stop                      # stop background API
 mcservers serve --global                  # listen on 0.0.0.0:8080
 mcservers serve --bind eth0 --port 8080   # listen on a specific interface or IP (or --bind global)
 mcservers serve --listen 0.0.0.0:9090     # explicit HOST:PORT
@@ -187,7 +191,7 @@ Because the hosted panel runs on HTTPS, browsers block plain `http://` calls to 
 
   `mcservers serve --daemon` refuses to start when another process already listens on the address. When the tunnel process exits, the error quotes its last output, for example `Provided Tunnel token is not valid.` A Named Tunnel writes `Cloudflare Named Tunnel connected.` to `.mcservers/serve.log` when Cloudflare accepts it.
 
-- **Scope and alternatives:** Cloudflare Tunnel and Tailscale Serve handle the HTTP/HTTPS management API — not raw Minecraft TCP game traffic on port `25565`. For exposing Minecraft players on a custom Cloudflare domain, see [Cloudflare custom domains in `docs/ROUTER.md`](ROUTER.md#making-the-hostnames-resolve). You can also pick any tunnel provider interactively inside `mcservers tui` (`w` → `1`).
+- **Scope and alternatives:** Cloudflare Tunnel and Tailscale Serve handle the HTTP/HTTPS management API — not raw Minecraft TCP game traffic on port `25565`. For exposing Minecraft players on a custom Cloudflare domain, see [Cloudflare custom domains in `docs/ROUTER.md`](ROUTER.md#choosing-a-route-domain). You can also pick any tunnel provider interactively inside `mcservers tui` (`w` → `1`).
 
 ### Self-Hosted Web Panel with Docker
 
@@ -227,7 +231,7 @@ mcservers catalog apply NAME    # back up profile.env + world data and apply the
 
 Before replacing `servers/NAME/profile.env`, `mcservers catalog apply` (and the `u` updates modal in `mcservers tui`) automatically saves a timestamped `backups/profile-<timestamp>.env.bak` copy and, when `servers/NAME/data/` has files, creates a full `.tar.gz` + `.sha256` world backup.
 
-Upgrade the executable in place with `mcservers upgrade` (downloads the latest GitHub Release, verifies `SHA256SUMS`, and verifies/refreshes shell autocomplete automatically; pass `--version vX.Y.Z`, `--force`, or `--no-completion` if needed).
+Upgrade the executable in place with `mcservers upgrade` (downloads the latest GitHub Release, verifies `SHA256SUMS`, automatically restarts the background `mcservers serve` daemon with the new binary if it was running, and verifies/refreshes shell autocomplete; pass `--version vX.Y.Z`, `--force`, or `--no-completion` if needed).
 
 Uninstall `mcservers` and its managed shell autocomplete at any time while preserving your workspace (`~/minecraft-servers` worlds and backups):
 

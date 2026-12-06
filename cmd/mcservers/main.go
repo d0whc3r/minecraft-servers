@@ -47,7 +47,7 @@ Running mcservers with no command launches the interactive TUI.
   status NAME            Show server status
   logs NAME              Follow server logs
   tui [--dump table|json] Launch the interactive terminal UI for this workspace
-  serve [flags|status|stop] Start the management HTTP API (use --daemon for background)
+  serve [start|restart|status|stop|flags] Manage or start the management HTTP API (start/restart/--daemon run in background)
   panel <action> [flags] Deploy/manage the self-hosted web panel in Docker (start|stop|restart|status|logs)
   upgrade [--force]      Download and verify the latest mcservers binary from GitHub Releases
   uninstall [flags]      Remove mcservers binary and shell autocomplete
@@ -58,9 +58,14 @@ The default workspace is ~/minecraft-servers.
 Minecraft EULA: https://aka.ms/MinecraftEULA`
 
 var (
-	isInteractive = defaultIsInteractive
-	launchTUI     = defaultLaunchTUI
+	isInteractive    = defaultIsInteractive
+	launchTUI        = defaultLaunchTUI
+	startServeDaemon = defaultStartServeDaemon
 )
+
+func defaultStartServeDaemon(ws standalone.Workspace, exePath string, serveArgs []string, listenAddr, token, providerLabel string) (standalone.ServeState, error) {
+	return ws.StartServeDaemonWithTunnel(exePath, serveArgs, listenAddr, token, providerLabel)
+}
 
 func defaultIsInteractive(in io.Reader, out io.Writer) bool {
 	inFile, okIn := in.(*os.File)
@@ -171,7 +176,8 @@ func runWithInput(ctx context.Context, args []string, in io.Reader, out, stderr 
 		return runCompletion(operands, out, stderr)
 	}
 	if command == "upgrade" {
-		return runUpgrade(ctx, operands, out, stderr)
+		workspaceDir, _ := resolveWorkspaceDir(*dir)
+		return runUpgrade(ctx, workspaceDir, operands, out, stderr)
 	}
 	if command == "version" || command == "doctor" {
 		if len(operands) != 0 {
@@ -737,48 +743,60 @@ func serveTunnel(flagProvider string, providerSet bool, flagToken string, worksp
 }
 
 func runServe(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
-	if len(args) > 0 && (args[0] == "status" || args[0] == "stop") {
-		if len(args) != 1 {
-			return fmt.Errorf("usage: mcservers serve %s", args[0])
-		}
-		workspace, err := standalone.Open(dir)
-		if err != nil {
-			return err
-		}
-		if args[0] == "status" {
-			state, running, err := workspace.ServeStatus()
+	defaultDaemon := false
+	restartExisting := false
+	if len(args) > 0 {
+		switch args[0] {
+		case "status", "stop":
+			if len(args) != 1 {
+				return fmt.Errorf("usage: mcservers serve %s", args[0])
+			}
+			workspace, err := standalone.Open(dir)
 			if err != nil {
 				return err
 			}
-			if !running {
+			if args[0] == "status" {
+				state, running, err := workspace.ServeStatus()
+				if err != nil {
+					return err
+				}
+				if !running {
+					fmt.Fprintln(out, "Management API is not running.")
+					return nil
+				}
+				fmt.Fprintf(out, "Management API running (PID %d)\n", state.PID)
+				fmt.Fprintf(out, "URL:          %s\n", state.URL)
+				if state.TunnelProvider != "" {
+					fmt.Fprintf(out, "Tunnel:       %s\n", state.TunnelProvider)
+				}
+				if state.TunnelURL != "" {
+					fmt.Fprintf(out, "Tunnel URL:   %s\n", state.TunnelURL)
+				}
+				fmt.Fprintf(out, "Bearer token: %s\n", state.Token)
+				fmt.Fprintf(out, "Log file:     %s\n", state.LogFile)
+				if !state.StartedAt.IsZero() {
+					fmt.Fprintf(out, "Started at:   %s\n", state.StartedAt.Format(time.RFC3339))
+				}
+				return nil
+			}
+			state, stopped, err := workspace.StopServe()
+			if err != nil {
+				return err
+			}
+			if !stopped {
 				fmt.Fprintln(out, "Management API is not running.")
 				return nil
 			}
-			fmt.Fprintf(out, "Management API running (PID %d)\n", state.PID)
-			fmt.Fprintf(out, "URL:          %s\n", state.URL)
-			if state.TunnelProvider != "" {
-				fmt.Fprintf(out, "Tunnel:       %s\n", state.TunnelProvider)
-			}
-			if state.TunnelURL != "" {
-				fmt.Fprintf(out, "Tunnel URL:   %s\n", state.TunnelURL)
-			}
-			fmt.Fprintf(out, "Bearer token: %s\n", state.Token)
-			fmt.Fprintf(out, "Log file:     %s\n", state.LogFile)
-			if !state.StartedAt.IsZero() {
-				fmt.Fprintf(out, "Started at:   %s\n", state.StartedAt.Format(time.RFC3339))
-			}
+			fmt.Fprintf(out, "Stopped management API (PID %d).\n", state.PID)
 			return nil
+		case "start":
+			defaultDaemon = true
+			args = args[1:]
+		case "restart":
+			defaultDaemon = true
+			restartExisting = true
+			args = args[1:]
 		}
-		state, stopped, err := workspace.StopServe()
-		if err != nil {
-			return err
-		}
-		if !stopped {
-			fmt.Fprintln(out, "Management API is not running.")
-			return nil
-		}
-		fmt.Fprintf(out, "Stopped management API (PID %d).\n", state.PID)
-		return nil
 	}
 
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
@@ -791,7 +809,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	cors := flags.String("cors-origin", panelapi.DefaultCORSOrigin, "comma-separated allowed CORS origins")
 	tunnel := flags.String("tunnel", "none", "optional HTTPS tunnel provider: none, cloudflare, cloudflare-named, or tailscale (default: tunnel.provider in workspace.json, else none)")
 	tunnelToken := flags.String("tunnel-token", "", "Cloudflare Named Tunnel token (default: CLOUDFLARE_TUNNEL_TOKEN, then tunnel.cloudflareTunnelToken in workspace.json; implies --tunnel cloudflare)")
-	daemon := flags.Bool("daemon", false, "run the management API in the background")
+	daemon := flags.Bool("daemon", defaultDaemon, "run the management API in the background")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -799,7 +817,7 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		return err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("usage: mcservers serve [--daemon] [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare|cloudflare-named|tailscale] [--tunnel-token TOKEN] | status | stop")
+		return errors.New("usage: mcservers serve [start|restart] [--daemon] [--listen ADDR | --bind IP|IFACE|global | --global] [--port PORT] [--token TOKEN] [--cors-origin URL] [--tunnel none|cloudflare|cloudflare-named|tailscale] [--tunnel-token TOKEN] | status | stop")
 	}
 	addrOpts := serveAddrOptions{
 		Listen: *listen,
@@ -859,18 +877,15 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	}
 
 	if *daemon {
-		serveArgs := []string{
-			"--listen", listenAddr,
-			"--token", apiToken,
-			"--cors-origin", *cors,
-		}
-		if tunnelCfg.Enabled {
-			serveArgs = append(serveArgs, "--tunnel", tunnelCfg.Provider)
-			if resolvedTunnelToken != "" {
-				serveArgs = append(serveArgs, "--tunnel-token", resolvedTunnelToken)
+		if restartExisting {
+			if prev, stopped, err := workspace.StopServe(); err != nil {
+				return err
+			} else if stopped {
+				fmt.Fprintf(out, "Stopped management API (PID %d).\n", prev.PID)
 			}
 		}
-		state, err := workspace.StartServeDaemonWithTunnel("", serveArgs, listenAddr, apiToken, providerLabel)
+		serveArgs := buildServeDaemonArgs(listenAddr, apiToken, *cors, tunnelCfg, resolvedTunnelToken)
+		state, err := startServeDaemon(workspace, "", serveArgs, listenAddr, apiToken, providerLabel)
 		if err != nil {
 			return err
 		}
@@ -1040,7 +1055,99 @@ func runPanel(ctx context.Context, dir string, args []string, out, stderr io.Wri
 	}
 }
 
-func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error {
+func buildServeDaemonArgs(listenAddr, apiToken, cors string, tunnelCfg tunnelConfig, resolvedTunnelToken string) []string {
+	serveArgs := []string{
+		"--listen", listenAddr,
+		"--token", apiToken,
+		"--cors-origin", cors,
+	}
+	if tunnelCfg.Enabled {
+		serveArgs = append(serveArgs, "--tunnel", tunnelCfg.Provider)
+		if resolvedTunnelToken != "" {
+			serveArgs = append(serveArgs, "--tunnel-token", resolvedTunnelToken)
+		}
+	}
+	return serveArgs
+}
+
+func restartServeAfterUpgrade(dir, exePath string, out, stderr io.Writer) {
+	if strings.TrimSpace(dir) == "" {
+		return
+	}
+	workspace, err := standalone.Open(dir)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			fmt.Fprintf(stderr, "warning: could not inspect workspace for management API restart: %v\n", err)
+		}
+		return
+	}
+	prev, running, err := workspace.ServeStatus()
+	if err != nil {
+		fmt.Fprintf(stderr, "warning: could not check management API status: %v\n", err)
+		return
+	}
+	if !running {
+		return
+	}
+	if _, _, err := workspace.StopServe(); err != nil {
+		fmt.Fprintf(stderr, "warning: could not stop running management API (PID %d): %v\n", prev.PID, err)
+		return
+	}
+
+	addrOpts := serveAddrOptions{Port: defaultServePort}
+	if savedListen := strings.TrimSpace(workspace.Tunnel().Listen); savedListen != "" {
+		addrOpts.Listen, addrOpts.ListenSet = savedListen, true
+	} else if prevListen := strings.TrimSpace(prev.Listen); prevListen != "" {
+		addrOpts.Listen, addrOpts.ListenSet = prevListen, true
+	}
+	listenAddr, err := resolveServeAddr(addrOpts, defaultInterfaceAddrs)
+	if err != nil {
+		fmt.Fprintf(stderr, "warning: could not resolve management API listen address: %v\n", err)
+		return
+	}
+	tunnelProvider, resolvedTunnelToken, err := serveTunnel("none", false, "", workspace)
+	if err != nil {
+		fmt.Fprintf(stderr, "warning: could not resolve saved tunnel config: %v\n", err)
+		return
+	}
+	tunnelCfg, err := resolveTunnelConfig(tunnelProvider, resolvedTunnelToken, listenAddr, exec.LookPath)
+	if err != nil {
+		fmt.Fprintf(stderr, "warning: could not configure saved tunnel: %v\n", err)
+		return
+	}
+	apiToken, err := serveToken("", workspace)
+	if err != nil {
+		fmt.Fprintf(stderr, "warning: could not load management API token: %v\n", err)
+		return
+	}
+	if apiToken == "" {
+		apiToken = prev.Token
+	}
+	if apiToken == "" {
+		apiToken, err = panelapi.GenerateToken()
+		if err != nil {
+			fmt.Fprintf(stderr, "warning: could not generate management API token: %v\n", err)
+			return
+		}
+	}
+	providerLabel := tunnelCfg.Provider
+	if tunnelCfg.IsNamed {
+		providerLabel = standalone.TunnelCloudflareNamed
+	}
+
+	serveArgs := buildServeDaemonArgs(listenAddr, apiToken, panelapi.DefaultCORSOrigin, tunnelCfg, resolvedTunnelToken)
+	state, err := startServeDaemon(workspace, exePath, serveArgs, listenAddr, apiToken, providerLabel)
+	if err != nil {
+		fmt.Fprintf(stderr, "warning: upgraded mcservers, but restarting management API failed: %v\n", err)
+		return
+	}
+	fmt.Fprintf(out, "Restarted management API (PID %d) on %s\n", state.PID, state.URL)
+	if state.TunnelURL != "" {
+		fmt.Fprintf(out, "Tunnel URL:   %s\n", state.TunnelURL)
+	}
+}
+
+func runUpgrade(ctx context.Context, dir string, args []string, out, stderr io.Writer) error {
 	flags := flag.NewFlagSet("upgrade", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	force := flags.Bool("force", false, "re-download and replace even if already on the target version")
@@ -1067,6 +1174,7 @@ func runUpgrade(ctx context.Context, args []string, out, stderr io.Writer) error
 		fmt.Fprintf(out, "mcservers is already up to date (%s).\n", res.Tag)
 	} else {
 		fmt.Fprintf(out, "Upgraded mcservers to %s (%s).\n", res.Tag, res.Path)
+		restartServeAfterUpgrade(dir, res.Path, out, stderr)
 	}
 	if !*noCompletion {
 		ensureShellCompletionAfterUpgrade(out, stderr)

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -307,4 +309,206 @@ func TestRunServeWritesStateAndCleansUp(t *testing.T) {
 	if _, running, err := ws.ServeStatus(); err != nil || running {
 		t.Fatalf("expected serve.json removed on shutdown: running=%v err=%v", running, err)
 	}
+}
+
+func TestRunServeStartLoadsSavedSettings(t *testing.T) {
+	t.Setenv("MCSERVERS_API_TOKEN", "")
+	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "")
+	dir := t.TempDir()
+	if err := standalone.Init(dir); err != nil {
+		t.Fatalf("init workspace: %v", err)
+	}
+	ws, err := standalone.Open(dir)
+	if err != nil {
+		t.Fatalf("open workspace: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "defaults.env"), []byte("MCSERVERS_API_TOKEN=saved-api-token\n"), 0o600); err != nil {
+		t.Fatalf("write defaults.env: %v", err)
+	}
+	if err := ws.SaveTunnel(standalone.TunnelConfig{
+		Enabled: false,
+		Listen:  "127.0.0.1:9191",
+	}); err != nil {
+		t.Fatalf("save tunnel config: %v", err)
+	}
+
+	origStart := startServeDaemon
+	t.Cleanup(func() { startServeDaemon = origStart })
+
+	var gotExe, gotListen, gotToken, gotProvider string
+	var gotArgs []string
+	startServeDaemon = func(ws standalone.Workspace, exePath string, serveArgs []string, listenAddr, token, providerLabel string) (standalone.ServeState, error) {
+		gotExe = exePath
+		gotArgs = append([]string(nil), serveArgs...)
+		gotListen = listenAddr
+		gotToken = token
+		gotProvider = providerLabel
+		return ws.NewServeState(4242, listenAddr, token, providerLabel, ""), nil
+	}
+
+	var out, stderr bytes.Buffer
+	if err := runServe(context.Background(), dir, []string{"start"}, &out, &stderr); err != nil {
+		t.Fatalf("runServe start error: %v", err)
+	}
+	if gotExe != "" {
+		t.Errorf("exePath = %q, want empty (default current executable)", gotExe)
+	}
+	if gotListen != "127.0.0.1:9191" {
+		t.Errorf("listen = %q, want 127.0.0.1:9191", gotListen)
+	}
+	if gotToken != "saved-api-token" {
+		t.Errorf("token = %q, want saved-api-token", gotToken)
+	}
+	if gotProvider != "" {
+		t.Errorf("provider = %q, want empty", gotProvider)
+	}
+	if !strings.Contains(strings.Join(gotArgs, " "), "--listen 127.0.0.1:9191") {
+		t.Errorf("serveArgs = %v, want saved --listen", gotArgs)
+	}
+	if !strings.Contains(out.String(), "Management API started in background (PID 4242)") {
+		t.Errorf("unexpected output: %q", out.String())
+	}
+}
+
+func TestRunServeRestartStartsFreshDaemon(t *testing.T) {
+	t.Setenv("MCSERVERS_API_TOKEN", "")
+	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "")
+	dir := t.TempDir()
+	if err := standalone.Init(dir); err != nil {
+		t.Fatalf("init workspace: %v", err)
+	}
+
+	origStart := startServeDaemon
+	t.Cleanup(func() { startServeDaemon = origStart })
+
+	called := 0
+	startServeDaemon = func(ws standalone.Workspace, exePath string, serveArgs []string, listenAddr, token, providerLabel string) (standalone.ServeState, error) {
+		called++
+		return ws.NewServeState(5151, listenAddr, token, providerLabel, ""), nil
+	}
+
+	var out, stderr bytes.Buffer
+	if err := runServe(context.Background(), dir, []string{"restart", "--listen", "127.0.0.1:8181", "--token", "tok-r"}, &out, &stderr); err != nil {
+		t.Fatalf("runServe restart error: %v", err)
+	}
+	if called != 1 {
+		t.Fatalf("startServeDaemon called %d times, want 1", called)
+	}
+	if !strings.Contains(out.String(), "PID 5151") {
+		t.Errorf("unexpected output: %q", out.String())
+	}
+}
+
+func TestRestartServeAfterUpgrade(t *testing.T) {
+	t.Setenv("MCSERVERS_API_TOKEN", "")
+	t.Setenv("CLOUDFLARE_TUNNEL_TOKEN", "")
+
+	t.Run("skips when serve is not running", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := standalone.Init(dir); err != nil {
+			t.Fatalf("init workspace: %v", err)
+		}
+		origStart := startServeDaemon
+		t.Cleanup(func() { startServeDaemon = origStart })
+		called := false
+		startServeDaemon = func(ws standalone.Workspace, exePath string, serveArgs []string, listenAddr, token, providerLabel string) (standalone.ServeState, error) {
+			called = true
+			return standalone.ServeState{}, nil
+		}
+		var out, stderr bytes.Buffer
+		restartServeAfterUpgrade(dir, "/usr/local/bin/mcservers", &out, &stderr)
+		if called {
+			t.Fatal("expected startServeDaemon not to be called when serve is not running")
+		}
+		if out.Len() != 0 || stderr.Len() != 0 {
+			t.Fatalf("expected silent skip, got out=%q stderr=%q", out.String(), stderr.String())
+		}
+	})
+
+	t.Run("restarts running serve with upgraded binary and reports error on failure", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := standalone.Init(dir); err != nil {
+			t.Fatalf("init workspace: %v", err)
+		}
+		ws, err := standalone.Open(dir)
+		if err != nil {
+			t.Fatalf("open workspace: %v", err)
+		}
+
+		// Spawn a lightweight foreground serve so StopServe has a real live process to stop.
+		probe, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatalf("reserve port: %v", err)
+		}
+		addr := probe.Addr().String()
+		_ = probe.Close()
+
+		cmd := exec.Command("sleep", "30")
+		if err := cmd.Start(); err != nil {
+			t.Skipf("cannot start helper process: %v", err)
+		}
+		t.Cleanup(func() {
+			if cmd.Process != nil {
+				_ = cmd.Process.Kill()
+				_, _ = cmd.Process.Wait()
+			}
+		})
+
+		if err := ws.SaveServeState(ws.NewServeState(cmd.Process.Pid, addr, "prev-token", "", "")); err != nil {
+			t.Fatalf("save serve state: %v", err)
+		}
+
+		origStart := startServeDaemon
+		t.Cleanup(func() { startServeDaemon = origStart })
+
+		var gotExe, gotListen, gotToken string
+		startServeDaemon = func(ws standalone.Workspace, exePath string, serveArgs []string, listenAddr, token, providerLabel string) (standalone.ServeState, error) {
+			gotExe = exePath
+			gotListen = listenAddr
+			gotToken = token
+			return ws.NewServeState(7777, listenAddr, token, providerLabel, ""), nil
+		}
+
+		var out, stderr bytes.Buffer
+		restartServeAfterUpgrade(dir, "/opt/bin/mcservers-new", &out, &stderr)
+		_, _ = cmd.Process.Wait()
+
+		if gotExe != "/opt/bin/mcservers-new" {
+			t.Errorf("exePath = %q, want /opt/bin/mcservers-new", gotExe)
+		}
+		if gotListen != addr {
+			t.Errorf("listen = %q, want %q", gotListen, addr)
+		}
+		if gotToken != "prev-token" {
+			t.Errorf("token = %q, want prev-token", gotToken)
+		}
+		if !strings.Contains(out.String(), "Restarted management API (PID 7777)") {
+			t.Errorf("unexpected stdout: %q (stderr=%q)", out.String(), stderr.String())
+		}
+
+		// Error path: startServeDaemon fails -> warning printed to stderr.
+		cmd2 := exec.Command("sleep", "30")
+		if err := cmd2.Start(); err != nil {
+			t.Skipf("cannot start helper process: %v", err)
+		}
+		t.Cleanup(func() {
+			if cmd2.Process != nil {
+				_ = cmd2.Process.Kill()
+				_, _ = cmd2.Process.Wait()
+			}
+		})
+		if err := ws.SaveServeState(ws.NewServeState(cmd2.Process.Pid, addr, "prev-token", "", "")); err != nil {
+			t.Fatalf("save serve state: %v", err)
+		}
+		startServeDaemon = func(ws standalone.Workspace, exePath string, serveArgs []string, listenAddr, token, providerLabel string) (standalone.ServeState, error) {
+			return standalone.ServeState{}, errors.New("port already in use")
+		}
+		out.Reset()
+		stderr.Reset()
+		restartServeAfterUpgrade(dir, "/opt/bin/mcservers-new", &out, &stderr)
+		_, _ = cmd2.Process.Wait()
+		if !strings.Contains(stderr.String(), "restarting management API failed: port already in use") {
+			t.Errorf("expected restart failure warning on stderr, got %q", stderr.String())
+		}
+	})
 }

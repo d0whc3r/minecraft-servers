@@ -273,11 +273,17 @@ func computeCompletions(
 	case "serve":
 		if len(cmdPrev) == 0 && !strings.HasPrefix(current, "-") {
 			return filterItems([]completionItem{
+				{Value: "start", Desc: "Start background management API using saved workspace settings"},
+				{Value: "restart", Desc: "Restart background management API using saved workspace settings"},
 				{Value: "status", Desc: "Show background management API status"},
 				{Value: "stop", Desc: "Stop background management API"},
 			}, current), completeDirectiveDefault
 		}
-		return completeWithSpec(cmdPrev, current, completionSpec{
+		servePrev := cmdPrev
+		if len(servePrev) > 0 && (servePrev[0] == "start" || servePrev[0] == "restart") {
+			servePrev = servePrev[1:]
+		}
+		return completeWithSpec(servePrev, current, completionSpec{
 			Flags: []completionItem{
 				{Value: "--daemon", Desc: "Run the management API in the background"},
 				{Value: "--listen", Desc: "Address to listen on (HOST:PORT)"},
@@ -286,14 +292,16 @@ func computeCompletions(
 				{Value: "--global", Desc: "Listen on all network interfaces (0.0.0.0)"},
 				{Value: "--token", Desc: "Bearer API token"},
 				{Value: "--cors-origin", Desc: "Comma-separated allowed CORS origins"},
-				{Value: "--tunnel", Desc: "Optional HTTPS tunnel provider: none or cloudflare"},
+				{Value: "--tunnel", Desc: "Optional HTTPS tunnel provider: none, cloudflare, cloudflare-named, or tailscale"},
 				{Value: "--tunnel-token", Desc: "Cloudflare Named Tunnel token"},
 				{Value: "--help", Desc: "Show help"},
 			},
 			FlagValue: map[string]func(string) ([]completionItem, string){
 				"--tunnel": staticChoices(
 					completionItem{Value: "none", Desc: "Disable HTTPS tunnel"},
-					completionItem{Value: "cloudflare", Desc: "Expose API via Cloudflare Tunnel"},
+					completionItem{Value: "cloudflare", Desc: "Expose API via Cloudflare Quick Tunnel"},
+					completionItem{Value: "cloudflare-named", Desc: "Expose API via Cloudflare Named Tunnel"},
+					completionItem{Value: "tailscale", Desc: "Expose API via Tailscale Serve"},
 				),
 				"--bind": func(prefix string) ([]completionItem, string) {
 					items := []completionItem{

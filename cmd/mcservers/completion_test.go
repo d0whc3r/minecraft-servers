@@ -159,9 +159,13 @@ func TestCompletionCatalogAndProfileCommands(t *testing.T) {
 }
 
 func TestCompletionServePanelTuiAndScripts(t *testing.T) {
-	// serve --tunnel and --bind (with fake interfaces).
+	// serve subcommands, --tunnel, and --bind (with fake interfaces).
+	serveSubs, _ := computeCompletions([]string{"serve", ""}, "", nil)
+	if !slices.Equal(completionValues(serveSubs), []string{"start", "restart", "status", "stop"}) {
+		t.Fatalf("unexpected serve subcommands: %v", completionValues(serveSubs))
+	}
 	tunnelItems, _ := computeCompletions([]string{"serve", "--tunnel", ""}, "", nil)
-	if !slices.Equal(completionValues(tunnelItems), []string{"none", "cloudflare"}) {
+	if !slices.Equal(completionValues(tunnelItems), []string{"none", "cloudflare", "cloudflare-named", "tailscale"}) {
 		t.Fatalf("unexpected --tunnel choices: %v", completionValues(tunnelItems))
 	}
 	bindItems, _ := computeCompletions([]string{"serve", "--bind", ""}, "", func() []string { return []string{"en0", "lo0"} })
