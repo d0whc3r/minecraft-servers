@@ -76,30 +76,93 @@ func TestCORSAndPrivateNetworkPreflight(t *testing.T) {
 	}
 }
 
-func TestBearerAuthGuard(t *testing.T) {
+func TestPublicOverviewAndAuthEndpoints(t *testing.T) {
 	srv, _ := newTestServer(t)
 
+	// Overview status works without a Bearer token.
 	req := httptest.NewRequest(http.MethodGet, "/api/status", nil)
 	rec := httptest.NewRecorder()
 	srv.ServeHTTP(rec, req)
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("expected 401 without token, got %d", rec.Code)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for public /api/status without token, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"servers":[]`) {
+		t.Fatalf("expected servers list in /api/status response, got: %s", rec.Body.String())
 	}
 
-	// /api/auth/me reports authed=false without token.
+	// /api/auth/me reports authed=false and publicView=true without token.
 	meReq := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
 	meRec := httptest.NewRecorder()
 	srv.ServeHTTP(meRec, meReq)
-	if meRec.Code != http.StatusOK || !strings.Contains(meRec.Body.String(), `"authed":false`) {
-		t.Fatalf("unexpected /api/auth/me response: %d %s", meRec.Code, meRec.Body.String())
+	if meRec.Code != http.StatusOK || !strings.Contains(meRec.Body.String(), `"authed":false`) || !strings.Contains(meRec.Body.String(), `"publicView":true`) {
+		t.Fatalf("unexpected unauthenticated /api/auth/me response: %d %s", meRec.Code, meRec.Body.String())
 	}
 
-	// Login with valid token succeeds.
+	// /api/auth/me reports authed=true and publicView=true with a valid token.
+	authedMeReq := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
+	authedMeReq.Header.Set("Authorization", "Bearer secret-test-token")
+	authedMeRec := httptest.NewRecorder()
+	srv.ServeHTTP(authedMeRec, authedMeReq)
+	if authedMeRec.Code != http.StatusOK || !strings.Contains(authedMeRec.Body.String(), `"authed":true`) || !strings.Contains(authedMeRec.Body.String(), `"publicView":true`) {
+		t.Fatalf("unexpected authenticated /api/auth/me response: %d %s", authedMeRec.Code, authedMeRec.Body.String())
+	}
+
+	// Login with valid token succeeds and reports publicView=true.
 	loginReq := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(`{"password":"secret-test-token"}`))
 	loginRec := httptest.NewRecorder()
 	srv.ServeHTTP(loginRec, loginReq)
-	if loginRec.Code != http.StatusOK || !strings.Contains(loginRec.Body.String(), `"ok":true`) {
+	if loginRec.Code != http.StatusOK || !strings.Contains(loginRec.Body.String(), `"ok":true`) || !strings.Contains(loginRec.Body.String(), `"publicView":true`) {
 		t.Fatalf("unexpected login response: %d %s", loginRec.Code, loginRec.Body.String())
+	}
+
+	// Logout reports publicView=true.
+	logoutReq := httptest.NewRequest(http.MethodPost, "/api/auth/logout", nil)
+	logoutRec := httptest.NewRecorder()
+	srv.ServeHTTP(logoutRec, logoutReq)
+	if logoutRec.Code != http.StatusOK || !strings.Contains(logoutRec.Body.String(), `"publicView":true`) {
+		t.Fatalf("unexpected logout response: %d %s", logoutRec.Code, logoutRec.Body.String())
+	}
+}
+
+func TestAdminEndpointsRequireAuth(t *testing.T) {
+	srv, _ := newTestServer(t)
+
+	adminRoutes := []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{http.MethodGet, "/api/system", ""},
+		{http.MethodGet, "/api/servers", ""},
+		{http.MethodPost, "/api/servers", `{"name":"survival","type":"VANILLA"}`},
+		{http.MethodDelete, "/api/servers/survival", ""},
+		{http.MethodPost, "/api/action/survival/start", `{}`},
+		{http.MethodGet, "/api/backups/survival", ""},
+		{http.MethodGet, "/api/backups/survival/file?name=backup.tar.gz", ""},
+		{http.MethodPost, "/api/backups/survival/restore", `{"file":"backup.tar.gz"}`},
+		{http.MethodGet, "/api/config/survival", ""},
+		{http.MethodGet, "/api/logs/survival/tail", ""},
+		{http.MethodGet, "/api/logs/survival/stream", ""},
+		{http.MethodPost, "/api/rcon/survival", `{"command":"list"}`},
+	}
+
+	for _, tc := range adminRoutes {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, req)
+			if rec.Code != http.StatusUnauthorized {
+				t.Fatalf("expected 401 without token for %s %s, got %d: %s", tc.method, tc.path, rec.Code, rec.Body.String())
+			}
+
+			wrongTokenReq := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+			wrongTokenReq.Header.Set("Authorization", "Bearer wrong-token")
+			wrongTokenRec := httptest.NewRecorder()
+			srv.ServeHTTP(wrongTokenRec, wrongTokenReq)
+			if wrongTokenRec.Code != http.StatusUnauthorized {
+				t.Fatalf("expected 401 with wrong token for %s %s, got %d: %s", tc.method, tc.path, wrongTokenRec.Code, wrongTokenRec.Body.String())
+			}
+		})
 	}
 }
 

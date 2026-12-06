@@ -177,7 +177,7 @@ func (s *Server) originAllowed(origin string) bool {
 }
 
 // isLoopbackOrigin accepts a panel served from this machine on any port, such
-// as pnpm dev or a local static build. Every request still needs the token.
+// as pnpm dev or a local static build. Admin endpoints still require the token.
 func isLoopbackOrigin(origin string) bool {
 	u, err := url.Parse(origin)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
@@ -196,7 +196,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/auth/login", s.handleAuthLogin)
 	s.mux.HandleFunc("POST /api/auth/logout", s.handleAuthLogout)
 
-	s.mux.HandleFunc("GET /api/status", s.requireAuth(s.handleStatus))
+	s.mux.HandleFunc("GET /api/status", s.handleStatus)
 	s.mux.HandleFunc("GET /api/system", s.requireAuth(s.handleSystem))
 	s.mux.HandleFunc("GET /api/servers", s.requireAuth(s.handleServersList))
 	s.mux.HandleFunc("POST /api/servers", s.requireAuth(s.handleServersCreate))
@@ -235,14 +235,14 @@ func (s *Server) handleAuthMe(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"authed":     true,
 			"user":       "admin",
-			"publicView": false,
+			"publicView": true,
 		})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"authed":     false,
 		"user":       nil,
-		"publicView": false,
+		"publicView": true,
 	})
 }
 
@@ -275,7 +275,7 @@ func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":         true,
 		"user":       "admin",
-		"publicView": false,
+		"publicView": true,
 		"token":      s.cfg.Token,
 	})
 }
@@ -283,7 +283,7 @@ func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleAuthLogout(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":         true,
-		"publicView": false,
+		"publicView": true,
 	})
 }
 
