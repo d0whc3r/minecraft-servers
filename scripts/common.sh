@@ -507,6 +507,40 @@ _release_server_locks() {
   done
 }
 
+_process_start_time() {
+  local pid="$1"
+  LC_ALL=C ps -o lstart= -p "$pid" 2> /dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
+}
+
+_lock_dir_is_stale() {
+  local lock_path="$1"
+  local holder_pid="" holder_lstart="" current_lstart=""
+  if [ -f "${lock_path}/pid" ]; then
+    holder_pid="$(cat "${lock_path}/pid" 2> /dev/null || true)"
+  fi
+  if [ -z "$holder_pid" ]; then
+    # Brief grace window in case the holder is between mkdir and writing pid.
+    sleep 0.2
+    if [ -f "${lock_path}/pid" ]; then
+      holder_pid="$(cat "${lock_path}/pid" 2> /dev/null || true)"
+    fi
+  fi
+  if [ -z "$holder_pid" ]; then
+    return 0
+  fi
+  if ! kill -0 "$holder_pid" 2> /dev/null; then
+    return 0
+  fi
+  if [ -f "${lock_path}/lstart" ]; then
+    holder_lstart="$(cat "${lock_path}/lstart" 2> /dev/null || true)"
+    current_lstart="$(_process_start_time "$holder_pid")"
+    if [ -n "$holder_lstart" ] && [ -n "$current_lstart" ] && [ "$holder_lstart" != "$current_lstart" ]; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
 acquire_server_lock() {
   local server_name="$1" operation="${2:-operation}"
   local lock_dir="${TMPDIR:-/tmp}/minecraft-servers-locks"
@@ -527,14 +561,11 @@ acquire_server_lock() {
   fi
 
   # Fallback when flock is unavailable (e.g. macOS without util-linux):
-  # mkdir is atomic on POSIX filesystems; record PID to recover stale locks.
+  # mkdir is atomic on POSIX filesystems; record PID + process start time so
+  # stale locks from crashes or PID reuse after a reboot recover automatically.
   local lock_path="${lock_file}.d"
   if ! mkdir "$lock_path" 2> /dev/null; then
-    local holder_pid=""
-    if [ -f "${lock_path}/pid" ]; then
-      holder_pid="$(cat "${lock_path}/pid" 2> /dev/null || true)"
-    fi
-    if [ -n "$holder_pid" ] && ! kill -0 "$holder_pid" 2> /dev/null; then
+    if _lock_dir_is_stale "$lock_path"; then
       rm -rf "$lock_path"
       if ! mkdir "$lock_path" 2> /dev/null; then
         error "Another $operation for '$server_name' is already running (lock: $lock_path)"
@@ -546,6 +577,9 @@ acquire_server_lock() {
     fi
   fi
 
+  local start_time=""
+  start_time="$(_process_start_time "$$")"
+  [ -n "$start_time" ] && printf '%s\n' "$start_time" > "${lock_path}/lstart"
   printf '%s\n' "$$" > "${lock_path}/pid"
   _SERVER_LOCK_DIRS+=("$lock_path")
   trap '_release_server_locks' EXIT

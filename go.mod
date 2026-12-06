@@ -2,7 +2,10 @@ module github.com/d0whc3r/minecraft-servers
 
 go 1.27.1
 
-require github.com/d0whc3r/minecraft-servers/apps/tui v0.0.0
+require (
+	github.com/d0whc3r/minecraft-servers/apps/tui v0.0.0
+	golang.org/x/sys v0.50.0
+)
 
 require (
 	charm.land/bubbles/v2 v2.2.2 // indirect
@@ -23,7 +26,6 @@ require (
 	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
 	github.com/xo/terminfo v1.0.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
 )
 
 replace github.com/d0whc3r/minecraft-servers/apps/tui => ./apps/tui

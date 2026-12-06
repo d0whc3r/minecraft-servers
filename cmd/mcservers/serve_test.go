@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"errors"
 	"net"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/d0whc3r/minecraft-servers/internal/standalone"
 )
@@ -252,4 +255,56 @@ func TestServeTunnelSources(t *testing.T) {
 	save(standalone.TunnelConfig{Enabled: true, Provider: "cloudflare-named", CloudflareTunnelToken: fromWorkspaceToken})
 	check("environment wins over workspace token", "none", false, "", "cloudflare", fromEnvToken)
 	check("--tunnel-token wins over environment", "cloudflare", true, fromFlagToken, "cloudflare", fromFlagToken)
+}
+
+func TestRunServeWritesStateAndCleansUp(t *testing.T) {
+	dir := t.TempDir()
+	if err := standalone.Init(dir); err != nil {
+		t.Fatalf("init workspace: %v", err)
+	}
+	ws, err := standalone.Open(dir)
+	if err != nil {
+		t.Fatalf("open workspace: %v", err)
+	}
+
+	probe, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("reserve free port: %v", err)
+	}
+	addr := probe.Addr().String()
+	_ = probe.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var out, stderr bytes.Buffer
+	done := make(chan error, 1)
+	go func() {
+		done <- runServe(ctx, dir, []string{"--listen", addr, "--token", "fg-token-99"}, &out, &stderr)
+	}()
+
+	var state standalone.ServeState
+	var running bool
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		state, running, err = ws.ServeStatus()
+		if err == nil && running {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if !running {
+		t.Fatalf("expected foreground runServe to write serve.json; err=%v stderr=%q", err, stderr.String())
+	}
+	if state.PID != os.Getpid() || state.Token != "fg-token-99" || state.Listen != addr {
+		t.Fatalf("unexpected serve state: %+v", state)
+	}
+
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("runServe returned error on shutdown: %v", err)
+	}
+	if _, running, err := ws.ServeStatus(); err != nil || running {
+		t.Fatalf("expected serve.json removed on shutdown: running=%v err=%v", running, err)
+	}
 }

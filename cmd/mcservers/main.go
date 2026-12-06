@@ -853,6 +853,11 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		generated = true
 	}
 
+	providerLabel := tunnelCfg.Provider
+	if tunnelCfg.IsNamed {
+		providerLabel = "cloudflare-named"
+	}
+
 	if *daemon {
 		serveArgs := []string{
 			"--listen", listenAddr,
@@ -864,10 +869,6 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 			if resolvedTunnelToken != "" {
 				serveArgs = append(serveArgs, "--tunnel-token", resolvedTunnelToken)
 			}
-		}
-		providerLabel := tunnelCfg.Provider
-		if tunnelCfg.IsNamed {
-			providerLabel = "cloudflare-named"
 		}
 		state, err := workspace.StartServeDaemonWithTunnel("", serveArgs, listenAddr, apiToken, providerLabel)
 		if err != nil {
@@ -887,8 +888,6 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		return nil
 	}
 
-	defer func() { _ = workspace.ClearServeState(os.Getpid()) }()
-
 	var origins []string
 	for part := range strings.SplitSeq(*cors, ",") {
 		if trimmed := strings.TrimSpace(part); trimmed != "" {
@@ -906,18 +905,32 @@ func runServe(ctx context.Context, dir string, args []string, out, stderr io.Wri
 		return err
 	}
 
+	ln, err := net.Listen("tcp", listenAddr)
+	if err != nil {
+		return err
+	}
+	boundAddr := listenAddr
+	if _, portStr, splitErr := net.SplitHostPort(listenAddr); splitErr == nil && portStr == "0" {
+		boundAddr = ln.Addr().String()
+	}
+
+	if err := workspace.SaveServeState(workspace.NewServeState(os.Getpid(), boundAddr, apiToken, providerLabel, "")); err != nil {
+		fmt.Fprintln(stderr, "warning: could not write serve state:", err)
+	}
+	defer func() { _ = workspace.ClearServeState(os.Getpid()) }()
+
 	httpServer := &http.Server{
-		Addr:              listenAddr,
+		Addr:              boundAddr,
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	errCh := make(chan error, 1)
 	go func() {
-		errCh <- httpServer.ListenAndServe()
+		errCh <- httpServer.Serve(ln)
 	}()
 
-	fmt.Fprintf(out, "Management API listening on http://%s\n", listenAddr)
+	fmt.Fprintf(out, "Management API listening on http://%s\n", boundAddr)
 	if generated {
 		fmt.Fprintf(out, "Bearer token (generated): %s\n", apiToken)
 	}

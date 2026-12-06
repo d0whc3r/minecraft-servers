@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/d0whc3r/minecraft-servers/internal/catalog"
 )
@@ -321,18 +322,62 @@ func (w Workspace) Create(name string, profile catalog.Profile) error {
 	return os.Rename(staging, dest)
 }
 
+var (
+	workspaceLocksMu sync.Mutex
+	workspaceLocks   = map[string]struct{}{}
+)
+
 func (w Workspace) lock() (func(), error) {
-	lock := filepath.Join(w.dir, workspaceDir, "operation.lock")
-	if err := os.Mkdir(lock, 0o700); err != nil {
-		if errors.Is(err, os.ErrExist) {
-			return nil, fmt.Errorf("workspace operation in progress; if a process was interrupted, remove %s once it is stopped", lock)
+	lockPath := filepath.Clean(filepath.Join(w.dir, workspaceDir, "operation.lock"))
+
+	workspaceLocksMu.Lock()
+	if _, busy := workspaceLocks[lockPath]; busy {
+		workspaceLocksMu.Unlock()
+		return nil, fmt.Errorf("workspace operation in progress (%s)", lockPath)
+	}
+	workspaceLocks[lockPath] = struct{}{}
+	workspaceLocksMu.Unlock()
+
+	releaseInProcess := func() {
+		workspaceLocksMu.Lock()
+		delete(workspaceLocks, lockPath)
+		workspaceLocksMu.Unlock()
+	}
+
+	// Self-heal legacy directory locks left by earlier versions or interrupted runs.
+	if info, err := os.Lstat(lockPath); err == nil && info.IsDir() {
+		if err := os.RemoveAll(lockPath); err != nil {
+			releaseInProcess()
+			return nil, fmt.Errorf("remove stale lock directory %s: %w", lockPath, err)
 		}
+	}
+
+	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		releaseInProcess()
 		return nil, err
 	}
-	return func() {
-		if err := os.Remove(lock); err != nil {
-			fmt.Fprintln(os.Stderr, "release workspace lock:", err)
+	if err := tryLockFile(f); err != nil {
+		_ = f.Close()
+		releaseInProcess()
+		if errors.Is(err, errLockBusy) {
+			return nil, fmt.Errorf("workspace operation in progress (%s)", lockPath)
 		}
+		return nil, fmt.Errorf("acquire workspace lock %s: %w", lockPath, err)
+	}
+
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			// Keep the lock file in place so concurrent openers always lock the same inode.
+			if err := unlockFile(f); err != nil {
+				fmt.Fprintln(os.Stderr, "release workspace lock:", err)
+			}
+			if err := f.Close(); err != nil {
+				fmt.Fprintln(os.Stderr, "close workspace lock:", err)
+			}
+			releaseInProcess()
+		})
 	}, nil
 }
 

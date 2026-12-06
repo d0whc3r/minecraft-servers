@@ -116,11 +116,33 @@ func (w Workspace) ClearServeState(pid int) error {
 	return err
 }
 
-// StopServe terminates a running background serve daemon and removes its state file.
+// NewServeState builds a ServeState for the given process and listener.
+func (w Workspace) NewServeState(pid int, listenAddr, token, tunnelProvider, tunnelURL string) ServeState {
+	return ServeState{
+		PID:            pid,
+		Listen:         listenAddr,
+		URL:            "http://" + serveDisplayAddr(listenAddr),
+		TunnelProvider: tunnelProvider,
+		TunnelURL:      tunnelURL,
+		Token:          token,
+		LogFile:        w.ServeLogPath(),
+		StartedAt:      time.Now().UTC(),
+	}
+}
+
+// StopServe terminates a running background serve daemon, disables its OS
+// autostart registration, and removes its state file.
 func (w Workspace) StopServe() (ServeState, bool, error) {
+	if err := removeServeAutostart(w.dir); err != nil {
+		fmt.Fprintln(os.Stderr, "remove serve autostart:", err)
+	}
 	state, running, err := w.ServeStatus()
 	if err != nil || !running {
 		return ServeState{}, false, err
+	}
+	if !processAlive(state.PID) {
+		_ = w.ClearServeState(state.PID)
+		return state, true, nil
 	}
 	if err := terminateProcess(state.PID); err != nil {
 		if !processAlive(state.PID) {
@@ -263,18 +285,12 @@ func (w Workspace) StartServeDaemonWithTunnel(exePath string, serveArgs []string
 		}
 	}
 
-	state := ServeState{
-		PID:            pid,
-		Listen:         listenAddr,
-		URL:            "http://" + serveDisplayAddr(listenAddr),
-		TunnelProvider: tunnelProvider,
-		TunnelURL:      tunnelURL,
-		Token:          token,
-		LogFile:        logPath,
-		StartedAt:      time.Now().UTC(),
-	}
+	state := w.NewServeState(pid, listenAddr, token, tunnelProvider, tunnelURL)
 	if err := w.SaveServeState(state); err != nil {
 		return state, err
+	}
+	if err := installServeAutostart(w.buildServeAutostartSpec(exePath, serveArgs)); err != nil {
+		fmt.Fprintln(os.Stderr, "warning: could not register serve autostart:", err)
 	}
 	return state, nil
 }

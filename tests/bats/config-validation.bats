@@ -243,3 +243,63 @@ config_value() {
     done
     [ -z "$missing" ] || fail "Missing functions in common.sh: $missing"
 }
+
+# Test Case: US1-TC011 - acquire_server_lock mkdir fallback recovers stale locks
+# (dead PID, reused PID with mismatched start time, or missing pid file) while
+# still rejecting an active holder.
+@test "US1-TC011: acquire_server_lock mkdir fallback recovers stale locks and blocks active holder" {
+    local tmpdir
+    tmpdir="$(mktemp -d)"
+    local lock_path="${tmpdir}/minecraft-servers-locks/demo.lock.d"
+
+    # 1. Missing pid file (process died right after mkdir) -> recovered
+    mkdir -p "$lock_path"
+    run bash -c '
+        export TMPDIR="$1"
+        command() { if [ "$1" = "-v" ] && [ "$2" = "flock" ]; then return 1; fi; builtin command "$@"; }
+        source scripts/common.sh
+        acquire_server_lock demo start
+    ' _ "$tmpdir"
+    [ "$status" -eq 0 ] || { echo "expected empty lock dir to recover: $output" >&2; return 1; }
+
+    # 2. Dead PID -> recovered
+    mkdir -p "$lock_path"
+    printf '9999999\n' > "${lock_path}/pid"
+    run bash -c '
+        export TMPDIR="$1"
+        command() { if [ "$1" = "-v" ] && [ "$2" = "flock" ]; then return 1; fi; builtin command "$@"; }
+        source scripts/common.sh
+        acquire_server_lock demo start
+    ' _ "$tmpdir"
+    [ "$status" -eq 0 ] || { echo "expected dead pid lock to recover: $output" >&2; return 1; }
+
+    # 3. Reused PID (live PID but different lstart, e.g. after reboot) -> recovered
+    sleep 30 &
+    local live_pid=$!
+    mkdir -p "$lock_path"
+    printf 'Mon Jan  1 00:00:00 1970\n' > "${lock_path}/lstart"
+    printf '%s\n' "$live_pid" > "${lock_path}/pid"
+    run bash -c '
+        export TMPDIR="$1"
+        command() { if [ "$1" = "-v" ] && [ "$2" = "flock" ]; then return 1; fi; builtin command "$@"; }
+        source scripts/common.sh
+        acquire_server_lock demo start
+    ' _ "$tmpdir"
+    [ "$status" -eq 0 ] || { kill "$live_pid" 2>/dev/null || true; echo "expected reused pid lock to recover: $output" >&2; return 1; }
+
+    # 4. Active holder (live PID with matching lstart) -> rejected
+    mkdir -p "$lock_path"
+    LC_ALL=C ps -o lstart= -p "$live_pid" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' > "${lock_path}/lstart"
+    printf '%s\n' "$live_pid" > "${lock_path}/pid"
+    run bash -c '
+        export TMPDIR="$1"
+        command() { if [ "$1" = "-v" ] && [ "$2" = "flock" ]; then return 1; fi; builtin command "$@"; }
+        source scripts/common.sh
+        acquire_server_lock demo start
+    ' _ "$tmpdir"
+    kill "$live_pid" 2>/dev/null || true
+    wait "$live_pid" 2>/dev/null || true
+    rm -rf "$tmpdir"
+    [ "$status" -ne 0 ] || { echo "expected active holder to block second acquire" >&2; return 1; }
+    [[ "$output" == *"already running"* ]] || { echo "unexpected error output: $output" >&2; return 1; }
+}
