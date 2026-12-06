@@ -5,6 +5,19 @@ All notable changes to the Minecraft Multi-Server System will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0](https://github.com/d0whc3r/minecraft-servers/compare/v1.12.1...v1.13.0) (2026-12-06)
+
+
+### Features
+
+* **panelapi:** allow public overview status without token ([daca825](https://github.com/d0whc3r/minecraft-servers/commit/daca82564b248a4ed4578d36057181c6753d3acf))
+* **site,docs:** enrich modpack catalog, link docs portal, and remove deprecated bash refs ([b286bf6](https://github.com/d0whc3r/minecraft-servers/commit/b286bf6c1241b2ddeb584deb1d9e7de7521d0f1f))
+
+
+### Bug Fixes
+
+* **cli:** use kernel locks and OS autostart for reboot-resilient serve ([2fd1606](https://github.com/d0whc3r/minecraft-servers/commit/2fd160659c74c3f0b88cad16e0883b6b096bc1a7))
+
 ## [1.12.1](https://github.com/d0whc3r/minecraft-servers/compare/v1.12.0...v1.12.1) (2026-12-05)
 
 
