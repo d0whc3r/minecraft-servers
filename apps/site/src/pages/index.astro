@@ -645,6 +645,24 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
                 Other ({platformCounts.Other})
               </button>
             </div>
+            <div class="view-toggle" role="group" aria-label="Catalog view">
+              <button
+                type="button"
+                class="mc-choice view-toggle__btn"
+                data-catalog-view="table"
+                aria-pressed="true"
+              >
+                Table
+              </button>
+              <button
+                type="button"
+                class="mc-choice view-toggle__btn"
+                data-catalog-view="cards"
+                aria-pressed="false"
+              >
+                Cards
+              </button>
+            </div>
           </div>
 
           <div class="catalog-categories" role="group" aria-label="Filter by genre">
@@ -663,7 +681,117 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
             ))}
           </div>
 
-          <div class="catalog-grid" id="catalog-rows">
+          <div class="table-wrap" id="catalog-table-wrap">
+            <table class="ref-table" id="catalog-table">
+              <thead>
+                <tr>
+                  <th scope="col" aria-sort="ascending">
+                    <button type="button" class="sort-btn" data-sort="title">
+                      Modpack{" "}
+                      <span class="sort-btn__dir" aria-hidden="true">
+                        ↑
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col">Genres</th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="sort-btn" data-sort="mc">
+                      MC <span class="sort-btn__dir" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="sort-btn" data-sort="memory">
+                      RAM <span class="sort-btn__dir" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="sort-btn" data-sort="platform">
+                      Platform <span class="sort-btn__dir" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="catalog-table-body">
+                {modpacks.map((pack) => {
+                  const categoryIds = categoryIdsForModpack(pack.tags);
+                  const memoryGb = Number.parseInt(pack.memory, 10) || 0;
+                  const searchHaystack = [
+                    pack.name,
+                    pack.title,
+                    pack.mcVersion,
+                    pack.platform,
+                    pack.packType ?? "",
+                    pack.summary,
+                    ...pack.tags,
+                    ...pack.features,
+                  ]
+                    .join(" ")
+                    .toLowerCase();
+                  return (
+                    <tr
+                      class="catalog-row"
+                      data-platform={
+                        pack.platform === "CurseForge" || pack.platform === "Modrinth"
+                          ? pack.platform
+                          : "Other"
+                      }
+                      data-tags={categoryIds.join(" ")}
+                      data-search={searchHaystack}
+                      data-sort-title={pack.title.toLowerCase()}
+                      data-sort-mc={pack.mcVersion}
+                      data-sort-memory={String(memoryGb)}
+                      data-sort-platform={pack.platform.toLowerCase()}
+                    >
+                      <td class="catalog-table__name">
+                        <a
+                          class="catalog-table__title"
+                          href={modpackPath(pack.name)}
+                          data-modpack={pack.name}
+                        >
+                          {pack.title}
+                        </a>
+                        <span class="catalog-table__slug">{pack.name}</span>
+                        {pack.summary && <p class="catalog-table__summary">{pack.summary}</p>}
+                      </td>
+                      <td>
+                        {pack.tags.length > 0 && (
+                          <div class="catalog-table__tags">
+                            {pack.tags.slice(0, 3).map((tag) => (
+                              <span class="tag-pill">{tag}</span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                      <td class="catalog-table__cell-nowrap">{pack.mcVersion}</td>
+                      <td class="catalog-table__cell-nowrap">
+                        <strong>{pack.memory}</strong>
+                        <span class="catalog-table__weight">{pack.weight}</span>
+                      </td>
+                      <td class="catalog-table__cell-nowrap">
+                        <span class="catalog-card__platform">{pack.platform}</span>
+                      </td>
+                      <td>
+                        <div class="catalog-table__actions">
+                          <CopyButton
+                            text={officialStartCommand(pack.name)}
+                            label={`Copy mcservers command for ${pack.name}`}
+                            title={officialStartCommand(pack.name)}
+                          />
+                          <a href={modpackPath(pack.name)} data-modpack={pack.name}>
+                            Details
+                          </a>
+                          <a href={modpackDocPath(pack.name)}>Docs</a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="catalog-grid" id="catalog-rows" hidden>
             {modpacks.map((pack) => {
               const categoryIds = categoryIdsForModpack(pack.tags);
               const searchHaystack = [
@@ -915,6 +1043,18 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
       const searchInput = document.getElementById("catalog-search") as HTMLInputElement | null;
       const filterBtns = Array.from(document.querySelectorAll("button[data-platform]"));
       const tagBtns = Array.from(document.querySelectorAll("button[data-tag]"));
+      const viewBtns = Array.from(
+        document.querySelectorAll<HTMLButtonElement>("button[data-catalog-view]"),
+      );
+      const sortBtns = Array.from(
+        document.querySelectorAll<HTMLButtonElement>("#catalog-table button[data-sort]"),
+      );
+      const tableWrap = document.getElementById("catalog-table-wrap");
+      const tableBody = document.getElementById("catalog-table-body");
+      const cardsGrid = document.getElementById("catalog-rows");
+      const tableRows = Array.from(
+        document.querySelectorAll<HTMLTableRowElement>("#catalog-table-body .catalog-row"),
+      );
       const cards = Array.from(
         document.querySelectorAll<HTMLElement>("#catalog-rows .catalog-card"),
       );
@@ -923,26 +1063,113 @@ all-the-mods-10              stopped              all-the-mods-10.localhost     
       const resetBtn = document.getElementById("catalog-reset");
       let activePlatform = "all";
       let activeTag = "all";
+      let activeView: "table" | "cards" = "table";
+      let sortKey = "title";
+      let sortDir: "asc" | "desc" = "asc";
+
+      const setCatalogView = (view: "table" | "cards") => {
+        activeView = view;
+        if (tableWrap) tableWrap.hidden = view !== "table";
+        if (cardsGrid) cardsGrid.hidden = view !== "cards";
+        viewBtns.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.getAttribute("data-catalog-view") === view));
+        });
+      };
+
+      const compareVersions = (a: string, b: string) =>
+        a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+      const sortTableRows = () => {
+        if (!tableBody) return;
+        const factor = sortDir === "asc" ? 1 : -1;
+        tableRows.sort((a, b) => {
+          if (sortKey === "memory") {
+            const av = Number(a.getAttribute("data-sort-memory") ?? "0");
+            const bv = Number(b.getAttribute("data-sort-memory") ?? "0");
+            if (av !== bv) return (av - bv) * factor;
+          } else if (sortKey === "mc") {
+            const cmp = compareVersions(
+              a.getAttribute("data-sort-mc") ?? "",
+              b.getAttribute("data-sort-mc") ?? "",
+            );
+            if (cmp !== 0) return cmp * factor;
+          } else {
+            const av = a.getAttribute(`data-sort-${sortKey}`) ?? "";
+            const bv = b.getAttribute(`data-sort-${sortKey}`) ?? "";
+            const cmp = av.localeCompare(bv);
+            if (cmp !== 0) return cmp * factor;
+          }
+          return (a.getAttribute("data-sort-title") ?? "").localeCompare(
+            b.getAttribute("data-sort-title") ?? "",
+          );
+        });
+        tableRows.forEach((row) => tableBody.appendChild(row));
+        sortBtns.forEach((btn) => {
+          const th = btn.closest("th");
+          const dirEl = btn.querySelector(".sort-btn__dir");
+          const isActive = btn.getAttribute("data-sort") === sortKey;
+          if (th) {
+            th.setAttribute(
+              "aria-sort",
+              isActive ? (sortDir === "asc" ? "ascending" : "descending") : "none",
+            );
+          }
+          if (dirEl) {
+            dirEl.textContent = isActive ? (sortDir === "asc" ? "↑" : "↓") : "";
+          }
+        });
+      };
+
+      const matchesFilter = (el: HTMLElement, q: string) => {
+        const plat = el.getAttribute("data-platform") ?? "Other";
+        const tags = (el.getAttribute("data-tags") ?? "").split(" ").filter(Boolean);
+        const hay = el.getAttribute("data-search") ?? "";
+        return (
+          (activePlatform === "all" || plat === activePlatform) &&
+          (activeTag === "all" || tags.includes(activeTag)) &&
+          (!q || hay.includes(q))
+        );
+      };
 
       const applyFilter = () => {
         const q = (searchInput?.value ?? "").trim().toLowerCase();
         let shown = 0;
-        cards.forEach((card) => {
-          const plat = card.getAttribute("data-platform") ?? "Other";
-          const tags = (card.getAttribute("data-tags") ?? "").split(" ").filter(Boolean);
-          const hay = card.getAttribute("data-search") ?? "";
-          const visible =
-            (activePlatform === "all" || plat === activePlatform) &&
-            (activeTag === "all" || tags.includes(activeTag)) &&
-            (!q || hay.includes(q));
-          card.hidden = !visible;
+        tableRows.forEach((row) => {
+          const visible = matchesFilter(row, q);
+          row.hidden = !visible;
           if (visible) shown += 1;
         });
+        cards.forEach((card) => {
+          card.hidden = !matchesFilter(card, q);
+        });
         if (emptyEl) emptyEl.hidden = shown > 0;
+        if (tableWrap) tableWrap.hidden = shown === 0 || activeView !== "table";
+        if (cardsGrid) cardsGrid.hidden = shown === 0 || activeView !== "cards";
         if (countEl) {
-          countEl.textContent = `showing ${shown} of ${cards.length} profiles`;
+          countEl.textContent = `showing ${shown} of ${tableRows.length} profiles`;
         }
       };
+
+      viewBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.getAttribute("data-catalog-view") === "cards" ? "cards" : "table";
+          setCatalogView(next);
+          applyFilter();
+        });
+      });
+
+      sortBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextKey = btn.getAttribute("data-sort") ?? "title";
+          if (sortKey === nextKey) {
+            sortDir = sortDir === "asc" ? "desc" : "asc";
+          } else {
+            sortKey = nextKey;
+            sortDir = "asc";
+          }
+          sortTableRows();
+        });
+      });
 
       searchInput?.addEventListener("input", applyFilter);
       filterBtns.forEach((btn) => {

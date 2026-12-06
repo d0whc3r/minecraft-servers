@@ -248,7 +248,8 @@ export function repoDocsLoader(): Loader {
             id,
             data,
             body: transformedBody,
-            filePath: path.relative(process.cwd(), absPath),
+            // Starlight autogenerate matches paths relative to the docs collection root.
+            filePath: posixRelPath,
             digest: generateDigest(raw),
             rendered,
           });

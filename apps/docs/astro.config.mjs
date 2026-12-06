@@ -77,6 +77,11 @@ export default defineConfig({
           items: [{ autogenerate: { directory: "modpacks" } }],
         },
         {
+          label: "Archive",
+          collapsed: true,
+          items: [{ label: "Failed Servers Analysis", slug: "archive/failed-servers-analysis" }],
+        },
+        {
           label: "Project Links",
           items: [
             { label: ".env Builder", link: new URL(`${siteRoot}builder/`, siteUrl).href },

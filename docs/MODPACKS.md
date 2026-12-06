@@ -70,6 +70,6 @@ In a repository checkout, each server gets its own world, config, and backups un
 
 ## Per-Modpack Guides
 
-One page per modpack with requirements, gameplay notes, and tuning tips: [docs/modpacks/](modpacks/).
+Every modpack in the catalog above has a dedicated guide with requirements, gameplay notes, and tuning tips — click any modpack name in the table or open **Modpack Guides** in the sidebar.
 
 Don't see your modpack? Create a personal profile with [Custom Profiles](CUSTOM_PROFILES.md), or contribute one to the repository with [Adding Modpacks](ADDING_MODPACKS.md) and [Adding a Server Environment](ADDING_SERVER_ENV.md).

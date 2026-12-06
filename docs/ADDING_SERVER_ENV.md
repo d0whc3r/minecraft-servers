@@ -8,12 +8,11 @@ This document explains the steps to add a new server environment to this reposit
 - [Step one: choose the server name](#step-one-choose-the-server-name)
 - [Step two: choose the server type](#step-two-choose-the-server-type)
 - [Step three: create the profile file](#step-three-create-the-profile-file)
-- [Step four: create the directories](#step-four-create-the-directories)
-- [Step five: validate the configuration](#step-five-validate-the-configuration)
-- [Step six: start the server for a first test](#step-six-start-the-server-for-a-first-test)
-- [Step seven: check the player route](#step-seven-check-the-player-route)
-- [Step eight: write the documentation](#step-eight-write-the-documentation)
-- [Step nine: run the lint and the tests](#step-nine-run-the-lint-and-the-tests)
+- [Step four: validate the configuration](#step-four-validate-the-configuration)
+- [Step five: start the server for a first test](#step-five-start-the-server-for-a-first-test)
+- [Step six: check the player route](#step-six-check-the-player-route)
+- [Step seven: write the documentation](#step-seven-write-the-documentation)
+- [Step eight: run the lint and the tests](#step-eight-run-the-lint-and-the-tests)
 - [Rules that always apply](#rules-that-always-apply)
 - [Final checklist](#final-checklist)
 - [Related files](#related-files)
@@ -99,11 +98,11 @@ A first boot proves that the profile file works. Import or start the profile wit
 
 Players reach every server through the mc-router proxy. Run `mcservers tui --dump table` (or inspect the server card in the [Web Panel](WEB_PANEL.md)) to verify the route `<name>.<route-domain>`.
 
-## Step Eight: Write the Documentation
+## Step Seven: Write the Documentation
 
 Each server has one guide in `docs/modpacks/<name>.md`. Copy the guide template from `.agents/skills/minecraft-server-config/assets/modpack-guide-template.md` to `docs/modpacks/<name>.md`. Replace every placeholder and remove the sections that do not apply. Add the server to the catalog in `docs/MODPACKS.md`. Add the guide to the index in `docs/README.md`.
 
-## Step Nine: Run the Lint and the Tests
+## Step Eight: Run the Lint and the Tests
 
 Run `pnpm run lint` to check the formatting of every file. Run `pnpm run test:quick` to run the configuration tests. Fix any failure before you hand the work back.
 
@@ -127,10 +126,9 @@ Run `pnpm run lint` to check the formatting of every file. Run `pnpm run test:qu
 - [ ] `VERSION` matches the modpack exactly.
 - [ ] `MEMORY` is enough for the modpack.
 - [ ] `JAVA_VERSION` is explicit for modded servers.
-- [ ] The directories exist under `servers/` and `backups/`.
-- [ ] `validate-config.sh` passes with no errors.
+- [ ] `mcservers profile validate config/modpacks/<name>.env` passes with no errors.
 - [ ] The first boot reached `Done!` when a boot was performed.
-- [ ] The route appears in `router.sh status`.
+- [ ] The route appears in `mcservers tui --dump table`.
 - [ ] The guide, the catalog, and the docs index are updated.
 - [ ] `pnpm run lint` and `pnpm run test:quick` pass.
 
