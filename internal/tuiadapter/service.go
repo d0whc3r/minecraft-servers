@@ -665,3 +665,171 @@ func (s *Service) CreateLocalProfile(name, serverType, mcVersion, memory string)
 	}
 	return fmt.Sprintf("Created local profile local:%s (%s).", name, path), nil
 }
+
+// ListServerBackups returns data size and existing backup archives for the named
+// servers, or for all workspace servers when servers is empty.
+func (s *Service) ListServerBackups(servers []string) ([]ui.ServerBackupInfo, error) {
+	ws := s.workspace()
+	names := servers
+	if len(names) == 0 {
+		instances, err := ws.ListInstances()
+		if err != nil {
+			return nil, err
+		}
+		names = make([]string, 0, len(instances))
+		for _, inst := range instances {
+			names = append(names, inst.Name)
+		}
+	}
+	out := make([]ui.ServerBackupInfo, 0, len(names))
+	for _, name := range names {
+		dataSize, err := ws.ServerDataSize(name)
+		if err != nil {
+			return nil, fmt.Errorf("inspect %s data size: %w", name, err)
+		}
+		list, err := ws.ListBackups(name)
+		if err != nil {
+			return nil, fmt.Errorf("list backups for %s: %w", name, err)
+		}
+		archives := make([]ui.BackupArchive, 0, len(list))
+		for _, b := range list {
+			archives = append(archives, ui.BackupArchive{
+				File:        b.File,
+				SizeBytes:   b.SizeBytes,
+				SizeHuman:   standalone.FormatBytes(b.SizeBytes),
+				Modified:    b.Modified,
+				HasChecksum: b.HasChecksum,
+			})
+		}
+		out = append(out, ui.ServerBackupInfo{
+			Server:      name,
+			DataBytes:   dataSize,
+			DataHuman:   standalone.FormatBytes(dataSize),
+			BackupCount: len(archives),
+			Backups:     archives,
+		})
+	}
+	return out, nil
+}
+
+// BackupServers creates backups for one or more servers. When stopRunning is true,
+// running servers are stopped before backup and restarted afterwards.
+func (s *Service) BackupServers(servers []string, stopRunning bool) (string, error) {
+	if len(servers) == 0 {
+		return "", errors.New("no servers selected for backup")
+	}
+	ws := s.workspace()
+	ctx, cancel := context.WithTimeout(context.Background(), domain.TimeoutBackup*time.Duration(len(servers)))
+	defer cancel()
+
+	var states map[string]standalone.ContainerInfo
+	if stopRunning {
+		if s.statesFn != nil {
+			states, _ = s.statesFn(ctx)
+		} else {
+			states, _ = ws.ContainerStates(ctx)
+		}
+	}
+
+	var buf bytes.Buffer
+	var failed []string
+	succeeded := 0
+	for _, name := range servers {
+		st := states[name]
+		wasRunning := stopRunning && (st.State == "running" || st.State == "restarting")
+		if wasRunning {
+			fmt.Fprintf(&buf, "Stopping %s before backup...\n", name)
+			if err := ws.Stop(ctx, name, &buf); err != nil {
+				fmt.Fprintf(&buf, "Error stopping %s: %v\n", name, err)
+				failed = append(failed, name)
+				continue
+			}
+		}
+		info, backupErr := ws.Backup(ctx, name, &buf)
+		if wasRunning {
+			fmt.Fprintf(&buf, "Restarting %s...\n", name)
+			if startErr := ws.Start(ctx, name, &buf); startErr != nil {
+				fmt.Fprintf(&buf, "Error restarting %s: %v\n", name, startErr)
+				if backupErr == nil {
+					backupErr = fmt.Errorf("restart after backup: %w", startErr)
+				}
+			}
+		}
+		if backupErr != nil {
+			fmt.Fprintf(&buf, "Error backing up %s: %v\n", name, backupErr)
+			failed = append(failed, name)
+			continue
+		}
+		succeeded++
+		fmt.Fprintf(&buf, "Backed up %s -> %s (%s)\n", name, info.File, standalone.FormatBytes(info.SizeBytes))
+	}
+	if len(failed) > 0 {
+		return strings.TrimSpace(buf.String()), fmt.Errorf("backup failed for %s (%d succeeded)", strings.Join(failed, ", "), succeeded)
+	}
+	return strings.TrimSpace(buf.String()), nil
+}
+
+// RestoreServers verifies checksums and restores one or more server backups.
+// When stopRunning is true, running servers are stopped before restore and restarted afterwards.
+func (s *Service) RestoreServers(items []ui.RestoreItem, stopRunning bool) (string, error) {
+	if len(items) == 0 {
+		return "", errors.New("no backups selected for restore")
+	}
+	ws := s.workspace()
+	ctx, cancel := context.WithTimeout(context.Background(), domain.TimeoutBackup*time.Duration(len(items)))
+	defer cancel()
+
+	var states map[string]standalone.ContainerInfo
+	if s.statesFn != nil {
+		states, _ = s.statesFn(ctx)
+	} else {
+		states, _ = ws.ContainerStates(ctx)
+	}
+
+	// Pre-verify checksums and running state before mutating any server.
+	for _, item := range items {
+		if _, err := ws.VerifyBackupChecksum(item.Server, item.File); err != nil {
+			return "", fmt.Errorf("%s: %w", item.Server, err)
+		}
+		st := states[item.Server]
+		if (st.State == "running" || st.State == "restarting") && !stopRunning {
+			return "", fmt.Errorf("server %s is running; stop it first or enable stop-and-restart", item.Server)
+		}
+	}
+
+	var buf bytes.Buffer
+	var failed []string
+	succeeded := 0
+	for _, item := range items {
+		st := states[item.Server]
+		wasRunning := stopRunning && (st.State == "running" || st.State == "restarting")
+		if wasRunning {
+			fmt.Fprintf(&buf, "Stopping %s before restore...\n", item.Server)
+			if err := ws.Stop(ctx, item.Server, &buf); err != nil {
+				fmt.Fprintf(&buf, "Error stopping %s: %v\n", item.Server, err)
+				failed = append(failed, item.Server)
+				continue
+			}
+		}
+		restoreErr := ws.RestoreBackup(ctx, item.Server, item.File, &buf)
+		if wasRunning {
+			fmt.Fprintf(&buf, "Restarting %s...\n", item.Server)
+			if startErr := ws.Start(ctx, item.Server, &buf); startErr != nil {
+				fmt.Fprintf(&buf, "Error restarting %s: %v\n", item.Server, startErr)
+				if restoreErr == nil {
+					restoreErr = fmt.Errorf("restart after restore: %w", startErr)
+				}
+			}
+		}
+		if restoreErr != nil {
+			fmt.Fprintf(&buf, "Error restoring %s: %v\n", item.Server, restoreErr)
+			failed = append(failed, item.Server)
+			continue
+		}
+		succeeded++
+	}
+	if len(failed) > 0 {
+		return strings.TrimSpace(buf.String()), fmt.Errorf("restore failed for %s (%d succeeded)", strings.Join(failed, ", "), succeeded)
+	}
+	return strings.TrimSpace(buf.String()), nil
+}

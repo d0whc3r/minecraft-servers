@@ -235,3 +235,55 @@ func TestCompletionServePanelTuiAndScripts(t *testing.T) {
 		t.Fatal("expected error for unsupported shell tcsh")
 	}
 }
+
+func TestComputeCompletionsBackupAndRestore(t *testing.T) {
+	wsDir := setupCompletionWorkspace(t)
+	ws, err := standalone.Open(wsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := ws.Backup(context.Background(), "alpha-srv", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	topItems, _ := computeCompletions([]string{""}, wsDir, nil)
+	topVals := completionValues(topItems)
+	if !slices.Contains(topVals, "backup") || !slices.Contains(topVals, "restore") {
+		t.Fatalf("expected backup and restore in top-level commands, got %v", topVals)
+	}
+
+	bakItems, _ := computeCompletions([]string{"--dir", wsDir, "backup", ""}, "/nonexistent", nil)
+	bakVals := completionValues(bakItems)
+	for _, want := range []string{"list", "alpha-srv", "beta-srv"} {
+		if !slices.Contains(bakVals, want) {
+			t.Fatalf("backup completions missing %q: %v", want, bakVals)
+		}
+	}
+
+	bakFlags, _ := computeCompletions([]string{"--dir", wsDir, "backup", "--"}, "/nonexistent", nil)
+	bakFlagVals := completionValues(bakFlags)
+	for _, want := range []string{"--all", "--stop", "--yes"} {
+		if !slices.Contains(bakFlagVals, want) {
+			t.Fatalf("backup flag completions missing %q: %v", want, bakFlagVals)
+		}
+	}
+
+	restFlags, _ := computeCompletions([]string{"--dir", wsDir, "restore", "--"}, "/nonexistent", nil)
+	restFlagVals := completionValues(restFlags)
+	for _, want := range []string{"--all", "--latest", "--stop", "--yes"} {
+		if !slices.Contains(restFlagVals, want) {
+			t.Fatalf("restore flag completions missing %q: %v", want, restFlagVals)
+		}
+	}
+
+	archiveItems, _ := computeCompletions([]string{"--dir", wsDir, "restore", "alpha-srv", ""}, "/nonexistent", nil)
+	if !slices.Contains(completionValues(archiveItems), info.File) {
+		t.Fatalf("expected backup archive %q in restore completions, got %v", info.File, completionValues(archiveItems))
+	}
+
+	latestSrvItems, _ := computeCompletions([]string{"--dir", wsDir, "restore", "--latest", "alpha-srv", ""}, "/nonexistent", nil)
+	if !slices.Contains(completionValues(latestSrvItems), "beta-srv") {
+		t.Fatalf("expected server names after restore --latest alpha-srv, got %v", completionValues(latestSrvItems))
+	}
+}

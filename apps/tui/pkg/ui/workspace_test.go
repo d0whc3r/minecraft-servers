@@ -51,6 +51,15 @@ type fakeWorkspaceService struct {
 
 	createdProfile string
 	profileErr     error
+
+	backupInfos      []ServerBackupInfo
+	backupInfosErr   error
+	backedUpServers  []string
+	backedUpStop     bool
+	backupServersErr error
+	restoredItems    []RestoreItem
+	restoredStop     bool
+	restoreErr       error
 }
 
 func newFakeWorkspaceService(initialized bool) *fakeWorkspaceService {
@@ -205,6 +214,41 @@ func (f *fakeWorkspaceService) CreateLocalProfile(name, serverType, mcVersion, m
 	}
 	f.createdProfile = name + ":" + serverType + ":" + mcVersion + ":" + memory
 	return "Created local profile local:" + name, nil
+}
+func (f *fakeWorkspaceService) ListServerBackups(servers []string) ([]ServerBackupInfo, error) {
+	if f.backupInfosErr != nil {
+		return nil, f.backupInfosErr
+	}
+	if len(servers) == 0 {
+		return f.backupInfos, nil
+	}
+	want := make(map[string]bool, len(servers))
+	for _, s := range servers {
+		want[s] = true
+	}
+	var out []ServerBackupInfo
+	for _, info := range f.backupInfos {
+		if want[info.Server] {
+			out = append(out, info)
+		}
+	}
+	return out, nil
+}
+func (f *fakeWorkspaceService) BackupServers(servers []string, stopRunning bool) (string, error) {
+	f.backedUpServers = append([]string(nil), servers...)
+	f.backedUpStop = stopRunning
+	if f.backupServersErr != nil {
+		return "", f.backupServersErr
+	}
+	return fmt.Sprintf("Backed up %d server(s): %s", len(servers), strings.Join(servers, ", ")), nil
+}
+func (f *fakeWorkspaceService) RestoreServers(items []RestoreItem, stopRunning bool) (string, error) {
+	f.restoredItems = append([]RestoreItem(nil), items...)
+	f.restoredStop = stopRunning
+	if f.restoreErr != nil {
+		return "", f.restoreErr
+	}
+	return fmt.Sprintf("Restored %d server(s)", len(items)), nil
 }
 
 func TestOnboardingFlow(t *testing.T) {

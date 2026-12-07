@@ -26,6 +26,8 @@ func (m Model) confirmModal(background string) string {
 		title = "Stop server"
 	case c.action == domain.ActionRestart:
 		title = "Restart server"
+	case c.action == domain.ActionBackup:
+		title = "Back up server"
 	case c.action == domain.ActionStartAll:
 		title = "Start all"
 	case c.action == domain.ActionStopAll:
@@ -73,7 +75,9 @@ func (m Model) helpView() string {
 			key("s", "start server"),
 			key("x", "stop (confirm)"),
 			key("r", "restart (confirm)"),
-			key("b", "back up now"),
+			key("b", "back up server (confirm + info)"),
+			key("B", "bulk back up (select list / all)"),
+			key("v", "restore backups (single / all)"),
 			key("l", "container logs"),
 			key("c", "RCON console"),
 			key("p", "refresh players"),

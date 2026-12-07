@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"time"
 
 	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/app"
 	"github.com/d0whc3r/minecraft-servers/apps/tui/pkg/backups"
@@ -111,6 +112,30 @@ type OfficialUpdate struct {
 	Changes         []ProfileEnvChange
 }
 
+// BackupArchive describes one backup archive for a server.
+type BackupArchive struct {
+	File        string
+	SizeBytes   int64
+	SizeHuman   string
+	Modified    time.Time
+	HasChecksum bool
+}
+
+// ServerBackupInfo holds pre-flight backup metadata for one server.
+type ServerBackupInfo struct {
+	Server      string
+	DataBytes   int64
+	DataHuman   string
+	BackupCount int
+	Backups     []BackupArchive
+}
+
+// RestoreItem specifies one server and backup archive to restore.
+type RestoreItem struct {
+	Server string
+	File   string
+}
+
 // WorkspaceService is an optional capability interface implemented by
 // standalone workspace adapters (and test fakes) to unlock interactive
 // catalog creation, server editing/deletion, background serve + tunnels,
@@ -145,6 +170,10 @@ type WorkspaceService interface {
 	StopPanel() (string, error)
 
 	CreateLocalProfile(name, serverType, mcVersion, memory string) (string, error)
+
+	ListServerBackups(servers []string) ([]ServerBackupInfo, error)
+	BackupServers(servers []string, stopRunning bool) (string, error)
+	RestoreServers(items []RestoreItem, stopRunning bool) (string, error)
 }
 
 // The concrete application services must keep satisfying the interface:

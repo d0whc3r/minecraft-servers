@@ -66,6 +66,15 @@ type BackupInfo struct {
 	HasChecksum bool      `json:"hasChecksum"`
 }
 
+// ChecksumStatus reports the result of verifying a backup's .sha256 sidecar.
+type ChecksumStatus string
+
+const (
+	ChecksumValid    ChecksumStatus = "valid"
+	ChecksumMissing  ChecksumStatus = "missing"
+	ChecksumMismatch ChecksumStatus = "mismatch"
+)
+
 var (
 	dockerHealthRe = regexp.MustCompile(`\((?:health: )?(healthy|unhealthy|starting)\)`)
 	ansiEscapeRe   = regexp.MustCompile(`\x1b\[[0-9;]*[a-zA-Z]`)
@@ -607,10 +616,97 @@ func (w Workspace) BackupFilePath(name, file string) (string, error) {
 	return fullPath, nil
 }
 
+// ServerDataSize returns the total size in bytes of regular files in a server's data directory.
+func (w Workspace) ServerDataSize(name string) (int64, error) {
+	dir, _, err := w.readServer(name)
+	if err != nil {
+		return 0, err
+	}
+	dataDir := filepath.Join(dir, "data")
+	var total int64
+	err = filepath.WalkDir(dataDir, func(_ string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			if errors.Is(walkErr, os.ErrNotExist) {
+				return nil
+			}
+			return walkErr
+		}
+		if d.IsDir() {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if info.Mode().IsRegular() {
+			total += info.Size()
+		}
+		return nil
+	})
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	return total, err
+}
+
+// VerifyBackupChecksum checks a backup archive against its .sha256 sidecar file.
+// It returns ChecksumMissing with a nil error when no sidecar file exists, and
+// ChecksumMismatch with a descriptive error when the digest does not match.
+func (w Workspace) VerifyBackupChecksum(name, file string) (ChecksumStatus, error) {
+	archivePath, err := w.BackupFilePath(name, file)
+	if err != nil {
+		return "", err
+	}
+	raw, err := os.ReadFile(archivePath + ".sha256")
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return ChecksumMissing, nil
+		}
+		return "", fmt.Errorf("read checksum file for %s: %w", file, err)
+	}
+	fields := strings.Fields(string(raw))
+	if len(fields) == 0 {
+		return ChecksumMismatch, fmt.Errorf("backup %s checksum file is empty", file)
+	}
+	expected := strings.ToLower(fields[0])
+
+	f, err := os.Open(archivePath)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", fmt.Errorf("hash backup %s: %w", file, err)
+	}
+	actual := hex.EncodeToString(h.Sum(nil))
+	if actual != expected {
+		return ChecksumMismatch, fmt.Errorf("backup %s checksum mismatch (expected %s, got %s)", file, expected, actual)
+	}
+	return ChecksumValid, nil
+}
+
+// FormatBytes formats a byte count as a human-readable IEC size (B, KiB, MiB, GiB).
+func FormatBytes(b int64) string {
+	const unit = 1024
+	if b < unit {
+		return fmt.Sprintf("%d B", b)
+	}
+	div, exp := int64(unit), 0
+	for n := b / unit; n >= unit && exp < 3; n /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f %ciB", float64(b)/float64(div), "KMGT"[exp])
+}
+
 // RestoreBackup extracts a verified .tar.gz archive into the server's data directory.
 func (w Workspace) RestoreBackup(ctx context.Context, name, file string, out io.Writer) error {
 	archivePath, err := w.BackupFilePath(name, file)
 	if err != nil {
+		return err
+	}
+	if _, err := w.VerifyBackupChecksum(name, file); err != nil {
 		return err
 	}
 	dir, _, err := w.readServer(name)

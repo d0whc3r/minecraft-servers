@@ -31,6 +31,7 @@ const (
 	viewTools
 	viewEditServer
 	viewUpdates
+	viewBackups
 )
 
 // confirmAction is a pending destructive action awaiting user confirmation.
@@ -155,6 +156,9 @@ type Model struct {
 	// official profile updates modal
 	officialUpdates []OfficialUpdate
 	updatesCursor   int
+
+	// backup & restore modal
+	bak backupModalState
 
 	// logs view
 	logVP        viewport.Model
@@ -386,6 +390,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, m.applyLoadedServerConfig(msg.cfg)
 
+	case serverBackupsLoadedMsg:
+		m.applyLoadedBackups(msg.infos, msg.err)
+		return m, nil
+
 	case toolActionDoneMsg:
 		m.wsBusy = ""
 		m.lastLabel = msg.label
@@ -395,13 +403,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.mode == viewEditServer {
 				m.editErr = errShort(msg.err)
 			}
+			if m.mode == viewBackups {
+				m.bak.inlineErr = errShort(msg.err)
+			}
 			m.setToast("✗ "+msg.label+" · "+errShort(msg.err), true)
 			return m, nil
 		}
 		if msg.serve != nil {
 			m.serveInfo = *msg.serve
 		}
-		if m.mode == viewEditServer {
+		if m.mode == viewEditServer || m.mode == viewBackups {
 			m.mode = viewTable
 		}
 		m.setToast("✓ "+msg.label, false)
@@ -409,7 +420,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.label == "sync catalog" || strings.HasPrefix(msg.label, "create profile") {
 			m.catLoaded = false
 		}
-		if msg.label == "update network" || strings.HasPrefix(msg.label, "edit ") || strings.HasPrefix(msg.label, "apply official ") {
+		if msg.label == "update network" || strings.HasPrefix(msg.label, "edit ") || strings.HasPrefix(msg.label, "apply official ") || strings.HasPrefix(msg.label, "backup ") || strings.HasPrefix(msg.label, "restore ") {
 			cmds = append(cmds, refreshCmd(m.svc))
 		}
 		return m, tea.Batch(cmds...)

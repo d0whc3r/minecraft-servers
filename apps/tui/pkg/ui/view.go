@@ -31,6 +31,8 @@ func (m Model) render() string {
 		body = m.editServerView()
 	case viewUpdates:
 		body = m.updatesView()
+	case viewBackups:
+		body = m.backupsView()
 	case viewLogs:
 		body = m.logsView()
 	case viewConsole:

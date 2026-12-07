@@ -42,6 +42,8 @@ var (
 		{Value: "restart", Desc: "Restart a server"},
 		{Value: "status", Desc: "Show server status"},
 		{Value: "logs", Desc: "Follow server logs"},
+		{Value: "backup", Desc: "Back up one, several, or all servers (or list backups)"},
+		{Value: "restore", Desc: "Restore one, several, or all servers from backups"},
 		{Value: "tui", Desc: "Launch the interactive terminal UI"},
 		{Value: "serve", Desc: "Start the management HTTP API for the web panel"},
 		{Value: "panel", Desc: "Deploy or manage the self-hosted web panel in Docker"},
@@ -255,6 +257,12 @@ func computeCompletions(
 			return filterItems(workspaceServerItems(workspaceDir), current), completeDirectiveDefault
 		}
 		return nil, completeDirectiveDefault
+
+	case "backup":
+		return completeBackup(workspaceDir, cmdPrev, current)
+
+	case "restore":
+		return completeRestore(workspaceDir, cmdPrev, current)
 
 	case "tui":
 		return completeWithSpec(cmdPrev, current, completionSpec{
@@ -548,6 +556,82 @@ func staticChoices(items ...completionItem) func(string) ([]completionItem, stri
 	return func(prefix string) ([]completionItem, string) {
 		return filterItems(items, prefix), completeDirectiveDefault
 	}
+}
+
+func completeBackup(workspaceDir string, prev []string, current string) ([]completionItem, string) {
+	if len(prev) > 0 && (prev[0] == "list" || prev[0] == "ls") {
+		if strings.HasPrefix(current, "-") {
+			return filterItems([]completionItem{
+				{Value: "--all", Desc: "List backups for all servers"},
+				{Value: "--help", Desc: "Show help"},
+			}, current), completeDirectiveDefault
+		}
+		return filterItems(workspaceServerItems(workspaceDir), current), completeDirectiveDefault
+	}
+	if strings.HasPrefix(current, "-") {
+		return filterItems([]completionItem{
+			{Value: "--all", Desc: "Back up all configured servers"},
+			{Value: "--stop", Desc: "Stop running servers before backup and restart afterwards"},
+			{Value: "--yes", Desc: "Skip confirmation prompt"},
+			{Value: "--help", Desc: "Show help"},
+		}, current), completeDirectiveDefault
+	}
+	var items []completionItem
+	if len(prev) == 0 {
+		items = append(items, completionItem{Value: "list", Desc: "List existing backups"})
+	}
+	items = append(items, workspaceServerItems(workspaceDir)...)
+	return filterItems(items, current), completeDirectiveDefault
+}
+
+func completeRestore(workspaceDir string, prev []string, current string) ([]completionItem, string) {
+	if strings.HasPrefix(current, "-") {
+		return filterItems([]completionItem{
+			{Value: "--all", Desc: "Restore all servers with backups (latest)"},
+			{Value: "--latest", Desc: "Restore the latest backup for each target server"},
+			{Value: "--stop", Desc: "Stop running servers before restore and restart afterwards"},
+			{Value: "--yes", Desc: "Skip confirmation prompt"},
+			{Value: "--help", Desc: "Show help"},
+		}, current), completeDirectiveDefault
+	}
+	hasLatestOrAll := false
+	var positional []string
+	for _, tok := range prev {
+		if tok == "--latest" || tok == "-latest" || tok == "--all" || tok == "-all" {
+			hasLatestOrAll = true
+			continue
+		}
+		if strings.HasPrefix(tok, "-") {
+			continue
+		}
+		positional = append(positional, tok)
+	}
+	if !hasLatestOrAll && len(positional) == 1 {
+		return filterItems(workspaceBackupItems(workspaceDir, positional[0]), current), completeDirectiveDefault
+	}
+	return filterItems(workspaceServerItems(workspaceDir), current), completeDirectiveDefault
+}
+
+func workspaceBackupItems(workspaceDir, server string) []completionItem {
+	if workspaceDir == "" || server == "" {
+		return nil
+	}
+	ws, err := standalone.Open(workspaceDir)
+	if err != nil {
+		return nil
+	}
+	list, err := ws.ListBackups(server)
+	if err != nil {
+		return nil
+	}
+	items := make([]completionItem, 0, len(list))
+	for _, b := range list {
+		items = append(items, completionItem{
+			Value: b.File,
+			Desc:  fmt.Sprintf("%s (%s)", standalone.FormatBytes(b.SizeBytes), b.Modified.UTC().Format("2006-01-02 15:04")),
+		})
+	}
+	return items
 }
 
 func workspaceServerItems(workspaceDir string) []completionItem {

@@ -33,6 +33,8 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.handleEditServerKey(msg)
 	case viewUpdates:
 		return m.handleUpdatesKey(msg)
+	case viewBackups:
+		return m.handleBackupsKey(msg)
 	case viewLogs:
 		return m.handleLogsKey(msg)
 	case viewConsole:
@@ -153,10 +155,53 @@ func (m Model) handleTableKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		m.confirm = c
 	case "b":
-		if !ok || m.isBusy(srv.Name) {
+		if !ok || m.isBusy(srv.Name) || m.wsBusy != "" {
 			break
 		}
-		return m, m.startAction(domain.ActionBackup, srv.Name)
+		if m.ws != nil {
+			return m, m.openBackupSingle(srv.Name)
+		}
+		c := &confirmAction{
+			action:   domain.ActionBackup,
+			server:   srv.Name,
+			question: "Back up " + srv.Name + "?",
+		}
+		var parts []string
+		if srv.Running() {
+			parts = append(parts, "server is running")
+			if n := m.playerCount(srv.Name); n > 0 {
+				parts = append(parts, fmt.Sprintf("%d player(s) online", n))
+			}
+		}
+		if lbl := m.lastBackupLabel(srv.Name); lbl != "" {
+			parts = append(parts, "latest: "+lbl)
+		}
+		if len(parts) > 0 {
+			c.impact = strings.Join(parts, " · ")
+		}
+		m.confirm = c
+	case "B":
+		if m.ws == nil {
+			m.setToast("bulk backup is available in standalone workspace mode", true)
+			break
+		}
+		if m.wsBusy != "" {
+			break
+		}
+		return m, m.openBackupBulk()
+	case "v":
+		if m.ws == nil {
+			m.setToast("restore is available in standalone workspace mode", true)
+			break
+		}
+		if m.wsBusy != "" {
+			break
+		}
+		target := ""
+		if ok {
+			target = srv.Name
+		}
+		return m, m.openRestoreModal(target)
 	case "l":
 		if !ok || !srv.Running() {
 			m.setToast("logs require a running server", true)

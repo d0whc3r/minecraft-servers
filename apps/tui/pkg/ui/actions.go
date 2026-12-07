@@ -89,6 +89,11 @@ type serverConfigLoadedMsg struct {
 	err error
 }
 
+type serverBackupsLoadedMsg struct {
+	infos []ServerBackupInfo
+	err   error
+}
+
 type toolActionDoneMsg struct {
 	label  string
 	output string
@@ -225,6 +230,13 @@ func loadServerConfigCmd(ws WorkspaceService, name string) tea.Cmd {
 	return func() tea.Msg {
 		cfg, err := ws.GetServerConfig(name)
 		return serverConfigLoadedMsg{cfg: cfg, err: err}
+	}
+}
+
+func loadServerBackupsCmd(ws WorkspaceService, servers []string) tea.Cmd {
+	return func() tea.Msg {
+		infos, err := ws.ListServerBackups(servers)
+		return serverBackupsLoadedMsg{infos: infos, err: err}
 	}
 }
 

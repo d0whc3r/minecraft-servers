@@ -46,6 +46,8 @@ Running mcservers with no command launches the interactive TUI.
   restart NAME           Restart the server
   status NAME            Show server status
   logs NAME              Follow server logs
+  backup [list] [flags] [NAME...] Back up one, several, or --all servers (or list backups)
+  restore [flags] [NAME [FILE]]   Restore one, several, or --all servers from backups
   tui [--dump table|json] Launch the interactive terminal UI for this workspace
   serve [start|restart|status|stop|flags] Manage or start the management HTTP API (start/restart/--daemon run in background)
   panel <action> [flags] Deploy/manage the self-hosted web panel in Docker (start|stop|restart|status|logs)
@@ -221,6 +223,10 @@ func runWorkspace(ctx context.Context, dir, command string, args []string, in io
 		return runCatalog(ctx, dir, args, out)
 	case "profile":
 		return runProfile(dir, args, in, out, stderr)
+	case "backup":
+		return runBackup(ctx, dir, args, in, out, stderr)
+	case "restore":
+		return runRestore(ctx, dir, args, in, out, stderr)
 	case "tui":
 		return runTUI(dir, args, out, stderr)
 	case "serve":
