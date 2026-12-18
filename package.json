@@ -46,22 +46,22 @@
     "docs:preview": "pnpm --filter @minecraft-servers/docs preview"
   },
   "devDependencies": {
-    "@astrojs/compiler-rs": "0.5.3",
+    "@astrojs/compiler-rs": "0.6.0",
     "bats": "1.13.0",
     "husky": "9.1.7",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
-    "typescript": "7.0.2"
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "typescript": "7.1.2"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.26.0",
+      "version": "12.30.1",
       "onFail": "download"
     },
     "runtime": {
       "name": "node",
-      "version": "26.14.0",
+      "version": "26.15.1",
       "onFail": "download"
     }
   },
