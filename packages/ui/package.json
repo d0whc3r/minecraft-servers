@@ -17,15 +17,15 @@
     "./external-link-button": "./src/ExternalLinkButton.tsx"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/martian-mono": "5.3.1",
     "cn": "0.5.2",
-    "lucide-react": "1.88.0",
-    "radix-ui": "1.8.3"
+    "lucide-react": "1.94.0",
+    "radix-ui": "1.9.1"
   },
   "devDependencies": {
-    "@types/react": "19.3.3"
+    "@types/react": "19.3.4"
   },
   "peerDependencies": {
     "react": ">=19.3.1",
