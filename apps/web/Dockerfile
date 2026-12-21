@@ -48,7 +48,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /mc-tui .
 # ---------------------------------------------------------------------------
 FROM node-base
 ARG KUBECTL_VERSION=v1.32.5
-ARG HELM_VERSION=v3.17.3
+ARG HELM_VERSION=v4.3.3
 ARG TARGETARCH
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl gnupg openssh-server \
