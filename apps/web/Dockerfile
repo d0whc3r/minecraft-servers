@@ -47,6 +47,9 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /mc-tui .
 # ssh in and manage the cluster with the bundled mc-tui.
 # ---------------------------------------------------------------------------
 FROM node-base
+# To update kubectl or helm, change the version and both checksums from the publisher:
+# https://dl.k8s.io/release/<version>/bin/linux/<arch>/kubectl.sha256
+# https://get.helm.sh/helm-<version>-linux-<arch>.tar.gz.sha256sum
 ARG KUBECTL_VERSION=v1.32.5
 ARG HELM_VERSION=v4.3.3
 ARG TARGETARCH
@@ -60,12 +63,23 @@ RUN apt-get update \
   && apt-get update \
   && apt-get install -y --no-install-recommends \
     docker-ce-cli docker-compose-plugin tzdata \
+  && case "$TARGETARCH" in \
+    amd64) kubectl_sha=aaa7e6ff3bd28c262f2d95c8c967597e097b092e9b79bcb37de699e7488e3e7b; \
+      helm_sha=6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656 ;; \
+    arm64) kubectl_sha=9edee84103e63c40a37cd15bd11e04e7835f65cb3ff5a50972058ffc343b4d96; \
+      helm_sha=4df87b2eb63600185b960efb3eb16524e4cc50a0165555943639fae4ca462637 ;; \
+    *) echo "unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
+  esac \
   && curl -fsSL "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl" \
-    -o /usr/local/bin/kubectl && chmod 0755 /usr/local/bin/kubectl \
+    -o /tmp/kubectl \
+  && echo "${kubectl_sha}  /tmp/kubectl" | sha256sum -c - \
+  && install -m 0755 /tmp/kubectl /usr/local/bin/kubectl \
   && curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${TARGETARCH}.tar.gz" \
-  | tar xz -C /tmp --strip-components=1 "linux-${TARGETARCH}/helm" \
+    -o /tmp/helm.tar.gz \
+  && echo "${helm_sha}  /tmp/helm.tar.gz" | sha256sum -c - \
+  && tar xzf /tmp/helm.tar.gz -C /tmp --strip-components=1 "linux-${TARGETARCH}/helm" \
   && install -m 0755 /tmp/helm /usr/local/bin/helm \
-  && rm -f /tmp/helm \
+  && rm -f /tmp/kubectl /tmp/helm.tar.gz /tmp/helm \
   && mkdir -p /run/sshd /home/node/.ssh \
   && chown node:node /home/node \
   && usermod -s /bin/bash node \
