@@ -21,8 +21,8 @@
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/martian-mono": "5.3.1",
     "cn": "0.5.2",
-    "lucide-react": "1.94.0",
-    "radix-ui": "1.9.1"
+    "lucide-react": "1.97.0",
+    "radix-ui": "1.10.1"
   },
   "devDependencies": {
     "@types/react": "19.3.4"

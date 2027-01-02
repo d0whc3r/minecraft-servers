@@ -11,10 +11,10 @@
     "check": "astro sync && tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@astrojs/react": "7.1.10",
+    "@astrojs/react": "7.1.11",
     "@minecraft-servers/profiles": "workspace:*",
     "@minecraft-servers/ui": "workspace:*",
-    "astro": "7.5.2",
+    "astro": "7.5.5",
     "lucide-react": "^1.88.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

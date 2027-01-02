@@ -11,11 +11,11 @@
     "check": "astro sync && tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "0.5.0",
-    "@astrojs/react": "7.1.10",
-    "@astrojs/starlight": "0.43.3",
+    "@astrojs/markdown-satteri": "0.5.1",
+    "@astrojs/react": "7.1.11",
+    "@astrojs/starlight": "0.43.4",
     "@minecraft-servers/ui": "workspace:*",
-    "astro": "7.5.2",
+    "astro": "7.5.5",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }
